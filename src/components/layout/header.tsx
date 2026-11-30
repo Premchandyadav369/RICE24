@@ -8,11 +8,11 @@ import { Menu } from 'lucide-react';
 import { useState } from 'react';
 
 const navItems = [
+  { href: '#india-map', label: 'India GIS Map' },
   { href: '#workbench', label: 'Field Workbench' },
   { href: '#marketplace', label: 'Mandi Index' },
   { href: '#products-services', label: 'Infrastructure' },
   { href: '#interactive-journey', label: 'Farmer Journey' },
-  { href: '#impact-calculators', label: 'Calculators' },
 ];
 
 export default function Header() {

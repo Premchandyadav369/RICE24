@@ -1,4 +1,5 @@
 import HeroSection from '@/components/sections/hero-section';
+import IndiaMapSection from '@/components/sections/india-map-section';
 import AgronomyWorkbench from '@/components/sections/agronomy-workbench';
 import MarketplaceDashboardSection from '@/components/sections/marketplace-dashboard-section';
 import ProductsServicesSection from '@/components/sections/products-services-section';
@@ -14,6 +15,7 @@ export default function HomePage() {
   return (
     <>
       <HeroSection />
+      <IndiaMapSection />
       <AgronomyWorkbench />
       <MarketplaceDashboardSection />
       <ProductsServicesSection />
