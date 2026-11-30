@@ -13,12 +13,14 @@ import {
   ArrowRight,
   X,
   MapPin,
+  Radar,
 } from 'lucide-react';
 import AgronomyWorkbench from './agronomy-workbench';
 import MarketplaceDashboardSection from './marketplace-dashboard-section';
 import CropPlannerSection from './crop-planner-section';
 import FieldOpsSuite from './field-ops-suite';
 import VernacularPassportSuite from './vernacular-passport-suite';
+import RegionalIntelSuite from './regional-intel-suite';
 import { DEFAULT_PLOT_CONTEXT, type SharedPlotContext } from '@/types/rice-context';
 
 const IndiaPalantirMap = dynamic(() => import('./india-palantir-map'), {
@@ -30,7 +32,7 @@ const IndiaPalantirMap = dynamic(() => import('./india-palantir-map'), {
   ),
 });
 
-type TabKey = 'gis' | 'agronomy' | 'ops' | 'mandi' | 'voice' | 'planner';
+type TabKey = 'gis' | 'intel' | 'agronomy' | 'ops' | 'mandi' | 'voice' | 'planner';
 
 const GUIDED_DEMO_STEPS: { tab: TabKey; title: string; summary: string }[] = [
   {
@@ -66,12 +68,13 @@ export default function PlatformShowcase() {
   const [demoStep, setDemoStep] = useState<number | null>(null);
 
   const tabs: { id: TabKey; label: string; icon: any; url: string; shortcut: string }[] = [
-    { id: 'gis', label: 'India GIS Map', icon: Globe, url: 'india-command', shortcut: '1' },
-    { id: 'agronomy', label: 's4ag Workbench', icon: Beaker, url: 's4ag-workbench', shortcut: '2' },
-    { id: 'ops', label: 'Spray, Leaf & Cold Store', icon: CloudRain, url: 'field-ops', shortcut: '3' },
-    { id: 'mandi', label: 'Mandi Realization', icon: TrendingUp, url: 'mandi-index', shortcut: '4' },
-    { id: 'voice', label: 'Voice, WhatsApp & Passport', icon: Languages, url: 'vernacular-passport', shortcut: '5' },
-    { id: 'planner', label: 'Crop Advisor', icon: Sprout, url: 'crop-advisor', shortcut: '6' },
+    { id: 'gis', label: 'Palamaner & India GIS', icon: Globe, url: 'india-command', shortcut: '1' },
+    { id: 'intel', label: 'All-India GDD & MSP', icon: Radar, url: 'regional-intel', shortcut: '2' },
+    { id: 'agronomy', label: 's4ag Workbench', icon: Beaker, url: 's4ag-workbench', shortcut: '3' },
+    { id: 'ops', label: 'Spray, Leaf & Cold Store', icon: CloudRain, url: 'field-ops', shortcut: '4' },
+    { id: 'mandi', label: 'Mandi Realization', icon: TrendingUp, url: 'mandi-index', shortcut: '5' },
+    { id: 'voice', label: 'Voice, WhatsApp & Passport', icon: Languages, url: 'vernacular-passport', shortcut: '6' },
+    { id: 'planner', label: 'Crop Advisor', icon: Sprout, url: 'crop-advisor', shortcut: '7' },
   ];
 
   const handleContextChange = useCallback((ctx: SharedPlotContext) => {
@@ -222,6 +225,7 @@ export default function PlatformShowcase() {
           {/* Active Workspace Content */}
           <div>
             {activeTab === 'gis' && <IndiaPalantirMap onContextChange={handleContextChange} />}
+            {activeTab === 'intel' && <RegionalIntelSuite sharedPlot={sharedPlot} />}
             {activeTab === 'agronomy' && <AgronomyWorkbench sharedPlot={sharedPlot} />}
             {activeTab === 'ops' && <FieldOpsSuite sharedPlot={sharedPlot} />}
             {activeTab === 'mandi' && <MarketplaceDashboardSection />}
@@ -238,18 +242,18 @@ export default function PlatformShowcase() {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-sky-600" />
-                OSRM Router: Connected
+                Nominatim India PIN: Live
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-sky-600" />
-                OSM Overpass: On-Demand
+                OSRM Router: Connected
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                Mandi Feed: e-NAM Ref
+                MSP &amp; Mandi Feed: CACP/e-NAM Ref
               </span>
             </div>
-            <div className="hidden text-slate-400 sm:block">Press keys 1–6 to switch tabs</div>
+            <div className="hidden text-slate-400 sm:block">Press keys 1–7 to switch tabs</div>
           </div>
         </div>
       </div>

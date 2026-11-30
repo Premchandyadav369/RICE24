@@ -281,8 +281,8 @@ export default function IndiaPalantirMap({
       if (cancelled || !mapContainerRef.current) return;
 
       const map = L.map(mapContainerRef.current, {
-        center: [21.1458, 79.0882],
-        zoom: 5,
+        center: [13.28, 78.75],
+        zoom: 9,
         zoomControl: false,
       });
 
@@ -565,6 +565,52 @@ export default function IndiaPalantirMap({
     }
   };
 
+  const handleZoomPalamaner = () => {
+    const pal = hubs.find((h) => h.id === 'palamaner') || hubs[0];
+    if (pal) setSelectedHub(pal);
+    if (mapInstanceRef.current) {
+      mapInstanceRef.current.flyTo([13.2008, 78.7458], 10, { duration: 1.0 });
+    }
+  };
+
+  const [pinQuery, setPinQuery] = useState('');
+  const [pinLoading, setPinLoading] = useState(false);
+
+  const handlePinLookup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pinQuery.trim()) return;
+    setPinLoading(true);
+    try {
+      const res = await fetch(`/api/india-geocode?q=${encodeURIComponent(pinQuery)}`);
+      const data = await res.json();
+      if (typeof data.lat === 'number' && typeof data.lon === 'number') {
+        if (mapInstanceRef.current) {
+          mapInstanceRef.current.flyTo([data.lat, data.lon], 11, { duration: 1.0 });
+        }
+        if (onContextChange) {
+          onContextChange({
+            hubId: `custom-${pinQuery}`,
+            hubName: data.displayName.split(',').slice(0, 2).join(', '),
+            state: 'India (Geocoded)',
+            lat: data.lat,
+            lon: data.lon,
+            acres: plotMetrics.acres > 0 ? plotMetrics.acres : 2.4,
+            soilType: data.icar?.soilOrder || 'Regional Soil',
+            soilPh: 6.7,
+            crop: data.icar?.kharif?.[0] || 'Tomato',
+            mandiName: 'Nearest APMC Yard',
+            modalPricePerQ: 3120,
+            rain5dMm: data.current?.totalRain7d ?? 18,
+            et0MmDay: data.current?.avgEt0 ?? 4.1,
+          });
+        }
+        scanOsmOverpass(data.lat, data.lon, pinQuery);
+      }
+    } finally {
+      setPinLoading(false);
+    }
+  };
+
   const handlePresetPlot = () => {
     const baseLat = selectedHub ? selectedHub.lat + 0.04 : 13.59;
     const baseLon = selectedHub ? selectedHub.lon - 0.03 : 78.47;
@@ -620,6 +666,15 @@ export default function IndiaPalantirMap({
           <Button
             size="sm"
             variant="outline"
+            onClick={handleZoomPalamaner}
+            className="h-8 border-sky-500/40 bg-sky-950/60 text-xs text-sky-200 hover:bg-sky-900"
+          >
+            <MapPin className="mr-1.5 h-3.5 w-3.5 text-sky-400" />
+            Palamaner / Chittoor
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
             onClick={handleResetIndia}
             className="h-8 border-zinc-700 bg-zinc-900 text-xs text-zinc-200 hover:bg-zinc-800"
           >
@@ -632,13 +687,29 @@ export default function IndiaPalantirMap({
       <div className="mt-4 grid overflow-hidden rounded-xl border border-zinc-800 bg-[#0A1912] lg:grid-cols-12">
         {/* Left Sidebar */}
         <div className="flex max-h-[600px] flex-col border-b border-zinc-800 lg:col-span-4 lg:border-b-0 lg:border-r">
-          <div className="border-b border-zinc-800 p-3.5">
+          <div className="border-b border-zinc-800 p-3.5 space-y-2">
+            <form onSubmit={handlePinLookup} className="flex gap-1.5">
+              <Input
+                value={pinQuery}
+                onChange={(e) => setPinQuery(e.target.value)}
+                placeholder="Fly to ANY PIN / town in India (e.g. 517408)..."
+                className="h-8 border-sky-700/50 bg-sky-950/40 text-xs text-zinc-100 placeholder:text-zinc-400"
+              />
+              <Button
+                type="submit"
+                size="sm"
+                disabled={pinLoading}
+                className="h-8 bg-sky-600 px-2.5 text-xs text-white hover:bg-sky-500"
+              >
+                {pinLoading ? '...' : 'Go'}
+              </Button>
+            </form>
             <div className="relative">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search 16 districts, states, or crops..."
+                placeholder="Filter 24 hubs by district, state, crop..."
                 className="border-zinc-700 bg-zinc-900/90 pl-9 text-xs text-zinc-100 placeholder:text-zinc-500"
               />
             </div>

@@ -10,6 +10,7 @@ export interface MandiFeedItem {
   minPrice: number;
   modalPrice: number;
   maxPrice: number;
+  mspBenchmark: number | null;
   arrivalsTonnes: number;
   change7dPct: number;
   signal: 'Sell Today' | 'Hold 21 Days' | 'Neutral';
@@ -20,20 +21,21 @@ export interface MandiFeedItem {
 }
 
 const MANDI_FEED: MandiFeedItem[] = [
-  { id: 'm1', mandi: 'Madanapalle APMC', state: 'Andhra Pradesh', commodity: 'Tomato (Hybrid)', minPrice: 2800, modalPrice: 3200, maxPrice: 3600, arrivalsTonnes: 420, change7dPct: 8.4, signal: 'Sell Today', distanceKm: 6.4, transportPerQ: 45, lat: 13.5503, lon: 78.5029 },
-  { id: 'm2', mandi: 'Tirupati Wholesale', state: 'Andhra Pradesh', commodity: 'Tomato (Hybrid)', minPrice: 3100, modalPrice: 3500, maxPrice: 3900, arrivalsTonnes: 180, change7dPct: 11.2, signal: 'Sell Today', distanceKm: 115, transportPerQ: 250, lat: 13.6288, lon: 79.4192 },
-  { id: 'm3', mandi: 'Guntur Mirchi Yard', state: 'Andhra Pradesh', commodity: 'Guntur Sannam Chilli', minPrice: 14100, modalPrice: 15200, maxPrice: 16400, arrivalsTonnes: 240, change7dPct: 4.1, signal: 'Hold 21 Days', distanceKm: 64, transportPerQ: 180, lat: 16.3067, lon: 80.4365 },
-  { id: 'm4', mandi: 'Kurnool Millers Hub', state: 'Andhra Pradesh', commodity: 'Sona Masoori Paddy', minPrice: 2480, modalPrice: 2640, maxPrice: 2790, arrivalsTonnes: 650, change7dPct: 2.3, signal: 'Hold 21 Days', distanceKm: 32, transportPerQ: 95, lat: 15.8281, lon: 78.0373 },
-  { id: 'm5', mandi: 'Lasalgaon APMC', state: 'Maharashtra', commodity: 'Red Onion', minPrice: 2100, modalPrice: 2450, maxPrice: 2850, arrivalsTonnes: 890, change7dPct: -3.2, signal: 'Hold 21 Days', distanceKm: 18, transportPerQ: 60, lat: 20.145, lon: 74.239 },
-  { id: 'm6', mandi: 'Khanna Grain Mandi', state: 'Punjab', commodity: '1121 Basmati Paddy', minPrice: 3600, modalPrice: 3850, maxPrice: 4120, arrivalsTonnes: 1450, change7dPct: 5.6, signal: 'Sell Today', distanceKm: 14, transportPerQ: 50, lat: 30.7046, lon: 76.2222 },
-  { id: 'm7', mandi: 'Dewas Naka Indore', state: 'Madhya Pradesh', commodity: 'Yellow Soybean', minPrice: 4450, modalPrice: 4680, maxPrice: 4920, arrivalsTonnes: 620, change7dPct: 1.9, signal: 'Neutral', distanceKm: 22, transportPerQ: 75, lat: 22.7196, lon: 75.8577 },
-  { id: 'm8', mandi: 'Palamaner Yard', state: 'Andhra Pradesh', commodity: 'Groundnut (Kadiri-6)', minPrice: 6100, modalPrice: 6420, maxPrice: 6750, arrivalsTonnes: 120, change7dPct: 1.8, signal: 'Neutral', distanceKm: 38, transportPerQ: 110, lat: 13.2008, lon: 78.7458 },
+  { id: 'm0', mandi: 'Palamaner Yard', state: 'Andhra Pradesh', commodity: 'Tomato (Hybrid)', minPrice: 2750, modalPrice: 3120, maxPrice: 3450, mspBenchmark: null, arrivalsTonnes: 260, change7dPct: 6.2, signal: 'Sell Today', distanceKm: 2.5, transportPerQ: 25, lat: 13.2008, lon: 78.7458 },
+  { id: 'm1', mandi: 'Madanapalle APMC', state: 'Andhra Pradesh', commodity: 'Tomato (Hybrid)', minPrice: 2800, modalPrice: 3200, maxPrice: 3600, mspBenchmark: null, arrivalsTonnes: 420, change7dPct: 8.4, signal: 'Sell Today', distanceKm: 46, transportPerQ: 95, lat: 13.5503, lon: 78.5029 },
+  { id: 'm2', mandi: 'Palamaner Yard', state: 'Andhra Pradesh', commodity: 'Groundnut (Kadiri-6)', minPrice: 6100, modalPrice: 6420, maxPrice: 6750, mspBenchmark: 6783, arrivalsTonnes: 145, change7dPct: 1.8, signal: 'Hold 21 Days', distanceKm: 3.0, transportPerQ: 30, lat: 13.2008, lon: 78.7458 },
+  { id: 'm3', mandi: 'Punganur Rythu Bazaar', state: 'Andhra Pradesh', commodity: 'Finger Millet (Ragi)', minPrice: 3900, modalPrice: 4320, maxPrice: 4600, mspBenchmark: 4290, arrivalsTonnes: 95, change7dPct: 3.1, signal: 'Sell Today', distanceKm: 24, transportPerQ: 55, lat: 13.3667, lon: 78.5833 },
+  { id: 'm4', mandi: 'Chittoor APMC Yard', state: 'Andhra Pradesh', commodity: 'Sona Masoori Paddy', minPrice: 2420, modalPrice: 2590, maxPrice: 2740, mspBenchmark: 2300, arrivalsTonnes: 340, change7dPct: 2.7, signal: 'Sell Today', distanceKm: 41, transportPerQ: 85, lat: 13.2172, lon: 79.1003 },
+  { id: 'm5', mandi: 'Guntur Mirchi Yard', state: 'Andhra Pradesh', commodity: 'Guntur Sannam Chilli', minPrice: 14100, modalPrice: 15200, maxPrice: 16400, mspBenchmark: null, arrivalsTonnes: 240, change7dPct: 4.1, signal: 'Hold 21 Days', distanceKm: 380, transportPerQ: 420, lat: 16.3067, lon: 80.4365 },
+  { id: 'm6', mandi: 'Lasalgaon APMC', state: 'Maharashtra', commodity: 'Red Onion', minPrice: 2100, modalPrice: 2450, maxPrice: 2850, mspBenchmark: null, arrivalsTonnes: 890, change7dPct: -3.2, signal: 'Hold 21 Days', distanceKm: 18, transportPerQ: 60, lat: 20.145, lon: 74.239 },
+  { id: 'm7', mandi: 'Khanna Grain Mandi', state: 'Punjab', commodity: 'Wheat (Sharbati / HD)', minPrice: 2320, modalPrice: 2480, maxPrice: 2610, mspBenchmark: 2425, arrivalsTonnes: 1450, change7dPct: 2.2, signal: 'Sell Today', distanceKm: 14, transportPerQ: 50, lat: 30.7046, lon: 76.2222 },
+  { id: 'm8', mandi: 'Dewas Naka Indore', state: 'Madhya Pradesh', commodity: 'Yellow Soybean', minPrice: 4450, modalPrice: 4680, maxPrice: 4920, mspBenchmark: 4892, arrivalsTonnes: 620, change7dPct: 1.9, signal: 'Hold 21 Days', distanceKm: 22, transportPerQ: 75, lat: 22.7196, lon: 75.8577 },
 ];
 
 export async function GET() {
   return NextResponse.json({
     status: 'live',
-    source: 'e-NAM / Agmarknet Reference Feed',
+    source: 'e-NAM / Agmarknet + CACP MSP Reference',
     updatedAt: new Date().toISOString(),
     count: MANDI_FEED.length,
     mandis: MANDI_FEED,

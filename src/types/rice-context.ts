@@ -15,17 +15,17 @@ export interface SharedPlotContext {
 }
 
 export const DEFAULT_PLOT_CONTEXT: SharedPlotContext = {
-  hubId: 'chittoor-madanapalle',
-  hubName: 'Chittoor / Madanapalle',
+  hubId: 'palamaner',
+  hubName: 'Palamaner (HQ Proving Ground)',
   state: 'Andhra Pradesh',
-  lat: 13.5503,
-  lon: 78.5029,
+  lat: 13.2008,
+  lon: 78.7458,
   acres: 2.4,
   soilType: 'Red Sandy Loam',
-  soilPh: 6.7,
+  soilPh: 6.6,
   crop: 'Tomato (Hybrid)',
-  mandiName: 'Madanapalle APMC',
-  modalPricePerQ: 3200,
+  mandiName: 'Palamaner Market Yard',
+  modalPricePerQ: 3120,
   rain5dMm: 19,
   et0MmDay: 4.1,
 };
