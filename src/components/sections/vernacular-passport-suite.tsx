@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Volume2, MessageSquare, FileText, Download, Send, Languages } from 'lucide-react';
+import type { SharedPlotContext } from '@/types/rice-context';
 
 type LangCode = 'en' | 'te' | 'hi' | 'ta' | 'kn';
 
@@ -58,7 +59,7 @@ const VERNACULAR_ADVISORIES: Record<
   },
 };
 
-export default function VernacularPassportSuite() {
+export default function VernacularPassportSuite({ sharedPlot }: { sharedPlot?: SharedPlotContext }) {
   const [lang, setLang] = useState<LangCode>('en');
   const [waInput, setWaInput] = useState('');
   const [waThread, setWaThread] = useState<{ from: 'farmer' | 'rice'; text: string }[]>([
@@ -70,7 +71,13 @@ export default function VernacularPassportSuite() {
   ]);
 
   const [passportFarmer, setPassportFarmer] = useState('Venkata Ramana');
-  const [passportPlot, setPassportPlot] = useState('CHT-0281 · Madanapalle (2.4 ac)');
+  const activeHubName = sharedPlot?.hubName ?? 'Madanapalle';
+  const activeAcres = sharedPlot?.acres ?? 2.4;
+  const activeSoil = sharedPlot?.soilType ?? 'Red Sandy Loam';
+  const activePh = sharedPlot?.soilPh ?? 6.8;
+  const activeMandi = sharedPlot?.mandiName ?? 'Madanapalle APMC';
+  const activePrice = sharedPlot?.modalPricePerQ ?? 3200;
+  const [passportPlot, setPassportPlot] = useState(`${activeHubName} (${activeAcres} ac)`);
 
   const activeCopy = VERNACULAR_ADVISORIES[lang];
 
@@ -256,10 +263,11 @@ export default function VernacularPassportSuite() {
               </div>
             </div>
 
-            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 font-mono text-[11px] text-slate-700 space-y-1">
-              <div><strong>Soil:</strong> Red Sandy Loam · pH 6.8 · OC 0.62%</div>
-              <div><strong>Water:</strong> 34 mm/wk ET₀ · 19 mm rain forecast</div>
-              <div><strong>Market:</strong> Madanapalle APMC · Net ₹3,155/q</div>
+            <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50/50 p-3.5 font-mono text-[11px] text-slate-700 space-y-1">
+              <div><strong>Hub:</strong> {activeHubName} · {activeAcres} ac ({sharedPlot?.crop ?? 'Tomato'})</div>
+              <div><strong>Soil:</strong> {activeSoil} · pH {activePh} · OC 0.62%</div>
+              <div><strong>Water:</strong> {sharedPlot ? (sharedPlot.et0MmDay * 7).toFixed(0) : 34} mm/wk ET₀ · {sharedPlot?.rain5dMm ?? 19} mm 5d rain</div>
+              <div><strong>Market:</strong> {activeMandi} · Modal ₹{activePrice}/q</div>
               <div><strong>Credit Status:</strong> Eligible for 70% Warehouse Receipt LTV</div>
             </div>
           </div>

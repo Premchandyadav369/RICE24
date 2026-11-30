@@ -16,6 +16,7 @@ import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import type { SharedPlotContext } from '@/types/rice-context';
 
 type CropKey = 'tomato' | 'paddy' | 'groundnut' | 'mango' | 'chilli';
 
@@ -176,20 +177,33 @@ const ROTATION_PLANS: Record<
   },
 };
 
-export default function AgronomyWorkbench() {
+const REGIONAL_SOIL_PRESETS = [
+  { label: 'Chittoor Red Loam', soilType: 'red' as const, ph: 6.2, oc: 0.42, n: 195, p: 28, k: 165 },
+  { label: 'Guntur Black Cotton', soilType: 'black' as const, ph: 7.6, oc: 0.58, n: 220, p: 34, k: 240 },
+  { label: 'Punjab Alluvial', soilType: 'alluvial' as const, ph: 7.8, oc: 0.68, n: 250, p: 40, k: 210 },
+  { label: 'Assam Acidic', soilType: 'alluvial' as const, ph: 5.3, oc: 0.85, n: 215, p: 22, k: 150 },
+];
+
+export default function AgronomyWorkbench({ sharedPlot }: { sharedPlot?: SharedPlotContext }) {
   // Tab 1: Soil & Fertility Lab
-  const [soilPh, setSoilPh] = useState(6.2);
+  const [soilPh, setSoilPh] = useState(sharedPlot?.soilPh ?? 6.2);
   const [organicCarbon, setOrganicCarbon] = useState(0.42);
   const [nitrogen, setNitrogen] = useState(195);
   const [phosphorus, setPhosphorus] = useState(28);
   const [potassium, setPotassium] = useState(165);
-  const [soilType, setSoilType] = useState<'red' | 'black' | 'alluvial'>('red');
+  const [soilType, setSoilType] = useState<'red' | 'black' | 'alluvial'>(
+    sharedPlot?.soilType.toLowerCase().includes('black')
+      ? 'black'
+      : sharedPlot?.soilType.toLowerCase().includes('alluvial')
+      ? 'alluvial'
+      : 'red'
+  );
 
   // Tab 2: Water & Keyline Scheduler
   const [waterCrop, setWaterCrop] = useState<'tomato' | 'paddy' | 'groundnut' | 'mango'>('tomato');
   const [waterStage, setWaterStage] = useState<'vegetative' | 'flowering' | 'maturity'>('flowering');
-  const [plotAcres, setPlotAcres] = useState(2.5);
-  const [forecastRainMm, setForecastRainMm] = useState(18);
+  const [plotAcres, setPlotAcres] = useState(sharedPlot?.acres ?? 2.5);
+  const [forecastRainMm, setForecastRainMm] = useState(sharedPlot?.rain5dMm ?? 18);
 
   // Tab 3: IPM Pest Ladder
   const [ipmCrop, setIpmCrop] = useState<CropKey>('tomato');
@@ -331,7 +345,27 @@ export default function AgronomyWorkbench() {
               <div className="space-y-5 rounded-2xl border border-border bg-background/60 p-6 lg:col-span-5">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-foreground">Soil Test Inputs</h3>
-                  <span className="font-mono text-xs text-muted-foreground">/s4ag-soil</span>
+                  <span className="font-mono text-xs text-sky-700">/s4ag-soil</span>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {REGIONAL_SOIL_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => {
+                        setSoilType(preset.soilType);
+                        setSoilPh(preset.ph);
+                        setOrganicCarbon(preset.oc);
+                        setNitrogen(preset.n);
+                        setPhosphorus(preset.p);
+                        setPotassium(preset.k);
+                      }}
+                      className="rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-medium text-sky-900 hover:bg-sky-100"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
                 </div>
 
                 <div className="space-y-2">

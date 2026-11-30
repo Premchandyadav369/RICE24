@@ -1,13 +1,25 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
-import { Globe, Beaker, TrendingUp, Sprout, CloudRain, Languages } from 'lucide-react';
+import {
+  Globe,
+  Beaker,
+  TrendingUp,
+  Sprout,
+  CloudRain,
+  Languages,
+  Play,
+  ArrowRight,
+  X,
+  MapPin,
+} from 'lucide-react';
 import AgronomyWorkbench from './agronomy-workbench';
 import MarketplaceDashboardSection from './marketplace-dashboard-section';
 import CropPlannerSection from './crop-planner-section';
 import FieldOpsSuite from './field-ops-suite';
 import VernacularPassportSuite from './vernacular-passport-suite';
+import { DEFAULT_PLOT_CONTEXT, type SharedPlotContext } from '@/types/rice-context';
 
 const IndiaPalantirMap = dynamic(() => import('./india-palantir-map'), {
   ssr: false,
@@ -20,26 +32,93 @@ const IndiaPalantirMap = dynamic(() => import('./india-palantir-map'), {
 
 type TabKey = 'gis' | 'agronomy' | 'ops' | 'mandi' | 'voice' | 'planner';
 
+const GUIDED_DEMO_STEPS: { tab: TabKey; title: string; summary: string }[] = [
+  {
+    tab: 'gis',
+    title: 'Step 1/5 · Locate Plot & Check Live Telemetry',
+    summary: 'Select any of the 16 Indian agro-hubs or click "Sample Plot" / "Route" to compute OSRM haulage.',
+  },
+  {
+    tab: 'ops',
+    title: 'Step 2/5 · Inspect 24h Spray Window & Reserve Cold Room',
+    summary: 'Open-Meteo hourly drift/rain safety updates automatically for your selected hub.',
+  },
+  {
+    tab: 'agronomy',
+    title: 'Step 3/5 · Run s4ag Soil, Water & Margin Prescriptions',
+    summary: 'Use a regional soil preset or adjust sliders to generate bio-amendment & storage margins.',
+  },
+  {
+    tab: 'mandi',
+    title: 'Step 4/5 · Compare Haulage-Adjusted Mandi Net Realization',
+    summary: 'Deduct transport cost from gross APMC modal prices to find the highest net-in-hand market.',
+  },
+  {
+    tab: 'voice',
+    title: 'Step 5/5 · Listen in Local Language & Export Farm Passport',
+    summary: 'Play regional voice advisory, test the WhatsApp bot, and download the NBFC-ready Farm Passport.',
+  },
+];
+
 export default function PlatformShowcase() {
   const [activeTab, setActiveTab] = useState<TabKey>('gis');
+  const [sharedPlot, setSharedPlot] = useState<SharedPlotContext>(DEFAULT_PLOT_CONTEXT);
+  const [demoStep, setDemoStep] = useState<number | null>(null);
 
-  const tabs: { id: TabKey; label: string; icon: any; url: string }[] = [
-    { id: 'gis', label: 'India GIS Map', icon: Globe, url: 'india-command' },
-    { id: 'agronomy', label: 's4ag Workbench', icon: Beaker, url: 's4ag-workbench' },
-    { id: 'ops', label: 'Spray, Leaf & Cold Store', icon: CloudRain, url: 'field-ops' },
-    { id: 'mandi', label: 'Mandi Realization', icon: TrendingUp, url: 'mandi-index' },
-    { id: 'voice', label: 'Voice, WhatsApp & Passport', icon: Languages, url: 'vernacular-passport' },
-    { id: 'planner', label: 'Crop Advisor', icon: Sprout, url: 'crop-advisor' },
+  const tabs: { id: TabKey; label: string; icon: any; url: string; shortcut: string }[] = [
+    { id: 'gis', label: 'India GIS Map', icon: Globe, url: 'india-command', shortcut: '1' },
+    { id: 'agronomy', label: 's4ag Workbench', icon: Beaker, url: 's4ag-workbench', shortcut: '2' },
+    { id: 'ops', label: 'Spray, Leaf & Cold Store', icon: CloudRain, url: 'field-ops', shortcut: '3' },
+    { id: 'mandi', label: 'Mandi Realization', icon: TrendingUp, url: 'mandi-index', shortcut: '4' },
+    { id: 'voice', label: 'Voice, WhatsApp & Passport', icon: Languages, url: 'vernacular-passport', shortcut: '5' },
+    { id: 'planner', label: 'Crop Advisor', icon: Sprout, url: 'crop-advisor', shortcut: '6' },
   ];
+
+  const handleContextChange = useCallback((ctx: SharedPlotContext) => {
+    setSharedPlot(ctx);
+  }, []);
+
+  // Keyboard shortcuts 1-6 when not typing in an input
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const idx = Number(e.key) - 1;
+      if (idx >= 0 && idx < tabs.length) {
+        setActiveTab(tabs[idx].id);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const startDemo = () => {
+    setDemoStep(0);
+    setActiveTab(GUIDED_DEMO_STEPS[0].tab);
+  };
+
+  const nextDemoStep = () => {
+    if (demoStep === null) return;
+    if (demoStep >= GUIDED_DEMO_STEPS.length - 1) {
+      setDemoStep(null);
+      return;
+    }
+    const next = demoStep + 1;
+    setDemoStep(next);
+    setActiveTab(GUIDED_DEMO_STEPS[next].tab);
+  };
 
   const currentUrl = tabs.find((t) => t.id === activeTab)?.url ?? 'india-command';
 
   return (
-    <section id="platform" className="border-b border-slate-200/80 bg-slate-50/70 py-16 sm:py-24">
+    <section
+      id="platform"
+      className="border-b border-emerald-100 bg-gradient-to-b from-sky-50/70 via-white to-emerald-50/50 py-16 sm:py-24"
+    >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="flex flex-col justify-between gap-4">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-[#0F5132]">
+            <div className="text-xs font-semibold uppercase tracking-wider text-sky-700">
               Live End-to-End Agriculture Platform
             </div>
             <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
@@ -47,52 +126,130 @@ export default function PlatformShowcase() {
             </h2>
           </div>
 
-          <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-all ${
-                    isActive
-                      ? 'bg-[#0F5132] text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <button
+            type="button"
+            onClick={demoStep === null ? startDemo : () => setDemoStep(null)}
+            className={`inline-flex items-center gap-2 self-start rounded-lg px-4 py-2 text-xs font-semibold transition-all sm:self-auto ${
+              demoStep === null
+                ? 'bg-sky-700 text-white shadow-sm hover:bg-sky-600'
+                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            {demoStep === null ? (
+              <>
+                <Play className="h-3.5 w-3.5 fill-current" />
+                <span>Run Guided Demo</span>
+              </>
+            ) : (
+              <>
+                <X className="h-3.5 w-3.5" />
+                <span>Exit Guided Demo</span>
+              </>
+            )}
+          </button>
         </div>
 
-        <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50">
-          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
-            <div className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
-              <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
-              <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
+        {/* Guided Demo Banner */}
+        {demoStep !== null && (
+          <div className="mt-4 flex flex-col justify-between gap-3 rounded-xl border border-sky-200 bg-gradient-to-r from-emerald-50 to-sky-50 p-4 sm:flex-row sm:items-center">
+            <div>
+              <div className="font-mono text-xs font-semibold text-sky-800">
+                {GUIDED_DEMO_STEPS[demoStep].title}
+              </div>
+              <p className="mt-0.5 text-xs text-slate-700">{GUIDED_DEMO_STEPS[demoStep].summary}</p>
             </div>
-            <div className="rounded-md border border-slate-200 bg-white px-3 py-0.5 font-mono text-[11px] text-slate-500">
-              app.ricebharat.in/{currentUrl}
+            <button
+              type="button"
+              onClick={nextDemoStep}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#0F5132] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0B3D26]"
+            >
+              <span>{demoStep === GUIDED_DEMO_STEPS.length - 1 ? 'Finish Demo' : 'Next Step'}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Tab Bar */}
+        <div className="mt-5 inline-flex flex-wrap gap-1 rounded-xl border border-emerald-200/80 bg-white p-1 shadow-sm">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-all ${
+                  isActive
+                    ? 'bg-gradient-to-r from-[#0F5132] to-sky-700 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-sky-50/70 hover:text-slate-900'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Crisp Workspace Window */}
+        <div className="mt-4 overflow-hidden rounded-2xl border border-emerald-200/80 bg-white shadow-xl shadow-sky-900/5">
+          {/* Window Chrome + Shared Plot Context */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-gradient-to-r from-emerald-50/60 via-white to-sky-50/70 px-4 py-2.5">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/70" />
+                <span className="h-2.5 w-2.5 rounded-full bg-sky-500/70" />
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
+              </div>
+              <div className="hidden rounded-md border border-slate-200 bg-white px-2.5 py-0.5 font-mono text-[11px] text-slate-500 sm:block">
+                app.ricebharat.in/{currentUrl}
+              </div>
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-              <span>Zero-Key Live</span>
+
+            {/* Active Shared Plot Pill */}
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-medium text-emerald-900">
+                <MapPin className="h-3 w-3 text-emerald-700" />
+                {sharedPlot.hubName} · {sharedPlot.acres} ac
+              </span>
+              <span className="hidden rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 font-mono text-sky-900 md:inline">
+                {sharedPlot.soilType} (pH {sharedPlot.soilPh}) · ₹{sharedPlot.modalPricePerQ}/q
+              </span>
             </div>
           </div>
 
+          {/* Active Workspace Content */}
           <div>
-            {activeTab === 'gis' && <IndiaPalantirMap />}
-            {activeTab === 'agronomy' && <AgronomyWorkbench />}
-            {activeTab === 'ops' && <FieldOpsSuite />}
+            {activeTab === 'gis' && <IndiaPalantirMap onContextChange={handleContextChange} />}
+            {activeTab === 'agronomy' && <AgronomyWorkbench sharedPlot={sharedPlot} />}
+            {activeTab === 'ops' && <FieldOpsSuite sharedPlot={sharedPlot} />}
             {activeTab === 'mandi' && <MarketplaceDashboardSection />}
-            {activeTab === 'voice' && <VernacularPassportSuite />}
+            {activeTab === 'voice' && <VernacularPassportSuite sharedPlot={sharedPlot} />}
             {activeTab === 'planner' && <CropPlannerSection />}
+          </div>
+
+          {/* Live Telemetry & Provenance Status Strip */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/90 px-4 py-2 font-mono text-[11px] text-slate-600">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                Open-Meteo: Live
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-sky-600" />
+                OSRM Router: Connected
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-sky-600" />
+                OSM Overpass: On-Demand
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                Mandi Feed: e-NAM Ref
+              </span>
+            </div>
+            <div className="hidden text-slate-400 sm:block">Press keys 1–6 to switch tabs</div>
           </div>
         </div>
       </div>

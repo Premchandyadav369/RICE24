@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import type { SharedPlotContext } from '@/types/rice-context';
 
 interface HubWeather {
   temperatureC: number;
@@ -163,7 +164,11 @@ function computePolygonMetrics(points: [number, number][]) {
   };
 }
 
-export default function IndiaPalantirMap() {
+export default function IndiaPalantirMap({
+  onContextChange,
+}: {
+  onContextChange?: (ctx: SharedPlotContext) => void;
+}) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<any>(null);
   const tileLayerRef = useRef<any>(null);
@@ -514,6 +519,26 @@ export default function IndiaPalantirMap() {
   }, [routeInfo]);
 
   const plotMetrics = useMemo(() => computePolygonMetrics(plotPoints), [plotPoints]);
+
+  // Sync active hub + drawn plot to SharedPlotContext
+  useEffect(() => {
+    if (!selectedHub || !onContextChange) return;
+    onContextChange({
+      hubId: selectedHub.id,
+      hubName: selectedHub.name,
+      state: selectedHub.state,
+      lat: selectedHub.lat,
+      lon: selectedHub.lon,
+      acres: plotMetrics.acres > 0 ? plotMetrics.acres : 2.4,
+      soilType: selectedHub.soilType,
+      soilPh: selectedHub.soilPh,
+      crop: selectedHub.commodity,
+      mandiName: selectedHub.mandiName,
+      modalPricePerQ: selectedHub.modalPricePerQ,
+      rain5dMm: selectedHub.weather.rain5dMm,
+      et0MmDay: selectedHub.weather.et0MmDay,
+    });
+  }, [selectedHub, plotMetrics.acres, onContextChange]);
 
   const filteredHubs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();

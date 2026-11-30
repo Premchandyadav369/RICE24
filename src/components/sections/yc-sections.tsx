@@ -29,10 +29,10 @@ export function HowItWorksSection() {
   ];
 
   return (
-    <section id="how-it-works" className="border-b border-slate-200/80 bg-white py-20 sm:py-24">
+    <section id="how-it-works" className="border-b border-emerald-100 bg-gradient-to-br from-emerald-50/50 via-white to-sky-50/60 py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
-          <div className="text-xs font-semibold uppercase tracking-wider text-[#0F5132]">
+          <div className="text-xs font-semibold uppercase tracking-wider text-sky-700">
             Architecture
           </div>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
@@ -42,9 +42,9 @@ export function HowItWorksSection() {
 
         <div className="mt-12 grid gap-8 md:grid-cols-3">
           {pillars.map((p) => (
-            <div key={p.num} className="rounded-2xl border border-slate-200 bg-slate-50/50 p-6">
+            <div key={p.num} className="rounded-2xl border border-emerald-100 bg-white/90 p-6 shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-medium text-slate-400">{p.num}</span>
+                <span className="font-mono text-xs font-medium text-sky-600">{p.num}</span>
                 <p.icon className="h-5 w-5 text-[#0F5132]" />
               </div>
               <h3 className="mt-5 text-lg font-semibold text-slate-900">{p.title}</h3>

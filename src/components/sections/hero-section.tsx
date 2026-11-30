@@ -13,11 +13,11 @@ export default function HeroSection() {
         alt="Sunlit green crop rows across Indian farmland"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
       />
-      {/* Calibrated readability scrim */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#06140E]/75 via-[#06140E]/60 to-[#06140E]/85" />
+      {/* Calibrated green-blue readability scrim */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#06281B]/80 via-[#071E26]/65 to-[#06140E]/85" />
 
       <div className="relative z-10 mx-auto max-w-4xl px-4 text-center sm:px-6">
-        <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/35 px-3.5 py-1 text-xs font-medium text-emerald-100 backdrop-blur-md">
+        <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-950/50 px-3.5 py-1 text-xs font-medium text-sky-100 backdrop-blur-md">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
           <span>RICE Bharat · Live across 16 Indian Agro-Climatic Hubs</span>
         </div>
@@ -26,7 +26,7 @@ export default function HeroSection() {
           The operating system for Indian smallholder agriculture.
         </h1>
 
-        <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-zinc-200 sm:text-lg">
+        <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-sky-50/90 sm:text-lg">
           RICE turns live satellite, weather, and mandi data into profitable field decisions, local micro-storage, and direct T+0 B2B payouts.
         </p>
 
@@ -34,7 +34,7 @@ export default function HeroSection() {
           <Button
             asChild
             size="lg"
-            className="h-11 rounded-lg bg-white px-6 text-sm font-semibold text-[#091912] shadow-md hover:bg-zinc-100"
+            className="h-11 rounded-lg bg-emerald-600 px-6 text-sm font-semibold text-white shadow-md hover:bg-emerald-500"
           >
             <Link href="#platform">
               Explore Live Platform
@@ -45,7 +45,7 @@ export default function HeroSection() {
             asChild
             size="lg"
             variant="outline"
-            className="h-11 rounded-lg border-white/30 bg-black/30 px-6 text-sm font-medium text-white backdrop-blur-md hover:bg-white/15 hover:text-white"
+            className="h-11 rounded-lg border-sky-300/40 bg-sky-950/45 px-6 text-sm font-medium text-sky-50 backdrop-blur-md hover:bg-sky-900/60 hover:text-white"
           >
             <Link href="#pilot">Book a District Pilot</Link>
           </Button>

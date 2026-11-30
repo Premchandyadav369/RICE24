@@ -13,16 +13,16 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
 
-    --primary: 152 69% 19%;         /* #0F5132 crisp emerald-forest */
+    --primary: 152 69% 22%;         /* #115E3A rich agricultural green */
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 20% 98%;       /* #F8FAFC subtle surface */
-    --secondary-foreground: 222 47% 11%;
+    --secondary: 199 65% 96%;       /* #EEF8FE crisp sky-water tint */
+    --secondary-foreground: 202 64% 18%;
 
-    --muted: 210 20% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 150 20% 96%;
+    --muted-foreground: 215 16% 42%;
 
-    --accent: 152 69% 19%;
+    --accent: 199 89% 38%;          /* #0284C7 crisp satellite/water blue */
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 72% 51%;

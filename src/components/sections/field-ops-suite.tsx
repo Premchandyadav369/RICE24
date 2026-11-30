@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { CloudRain, Upload, Warehouse, CheckCircle2, ShieldAlert, RefreshCw } from 'lucide-react';
+import type { SharedPlotContext } from '@/types/rice-context';
 
 interface SpraySlot {
   time: string;
@@ -56,7 +57,7 @@ const COLD_ROOMS = [
   { id: 'cr4', name: 'Palamaner Agri Warehouse', temp: 'WDRA Dry', freeMt: 2900, rate: 28 },
 ];
 
-export default function FieldOpsSuite() {
+export default function FieldOpsSuite({ sharedPlot }: { sharedPlot?: SharedPlotContext }) {
   const [districtIdx, setDistrictIdx] = useState('0');
   const [slots, setSlots] = useState<SpraySlot[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
@@ -69,11 +70,10 @@ export default function FieldOpsSuite() {
   const [bookingReceipt, setBookingReceipt] = useState<string | null>(null);
   const { toast } = useToast();
 
-  const loadSprayWindow = async (idxStr: string) => {
+  const loadSprayWindow = async (lat: number, lon: number) => {
     setLoadingSlots(true);
-    const d = DISTRICTS[Number(idxStr)] || DISTRICTS[0];
     try {
-      const res = await fetch(`/api/spray-window?lat=${d.lat}&lon=${d.lon}`);
+      const res = await fetch(`/api/spray-window?lat=${lat}&lon=${lon}`);
       const data = await res.json();
       if (Array.isArray(data.slots)) setSlots(data.slots.slice(0, 12));
     } finally {
@@ -82,8 +82,13 @@ export default function FieldOpsSuite() {
   };
 
   useEffect(() => {
-    loadSprayWindow(districtIdx);
-  }, [districtIdx]);
+    if (sharedPlot) {
+      loadSprayWindow(sharedPlot.lat, sharedPlot.lon);
+    } else {
+      const d = DISTRICTS[Number(districtIdx)] || DISTRICTS[0];
+      loadSprayWindow(d.lat, d.lon);
+    }
+  }, [districtIdx, sharedPlot?.lat, sharedPlot?.lon]);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -120,7 +125,19 @@ export default function FieldOpsSuite() {
             </h3>
           </div>
           <div className="flex items-center gap-2">
-            <Select value={districtIdx} onValueChange={setDistrictIdx}>
+            {sharedPlot && (
+              <span className="rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-medium text-sky-900">
+                Synced: {sharedPlot.hubName}
+              </span>
+            )}
+            <Select
+              value={districtIdx}
+              onValueChange={(v) => {
+                setDistrictIdx(v);
+                const d = DISTRICTS[Number(v)] || DISTRICTS[0];
+                loadSprayWindow(d.lat, d.lon);
+              }}
+            >
               <SelectTrigger className="w-48 text-xs">
                 <SelectValue />
               </SelectTrigger>
@@ -132,7 +149,15 @@ export default function FieldOpsSuite() {
                 ))}
               </SelectContent>
             </Select>
-            <Button size="sm" variant="outline" onClick={() => loadSprayWindow(districtIdx)} disabled={loadingSlots}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                const d = DISTRICTS[Number(districtIdx)] || DISTRICTS[0];
+                loadSprayWindow(sharedPlot?.lat ?? d.lat, sharedPlot?.lon ?? d.lon);
+              }}
+              disabled={loadingSlots}
+            >
               <RefreshCw className={`h-3.5 w-3.5 ${loadingSlots ? 'animate-spin' : ''}`} />
             </Button>
           </div>
