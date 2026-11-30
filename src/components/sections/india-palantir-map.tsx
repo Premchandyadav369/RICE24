@@ -316,21 +316,13 @@ export default function IndiaPalantirMap() {
   };
 
   return (
-    <section id="india-map" className="border-b border-border bg-[#07130E] py-14 text-zinc-100 md:py-20">
-      <div className="container mx-auto max-w-7xl px-4 md:px-6">
+    <div id="india-map" className="bg-[#07130E] p-4 text-zinc-100 sm:p-5">
+      <div>
         {/* Section Header */}
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div>
-            <div className="inline-flex items-center gap-2 text-xs font-medium text-emerald-400">
-              <Radar className="h-4 w-4 stroke-[1.5]" />
-              <span>All-India Geospatial Intelligence · Leaflet + OpenStreetMap + Open-Meteo</span>
-            </div>
-            <h2 className="mt-2 font-serif text-3xl tracking-tight text-white sm:text-4xl">
-              National AgriTech Command Map
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-              Live meteorological telemetry across 12 Indian agro-climatic hubs paired with on-demand OpenStreetMap Overpass infrastructure scanning.
-            </p>
+        <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
+          <div className="flex items-center gap-2 text-xs font-medium text-emerald-400">
+            <Radar className="h-4 w-4 stroke-[1.5]" />
+            <span>All-India Geospatial Command · Leaflet + OpenStreetMap + Open-Meteo</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -514,6 +506,6 @@ export default function IndiaPalantirMap() {
           </div>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

@@ -59,17 +59,14 @@ export default function MarketplaceDashboardSection() {
   }, [selectedCrop, selectedDistrict]);
 
   return (
-    <section id="marketplace" className="border-b border-border bg-background py-16 md:py-24">
-      <div className="container mx-auto max-w-7xl px-4 md:px-6">
-        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <div className="max-w-2xl">
-            <div className="text-xs font-medium text-primary">Mandi & Net-Realization Engine</div>
-            <h2 className="mt-2 font-serif text-3xl tracking-tight text-foreground sm:text-4xl">
+    <div id="marketplace" className="bg-white p-5 sm:p-6">
+      <div>
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div className="max-w-xl">
+            <div className="text-xs font-medium text-primary">Mandi &amp; Net-Realization Engine</div>
+            <h3 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
               Compare gross mandi prices against actual transport cost.
-            </h2>
-            <p className="mt-3 text-base text-muted-foreground">
-              The highest sticker price rarely yields the highest profit once haulage and transit shrinkage are deducted.
-            </p>
+            </h3>
           </div>
 
           <div className="flex flex-wrap gap-3">
@@ -195,6 +192,6 @@ export default function MarketplaceDashboardSection() {
           </div>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

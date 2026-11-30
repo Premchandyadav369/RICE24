@@ -5,9 +5,9 @@ import Header from '@/components/layout/header';
 import Footer from '@/components/layout/footer';
 
 export const metadata: Metadata = {
-  title: 'RICE — Revolution In Cultivating Excellence',
+  title: 'RICE — The Operating System for Indian Agriculture',
   description:
-    'Precision agronomy, micro-warehousing, and direct mandi intelligence for India’s smallholders. Built on practitioner-grounded agricultural science.',
+    'RICE turns live satellite, weather, and mandi data into profitable field decisions, micro-storage, and instant B2B payouts for smallholders.',
   icons: {
     icon: '/icon.svg',
     shortcut: '/icon.svg',
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#14532D',
+  themeColor: '#0F5132',
 };
 
 export default function RootLayout({
@@ -32,11 +32,11 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary/15 selection:text-primary">
+      <body className="min-h-screen flex flex-col bg-white text-slate-900 selection:bg-emerald-900/10 selection:text-emerald-900">
         <Header />
         <main className="flex-grow">{children}</main>
         <Footer />

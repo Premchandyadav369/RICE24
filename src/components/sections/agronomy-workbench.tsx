@@ -290,21 +290,18 @@ export default function AgronomyWorkbench() {
   }, [harvestQuintals, harvestPrice, storageDays, expectedFuturePrice]);
 
   return (
-    <section id="workbench" className="border-b border-border bg-card py-16 md:py-24">
-      <div className="container mx-auto max-w-7xl px-4 md:px-6">
-        <div className="max-w-3xl">
+    <div id="workbench" className="bg-white p-5 sm:p-6">
+      <div>
+        <div className="max-w-2xl">
           <div className="text-xs font-medium text-primary">
-            RICE Agronomy Decision Workbench · Powered by s4ag Protocols
+            RICE Agronomy Decision Workbench · s4ag Protocols
           </div>
-          <h2 className="mt-2 font-serif text-3xl tracking-tight text-foreground sm:text-4xl lg:text-5xl">
-            Five working tools grounded in field science.
-          </h2>
-          <p className="mt-3 text-base text-muted-foreground">
-            Adjust your plot parameters below to generate soil amendment plans, water budgets, biological IPM ladders, crop rotations, and storage margin comparisons.
-          </p>
+          <h3 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
+            Soil, water, IPM, crop rotation, and storage margin calculators.
+          </h3>
         </div>
 
-        <Tabs defaultValue="soil" className="mt-10">
+        <Tabs defaultValue="soil" className="mt-5">
           <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1.5 rounded-xl border border-border bg-background p-1.5">
             <TabsTrigger value="soil" className="gap-2 rounded-lg px-4 py-2.5 text-xs font-medium sm:text-sm">
               <Beaker className="h-4 w-4 stroke-[1.5]" />
@@ -815,6 +812,6 @@ export default function AgronomyWorkbench() {
           </TabsContent>
         </Tabs>
       </div>
-    </section>
+    </div>
   );
 }

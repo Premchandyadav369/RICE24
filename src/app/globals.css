@@ -4,41 +4,41 @@
 
 @layer base {
   :root {
-    --background: 48 27% 96%;       /* #F7F6F1 warm field-stone */
-    --foreground: 157 52% 10%;      /* #0C261C deep forest ink */
+    --background: 0 0% 100%;        /* Crisp #FFFFFF YC white */
+    --foreground: 222 47% 11%;      /* #0F172A deep slate ink */
 
-    --card: 0 0% 100%;              /* #FFFFFF crisp surface */
-    --card-foreground: 157 52% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 157 52% 10%;
+    --popover-foreground: 222 47% 11%;
 
-    --primary: 144 61% 20%;         /* #14532D deep agricultural green */
-    --primary-foreground: 48 27% 98%;
+    --primary: 152 69% 19%;         /* #0F5132 crisp emerald-forest */
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 45 20% 91%;        /* #ECEAE1 quiet stone surface */
-    --secondary-foreground: 157 40% 16%;
+    --secondary: 210 20% 98%;       /* #F8FAFC subtle surface */
+    --secondary-foreground: 222 47% 11%;
 
-    --muted: 45 18% 92%;
-    --muted-foreground: 152 14% 38%;
+    --muted: 210 20% 96%;
+    --muted-foreground: 215 16% 47%;
 
-    --accent: 35 71% 42%;           /* #B7791F warm harvest ochre */
+    --accent: 152 69% 19%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 65% 45%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 157 22% 86%;
-    --input: 157 20% 84%;
-    --ring: 144 61% 20%;
+    --border: 214 20% 90%;          /* #E2E8F0 hairline border */
+    --input: 214 20% 88%;
+    --ring: 152 69% 19%;
 
-    --radius: 0.75rem;
+    --radius: 0.625rem;
 
-    --chart-1: 144 61% 24%;
-    --chart-2: 35 71% 45%;
-    --chart-3: 185 55% 32%;
-    --chart-4: 152 25% 55%;
-    --chart-5: 42 40% 60%;
+    --chart-1: 152 69% 25%;
+    --chart-2: 38 92% 45%;
+    --chart-3: 199 89% 38%;
+    --chart-4: 215 20% 65%;
+    --chart-5: 152 40% 50%;
   }
 }
 
