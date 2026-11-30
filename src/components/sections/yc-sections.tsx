@@ -66,8 +66,15 @@ export function TractionSection() {
   ];
 
   return (
-    <section id="traction" className="bg-[#091912] py-20 text-white sm:py-24">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+    <section id="traction" className="relative overflow-hidden bg-[#091912] py-20 text-white sm:py-24">
+      <img
+        src="/images/hero-field.jpg"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
+      />
+      <div className="pointer-events-none absolute inset-0 bg-[#091912]/80" />
+      <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
           <div className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
             Unit Economics
@@ -169,8 +176,15 @@ export function PartnersAndPilotSection() {
       </section>
 
       {/* Final YC Pilot CTA */}
-      <section id="pilot" className="bg-slate-50 py-20 sm:py-24">
-        <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
+      <section id="pilot" className="relative overflow-hidden bg-slate-50 py-20 sm:py-24">
+        <img
+          src="/images/hero-field.jpg"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-15"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/90 via-white/80 to-white/95" />
+        <div className="relative z-10 mx-auto max-w-3xl px-4 text-center sm:px-6">
           <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
             Deploy RICE in your district or FPO.
           </h2>
