@@ -12,10 +12,18 @@ import {
   CartesianGrid,
   AreaChart,
   Area,
+  LineChart,
+  Line,
+  ComposedChart,
+  RadarChart,
+  Radar,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { Leaf, TrendingUp, Droplets, Sprout, BarChart3, PieChart as PieIcon } from 'lucide-react';
+import { Leaf, TrendingUp, Droplets, Sprout, BarChart3, PieChart as PieIcon, Activity, Layers } from 'lucide-react';
 
 const ORGANIC_COST_PIE = [
   { name: 'Vermicompost & Jeevamrutham', value: 28, color: '#0F5132' },
@@ -62,6 +70,50 @@ const SPOILAGE_BAR = [
   { crop: 'Chilli', traditionalLoss: 14, riceColdStore: 3 },
   { crop: 'Onion', traditionalLoss: 19, riceColdStore: 4 },
   { crop: 'Leafy Greens', traditionalLoss: 32, riceColdStore: 6 },
+];
+
+const SOIL_BIOLOGY_RADAR = [
+  { metric: 'Organic Carbon', conventional: 42, riceBio: 88 },
+  { metric: 'Mycorrhizae', conventional: 28, riceBio: 85 },
+  { metric: 'Water Holding', conventional: 45, riceBio: 84 },
+  { metric: 'N-Fixation', conventional: 35, riceBio: 82 },
+  { metric: 'pH Stability', conventional: 55, riceBio: 86 },
+  { metric: 'Earthworm Bio', conventional: 22, riceBio: 90 },
+];
+
+const ANNUAL_HYDROLOGY = [
+  { month: 'Jan', rainMm: 12, etcMm: 95 },
+  { month: 'Feb', rainMm: 8, etcMm: 108 },
+  { month: 'Mar', rainMm: 14, etcMm: 132 },
+  { month: 'Apr', rainMm: 28, etcMm: 145 },
+  { month: 'May', rainMm: 64, etcMm: 140 },
+  { month: 'Jun', rainMm: 78, etcMm: 118 },
+  { month: 'Jul', rainMm: 104, etcMm: 105 },
+  { month: 'Aug', rainMm: 122, etcMm: 102 },
+  { month: 'Sep', rainMm: 148, etcMm: 98 },
+  { month: 'Oct', rainMm: 168, etcMm: 92 },
+  { month: 'Nov', rainMm: 112, etcMm: 86 },
+  { month: 'Dec', rainMm: 34, etcMm: 84 },
+];
+
+const PRICE_SEASONALITY = [
+  { month: 'Jan', tomato: 1850, groundnut: 6100 },
+  { month: 'Feb', tomato: 1620, groundnut: 6250 },
+  { month: 'Mar', tomato: 1940, groundnut: 6320 },
+  { month: 'Apr', tomato: 2450, groundnut: 6480 },
+  { month: 'May', tomato: 3100, groundnut: 6550 },
+  { month: 'Jun', tomato: 3850, groundnut: 6620 },
+  { month: 'Jul', tomato: 4200, groundnut: 6490 },
+  { month: 'Aug', tomato: 3400, groundnut: 6380 },
+  { month: 'Sep', tomato: 3200, groundnut: 6420 },
+  { month: 'Oct', tomato: 2950, groundnut: 6580 },
+  { month: 'Nov', tomato: 2600, groundnut: 6710 },
+  { month: 'Dec', tomato: 2150, groundnut: 6450 },
+];
+
+const VALUE_CHAIN_SPLIT = [
+  { channel: 'Traditional Chain', farmerShare: 38, spoilageLoss: 18, middlemen: 26, logistics: 18 },
+  { channel: 'RICE Direct Loop', farmerShare: 68, spoilageLoss: 4, middlemen: 10, logistics: 18 },
 ];
 
 export default function OrganicAnalyticsSection() {
@@ -301,6 +353,137 @@ export default function OrganicAnalyticsSection() {
                     strokeWidth={2}
                   />
                 </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+
+        {/* Row 3: Soil Biology Radar + 12-Month Hydrology Composed Chart */}
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          {/* Radar Chart: Soil Biology */}
+          <div className="rounded-2xl border border-emerald-200/80 bg-white p-6 shadow-sm">
+            <div className="border-b border-slate-100 pb-4">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F5132]">
+                <Activity className="h-4 w-4" />
+                <span>Albrecht &amp; Ingham Soil Biology Index</span>
+              </div>
+              <h3 className="mt-0.5 text-base font-semibold text-slate-900">
+                Conventional Monoculture vs. RICE Biological Soil (0–100)
+              </h3>
+            </div>
+            <div className="mt-4 h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <RadarChart data={SOIL_BIOLOGY_RADAR}>
+                  <PolarGrid stroke="#E2E8F0" />
+                  <PolarAngleAxis dataKey="metric" tick={{ fontSize: 11, fill: '#334155' }} />
+                  <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fontSize: 9 }} />
+                  <Tooltip />
+                  <Radar
+                    name="Conventional Soil"
+                    dataKey="conventional"
+                    stroke="#94A3B8"
+                    fill="#94A3B8"
+                    fillOpacity={0.25}
+                  />
+                  <Radar
+                    name="RICE s4ag Bio-Soil"
+                    dataKey="riceBio"
+                    stroke="#0F5132"
+                    fill="#10B981"
+                    fillOpacity={0.35}
+                  />
+                </RadarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Composed Chart: Annual Rainfall vs ETc Water Demand */}
+          <div className="rounded-2xl border border-sky-200/80 bg-white p-6 shadow-sm">
+            <div className="border-b border-slate-100 pb-4">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-700">
+                <Droplets className="h-4 w-4" />
+                <span>Palamaner &amp; Chittoor Agro-Hydrology</span>
+              </div>
+              <h3 className="mt-0.5 text-base font-semibold text-slate-900">
+                12-Month Rainfall (mm) vs. Crop Water Demand ETc (mm)
+              </h3>
+            </div>
+            <div className="mt-4 h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={ANNUAL_HYDROLOGY} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                  <XAxis dataKey="month" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <Tooltip />
+                  <Bar dataKey="rainMm" name="Rainfall (mm)" fill="#0284C7" radius={[4, 4, 0, 0]} />
+                  <Line
+                    type="monotone"
+                    dataKey="etcMm"
+                    name="Crop ETc Demand (mm)"
+                    stroke="#0F5132"
+                    strokeWidth={2.5}
+                    dot={{ r: 3 }}
+                  />
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+
+        {/* Row 4: 12-Month Price Seasonality + Value Chain Share Stacked Bar */}
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          {/* Line Chart: 12-Month Price Seasonality */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="border-b border-slate-100 pb-4">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F5132]">
+                <TrendingUp className="h-4 w-4" />
+                <span>Seasonal Price Volatility (₹ / Quintal)</span>
+              </div>
+              <h3 className="mt-0.5 text-base font-semibold text-slate-900">
+                12-Month Tomato vs. Groundnut APMC Price Curve
+              </h3>
+            </div>
+            <div className="mt-4 h-56 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={PRICE_SEASONALITY} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                  <XAxis dataKey="month" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <Tooltip />
+                  <Line type="monotone" dataKey="tomato" name="Tomato (₹/q)" stroke="#0F5132" strokeWidth={2.5} dot={false} />
+                  <Line type="monotone" dataKey="groundnut" name="Groundnut (₹/q)" stroke="#0284C7" strokeWidth={2.5} dot={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Stacked Horizontal Bar: End-to-End Consumer Rupee Split */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="border-b border-slate-100 pb-4">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-700">
+                <Layers className="h-4 w-4" />
+                <span>End-to-End Value Chain Split (₹100 Consumer Spend)</span>
+              </div>
+              <h3 className="mt-0.5 text-base font-semibold text-slate-900">
+                Farmer Share: 38% Traditional vs. 68% with RICE
+              </h3>
+            </div>
+            <div className="mt-4 h-56 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={VALUE_CHAIN_SPLIT}
+                  layout="vertical"
+                  margin={{ top: 10, right: 16, left: 20, bottom: 10 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E2E8F0" />
+                  <XAxis type="number" domain={[0, 100]} unit="%" tick={{ fontSize: 11 }} />
+                  <YAxis type="category" dataKey="channel" tick={{ fontSize: 11 }} width={110} />
+                  <Tooltip formatter={(v: number) => `${v}%`} />
+                  <Bar dataKey="farmerShare" name="Farmer Net Share %" stackId="a" fill="#0F5132" />
+                  <Bar dataKey="logistics" name="Cold & Logistics %" stackId="a" fill="#0284C7" />
+                  <Bar dataKey="middlemen" name="Platform / Intermediary %" stackId="a" fill="#D97706" />
+                  <Bar dataKey="spoilageLoss" name="Spoilage Waste %" stackId="a" fill="#DC2626" />
+                </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
