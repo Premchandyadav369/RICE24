@@ -20,7 +20,7 @@ export interface MandiFeedItem {
   lon: number;
 }
 
-const MANDI_FEED: MandiFeedItem[] = [
+const REFERENCE_MANDI_FEED: MandiFeedItem[] = [
   { id: 'm0', mandi: 'Palamaner Yard', state: 'Andhra Pradesh', commodity: 'Tomato (Hybrid)', minPrice: 2750, modalPrice: 3120, maxPrice: 3450, mspBenchmark: null, arrivalsTonnes: 260, change7dPct: 6.2, signal: 'Sell Today', distanceKm: 2.5, transportPerQ: 25, lat: 13.2008, lon: 78.7458 },
   { id: 'm1', mandi: 'Madanapalle APMC', state: 'Andhra Pradesh', commodity: 'Tomato (Hybrid)', minPrice: 2800, modalPrice: 3200, maxPrice: 3600, mspBenchmark: null, arrivalsTonnes: 420, change7dPct: 8.4, signal: 'Sell Today', distanceKm: 46, transportPerQ: 95, lat: 13.5503, lon: 78.5029 },
   { id: 'm2', mandi: 'Palamaner Yard', state: 'Andhra Pradesh', commodity: 'Groundnut (Kadiri-6)', minPrice: 6100, modalPrice: 6420, maxPrice: 6750, mspBenchmark: 6783, arrivalsTonnes: 145, change7dPct: 1.8, signal: 'Hold 21 Days', distanceKm: 3.0, transportPerQ: 30, lat: 13.2008, lon: 78.7458 },
@@ -33,11 +33,57 @@ const MANDI_FEED: MandiFeedItem[] = [
 ];
 
 export async function GET() {
+  const ogdKey = process.env.DATA_GOV_API_KEY;
+
+  if (ogdKey) {
+    try {
+      const url = `https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070?api-key=${encodeURIComponent(
+        ogdKey
+      )}&format=json&limit=12&filters[state]=Andhra%20Pradesh`;
+      const res = await fetch(url, { next: { revalidate: 1800 }, signal: AbortSignal.timeout(6000) });
+      if (res.ok) {
+        const data = await res.json();
+        const records = Array.isArray(data.records) ? data.records : [];
+        if (records.length > 0) {
+          const liveMandis: MandiFeedItem[] = records.map((r: any, idx: number) => {
+            const modal = Number(r.modal_price) || 2800;
+            return {
+              id: `ogd-${idx}`,
+              mandi: r.market || 'APMC Market',
+              state: r.state || 'Andhra Pradesh',
+              commodity: `${r.commodity || 'Crop'} (${r.variety || 'FAQ'})`,
+              minPrice: Number(r.min_price) || modal - 200,
+              modalPrice: modal,
+              maxPrice: Number(r.max_price) || modal + 200,
+              mspBenchmark: null,
+              arrivalsTonnes: 180,
+              change7dPct: 2.5,
+              signal: 'Neutral',
+              distanceKm: 35,
+              transportPerQ: 75,
+              lat: 13.2008,
+              lon: 78.7458,
+            };
+          });
+          return NextResponse.json({
+            status: 'live',
+            source: 'Data.gov.in OGD Live Mandi API',
+            updatedAt: new Date().toISOString(),
+            count: liveMandis.length,
+            mandis: liveMandis,
+          });
+        }
+      }
+    } catch {
+      // Fall through to reference feed
+    }
+  }
+
   return NextResponse.json({
-    status: 'live',
-    source: 'e-NAM / Agmarknet + CACP MSP Reference',
+    status: 'reference',
+    source: 'CACP MSP + e-NAM Reference Feed',
     updatedAt: new Date().toISOString(),
-    count: MANDI_FEED.length,
-    mandis: MANDI_FEED,
+    count: REFERENCE_MANDI_FEED.length,
+    mandis: REFERENCE_MANDI_FEED,
   });
 }

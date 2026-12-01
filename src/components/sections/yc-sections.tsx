@@ -104,7 +104,8 @@ export function PartnersAndPilotSection() {
   const [name, setName] = useState('');
   const [org, setOrg] = useState('');
   const [phone, setPhone] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const { toast } = useToast();
 
   const stakeholders = [
@@ -134,14 +135,41 @@ export function PartnersAndPilotSection() {
     },
   ];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim()) return;
-    setSubmitted(true);
-    toast({
-      title: 'Pilot Request Received',
-      description: 'Our Chittoor operations team will reach out within 24 hours.',
-    });
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/pilot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'pilot',
+          name,
+          organization: org,
+          phone,
+          district: org || 'Palamaner / Chittoor',
+        }),
+      });
+      const data = await res.json();
+      const refId = data.referenceId || `RICE-${Date.now().toString(36).toUpperCase().slice(-6)}`;
+      setSubmittedRef(refId);
+      try {
+        localStorage.setItem('rice_pilot_ref_v1', JSON.stringify({ refId, name, org, phone }));
+      } catch {}
+      toast({
+        title: `Pilot Request Logged (${refId})`,
+        description: 'Our Chittoor operations team will reach out within 24 hours.',
+      });
+    } catch {
+      toast({
+        title: 'Submission Error',
+        description: 'Please check your phone number and try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -192,11 +220,12 @@ export function PartnersAndPilotSection() {
             Start with a 50-farm geospatial & mandi pilot in Andhra Pradesh, Telangana, or across India.
           </p>
 
-          {submitted ? (
+          {submittedRef ? (
             <div className="mx-auto mt-8 max-w-md rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-sm text-emerald-900">
               <CheckCircle2 className="mx-auto mb-2 h-6 w-6 text-emerald-700" />
               <div className="font-semibold">Pilot request logged for {org || name}</div>
-              <p className="mt-1 text-xs text-emerald-800">
+              <div className="mt-1 font-mono text-xs text-emerald-700">Tracking ID: {submittedRef}</div>
+              <p className="mt-1.5 text-xs text-emerald-800">
                 We will contact {phone} with onboarding credentials.
               </p>
             </div>
@@ -227,9 +256,10 @@ export function PartnersAndPilotSection() {
               />
               <Button
                 type="submit"
+                disabled={submitting}
                 className="h-10 rounded-lg bg-[#0F5132] text-sm font-medium text-white hover:bg-[#0B3D26] sm:col-span-3"
               >
-                Request Pilot Access
+                {submitting ? 'Submitting...' : 'Request Pilot Access'}
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </form>

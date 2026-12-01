@@ -60,27 +60,41 @@ function classifyIcarZone(lat: number, lon: number) {
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const q = (searchParams.get('q') || 'Palamaner, Chittoor').trim();
+  const latParam = searchParams.get('lat');
+  const lonParam = searchParams.get('lon');
 
-  let lat = 13.2008;
-  let lon = 78.7458;
+  let lat = latParam ? Number(latParam) : 13.2008;
+  let lon = lonParam ? Number(lonParam) : 78.7458;
   let displayName = 'Palamaner, Chittoor District, Andhra Pradesh, 517408, India';
 
   try {
-    const geoUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&countrycodes=in&format=json&limit=1`;
-    const geoRes = await fetch(geoUrl, {
-      headers: { 'User-Agent': 'RICE-AgriTech-Platform/1.0 (contact@ricebharat.in)' },
-      signal: AbortSignal.timeout(7000),
-    });
-    if (geoRes.ok) {
-      const geoData = await geoRes.json();
-      if (Array.isArray(geoData) && geoData.length > 0) {
-        lat = Number(geoData[0].lat);
-        lon = Number(geoData[0].lon);
-        displayName = geoData[0].display_name || displayName;
+    if (latParam && lonParam) {
+      const revUrl = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`;
+      const revRes = await fetch(revUrl, {
+        headers: { 'User-Agent': 'RICE-AgriTech-Platform/1.0 (contact@ricebharat.in)' },
+        signal: AbortSignal.timeout(6000),
+      });
+      if (revRes.ok) {
+        const revData = await revRes.json();
+        displayName = revData.display_name || `${lat.toFixed(4)}° N, ${lon.toFixed(4)}° E`;
+      }
+    } else {
+      const geoUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&countrycodes=in&format=json&limit=1`;
+      const geoRes = await fetch(geoUrl, {
+        headers: { 'User-Agent': 'RICE-AgriTech-Platform/1.0 (contact@ricebharat.in)' },
+        signal: AbortSignal.timeout(7000),
+      });
+      if (geoRes.ok) {
+        const geoData = await geoRes.json();
+        if (Array.isArray(geoData) && geoData.length > 0) {
+          lat = Number(geoData[0].lat);
+          lon = Number(geoData[0].lon);
+          displayName = geoData[0].display_name || displayName;
+        }
       }
     }
   } catch {
-    // Fallback to Palamaner if Nominatim is unreachable
+    // Fallback to coordinates or Palamaner
   }
 
   const icar = classifyIcarZone(lat, lon);

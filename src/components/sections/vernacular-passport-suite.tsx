@@ -272,14 +272,25 @@ export default function VernacularPassportSuite({ sharedPlot }: { sharedPlot?: S
             </div>
           </div>
 
-          <div className="mt-4 flex gap-2">
+          <div className="mt-4 flex flex-wrap gap-2">
             <Button
               type="button"
               onClick={downloadPassport}
               className="flex-1 rounded-lg bg-[#0F5132] text-xs font-medium text-white hover:bg-[#0B3D26]"
             >
               <Download className="mr-1.5 h-3.5 w-3.5" />
-              Download Farm Passport
+              Download Passport
+            </Button>
+            <Button asChild type="button" variant="outline" className="rounded-lg border-emerald-300 text-xs text-emerald-800 hover:bg-emerald-50">
+              <a
+                href={`https://wa.me/919030822369?text=${encodeURIComponent(
+                  `RICE Farm Passport\nFarmer: ${passportFarmer}\nPlot: ${activeHubName} (${activeAcres} ac)\nSoil: ${activeSoil} (pH ${activePh})\nMandi: ${activeMandi} ₹${activePrice}/q`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Send to WhatsApp
+              </a>
             </Button>
             <Button
               type="button"

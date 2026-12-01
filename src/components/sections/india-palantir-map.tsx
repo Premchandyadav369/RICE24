@@ -19,9 +19,12 @@ import {
   Route,
   Users,
   Trash2,
+  LocateFixed,
+  Bookmark,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useToast } from '@/hooks/use-toast';
 import type { SharedPlotContext } from '@/types/rice-context';
 
 interface HubWeather {
@@ -575,6 +578,83 @@ export default function IndiaPalantirMap({
 
   const [pinQuery, setPinQuery] = useState('');
   const [pinLoading, setPinLoading] = useState(false);
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const { toast } = useToast();
+
+  // Restore saved plot polygon from localStorage on mount
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('rice_saved_plot_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length >= 3) {
+          setPlotPoints(parsed);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleSavePlot = () => {
+    if (plotPoints.length < 3) return;
+    try {
+      localStorage.setItem('rice_saved_plot_v1', JSON.stringify(plotPoints));
+      toast({
+        title: 'Plot Saved to Device',
+        description: `${plotMetrics.acres} acres (${plotMetrics.hectares} ha) saved for offline & return visits.`,
+      });
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleUseMyGps = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      toast({ title: 'GPS Unavailable', description: 'Geolocation is not supported in this browser.', variant: 'destructive' });
+      return;
+    }
+    setGpsLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        try {
+          const res = await fetch(`/api/india-geocode?lat=${lat}&lon=${lon}`);
+          const data = await res.json();
+          if (mapInstanceRef.current) {
+            mapInstanceRef.current.flyTo([lat, lon], 13, { duration: 1.0 });
+          }
+          if (onContextChange) {
+            onContextChange({
+              hubId: 'gps-live',
+              hubName: data.displayName?.split(',').slice(0, 2).join(', ') || 'My GPS Farm',
+              state: 'Live GPS',
+              lat,
+              lon,
+              acres: plotMetrics.acres > 0 ? plotMetrics.acres : 2.0,
+              soilType: data.icar?.soilOrder || 'Regional Soil',
+              soilPh: 6.7,
+              crop: data.icar?.kharif?.[0] || 'Tomato',
+              mandiName: 'Nearest APMC Yard',
+              modalPricePerQ: 3120,
+              rain5dMm: data.current?.totalRain7d ?? 15,
+              et0MmDay: data.current?.avgEt0 ?? 4.1,
+            });
+          }
+          scanOsmOverpass(lat, lon, 'Your GPS Location');
+          toast({ title: 'GPS Location Locked', description: `${lat.toFixed(4)}° N, ${lon.toFixed(4)}° E` });
+        } finally {
+          setGpsLoading(false);
+        }
+      },
+      () => {
+        setGpsLoading(false);
+        toast({ title: 'Location Permission Denied', description: 'Allow location access or search your PIN code.', variant: 'destructive' });
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
 
   const handlePinLookup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -662,6 +742,16 @@ export default function IndiaPalantirMap({
           >
             <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loadingWeather ? 'animate-spin' : ''}`} />
             Refresh
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={handleUseMyGps}
+            disabled={gpsLoading}
+            className="h-8 border-emerald-500/40 bg-emerald-950/60 text-xs text-emerald-200 hover:bg-emerald-900"
+          >
+            <LocateFixed className="mr-1.5 h-3.5 w-3.5 text-emerald-400" />
+            {gpsLoading ? 'Locating...' : 'Use My GPS'}
           </Button>
           <Button
             size="sm"
@@ -936,10 +1026,26 @@ export default function IndiaPalantirMap({
               >
                 Sample Plot
               </button>
+              {plotPoints.length >= 3 && (
+                <button
+                  type="button"
+                  onClick={handleSavePlot}
+                  className="inline-flex items-center gap-1 rounded bg-emerald-700 px-2 py-1 text-[11px] font-medium text-white hover:bg-emerald-600"
+                  title="Save Plot to Device"
+                >
+                  <Bookmark className="h-3 w-3" />
+                  <span>Save</span>
+                </button>
+              )}
               {plotPoints.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setPlotPoints([])}
+                  onClick={() => {
+                    setPlotPoints([]);
+                    try {
+                      localStorage.removeItem('rice_saved_plot_v1');
+                    } catch {}
+                  }}
                   className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white"
                   title="Clear Plot"
                 >

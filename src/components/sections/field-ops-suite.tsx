@@ -98,15 +98,44 @@ export default function FieldOpsSuite({ sharedPlot }: { sharedPlot?: SharedPlotC
     reader.readAsDataURL(file);
   };
 
-  const handleBookColdStorage = () => {
+  const handleBookColdStorage = async () => {
     const room = COLD_ROOMS.find((r) => r.id === selectedColdRoom) ?? COLD_ROOMS[0];
-    const token = `RICE-ST-${Math.floor(1000 + Math.random() * 9000)}`;
-    setBookingReceipt(`${token} · ${bookingQuintals} q reserved at ${room.name} (₹${bookingQuintals * room.rate}/mo)`);
+    let token = `RICE-ST-${Math.floor(1000 + Math.random() * 9000)}`;
+    try {
+      const res = await fetch('/api/pilot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'cold-storage',
+          name: sharedPlot?.hubName || 'Palamaner Farmer',
+          phone: '9030822369',
+          district: sharedPlot?.hubName || 'Palamaner, Chittoor',
+          details: `${bookingQuintals} q at ${room.name} (₹${bookingQuintals * room.rate}/mo)`,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok && data.referenceId) token = data.referenceId;
+    } catch {
+      // keep local token
+    }
+
+    const receipt = `${token} · ${bookingQuintals} q reserved at ${room.name} (₹${bookingQuintals * room.rate}/mo)`;
+    setBookingReceipt(receipt);
+    try {
+      localStorage.setItem('rice_storage_booking_v1', receipt);
+    } catch {}
     toast({
       title: 'Cold Storage Slot Reserved',
-      description: `Token ${token} issued for ${bookingQuintals} quintals at ${room.name}.`,
+      description: `Reference ${token} issued for ${bookingQuintals} quintals at ${room.name}.`,
     });
   };
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('rice_storage_booking_v1');
+      if (saved) setBookingReceipt(saved);
+    } catch {}
+  }, []);
 
   const diag = LEAF_DIAGNOSES[leafType] ?? LEAF_DIAGNOSES['tomato-spots'];
 
