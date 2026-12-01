@@ -15,6 +15,7 @@ import {
   MapPin,
   Radar,
   Network,
+  Sparkles,
 } from 'lucide-react';
 import AgronomyWorkbench from './agronomy-workbench';
 import MarketplaceDashboardSection from './marketplace-dashboard-section';
@@ -23,6 +24,7 @@ import FieldOpsSuite from './field-ops-suite';
 import VernacularPassportSuite from './vernacular-passport-suite';
 import RegionalIntelSuite from './regional-intel-suite';
 import PalantirOntologySuite from './palantir-ontology-suite';
+import ModernFarmingSuite from './modern-farming-suite';
 import { DEFAULT_PLOT_CONTEXT, type SharedPlotContext } from '@/types/rice-context';
 
 const IndiaPalantirMap = dynamic(() => import('./india-palantir-map'), {
@@ -34,7 +36,7 @@ const IndiaPalantirMap = dynamic(() => import('./india-palantir-map'), {
   ),
 });
 
-type TabKey = 'gis' | 'ontology' | 'intel' | 'agronomy' | 'ops' | 'mandi' | 'voice' | 'planner';
+type TabKey = 'gis' | 'ontology' | 'intel' | 'agronomy' | 'modern' | 'ops' | 'mandi' | 'voice' | 'planner';
 
 const GUIDED_DEMO_STEPS: { tab: TabKey; title: string; summary: string }[] = [
   {
@@ -74,10 +76,11 @@ export default function PlatformShowcase() {
     { id: 'ontology', label: 'Palantir Ontology & NASA', icon: Network, url: 'ontology-nasa', shortcut: '2' },
     { id: 'intel', label: 'All-India GDD & MSP', icon: Radar, url: 'regional-intel', shortcut: '3' },
     { id: 'agronomy', label: 's4ag Workbench', icon: Beaker, url: 's4ag-workbench', shortcut: '4' },
-    { id: 'ops', label: 'Spray, Leaf & Cold Store', icon: CloudRain, url: 'field-ops', shortcut: '5' },
-    { id: 'mandi', label: 'Mandi Realization', icon: TrendingUp, url: 'mandi-index', shortcut: '6' },
-    { id: 'voice', label: 'Voice, WhatsApp & Passport', icon: Languages, url: 'vernacular-passport', shortcut: '7' },
-    { id: 'planner', label: 'Crop Advisor', icon: Sprout, url: 'crop-advisor', shortcut: '8' },
+    { id: 'modern', label: 'Modern Farming & Cost', icon: Sparkles, url: 'modern-farming', shortcut: '5' },
+    { id: 'ops', label: 'Spray, Leaf & Cold Store', icon: CloudRain, url: 'field-ops', shortcut: '6' },
+    { id: 'mandi', label: 'Mandi Realization', icon: TrendingUp, url: 'mandi-index', shortcut: '7' },
+    { id: 'voice', label: 'Voice, WhatsApp & Passport', icon: Languages, url: 'vernacular-passport', shortcut: '8' },
+    { id: 'planner', label: 'Crop Advisor', icon: Sprout, url: 'crop-advisor', shortcut: '9' },
   ];
 
   const handleContextChange = useCallback((ctx: SharedPlotContext) => {
@@ -231,6 +234,7 @@ export default function PlatformShowcase() {
             {activeTab === 'ontology' && <PalantirOntologySuite sharedPlot={sharedPlot} />}
             {activeTab === 'intel' && <RegionalIntelSuite sharedPlot={sharedPlot} />}
             {activeTab === 'agronomy' && <AgronomyWorkbench sharedPlot={sharedPlot} />}
+            {activeTab === 'modern' && <ModernFarmingSuite sharedPlot={sharedPlot} />}
             {activeTab === 'ops' && <FieldOpsSuite sharedPlot={sharedPlot} />}
             {activeTab === 'mandi' && <MarketplaceDashboardSection />}
             {activeTab === 'voice' && <VernacularPassportSuite sharedPlot={sharedPlot} />}
@@ -257,7 +261,7 @@ export default function PlatformShowcase() {
                 MSP &amp; Mandi Feed: CACP/e-NAM Ref
               </span>
             </div>
-            <div className="hidden text-slate-400 sm:block">Press keys 1–8 to switch tabs</div>
+            <div className="hidden text-slate-400 sm:block">Press keys 1–9 to switch tabs</div>
           </div>
         </div>
       </div>
