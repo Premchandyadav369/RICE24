@@ -14,6 +14,7 @@ import {
   X,
   MapPin,
   Radar,
+  Network,
 } from 'lucide-react';
 import AgronomyWorkbench from './agronomy-workbench';
 import MarketplaceDashboardSection from './marketplace-dashboard-section';
@@ -21,6 +22,7 @@ import CropPlannerSection from './crop-planner-section';
 import FieldOpsSuite from './field-ops-suite';
 import VernacularPassportSuite from './vernacular-passport-suite';
 import RegionalIntelSuite from './regional-intel-suite';
+import PalantirOntologySuite from './palantir-ontology-suite';
 import { DEFAULT_PLOT_CONTEXT, type SharedPlotContext } from '@/types/rice-context';
 
 const IndiaPalantirMap = dynamic(() => import('./india-palantir-map'), {
@@ -32,7 +34,7 @@ const IndiaPalantirMap = dynamic(() => import('./india-palantir-map'), {
   ),
 });
 
-type TabKey = 'gis' | 'intel' | 'agronomy' | 'ops' | 'mandi' | 'voice' | 'planner';
+type TabKey = 'gis' | 'ontology' | 'intel' | 'agronomy' | 'ops' | 'mandi' | 'voice' | 'planner';
 
 const GUIDED_DEMO_STEPS: { tab: TabKey; title: string; summary: string }[] = [
   {
@@ -69,12 +71,13 @@ export default function PlatformShowcase() {
 
   const tabs: { id: TabKey; label: string; icon: any; url: string; shortcut: string }[] = [
     { id: 'gis', label: 'Palamaner & India GIS', icon: Globe, url: 'india-command', shortcut: '1' },
-    { id: 'intel', label: 'All-India GDD & MSP', icon: Radar, url: 'regional-intel', shortcut: '2' },
-    { id: 'agronomy', label: 's4ag Workbench', icon: Beaker, url: 's4ag-workbench', shortcut: '3' },
-    { id: 'ops', label: 'Spray, Leaf & Cold Store', icon: CloudRain, url: 'field-ops', shortcut: '4' },
-    { id: 'mandi', label: 'Mandi Realization', icon: TrendingUp, url: 'mandi-index', shortcut: '5' },
-    { id: 'voice', label: 'Voice, WhatsApp & Passport', icon: Languages, url: 'vernacular-passport', shortcut: '6' },
-    { id: 'planner', label: 'Crop Advisor', icon: Sprout, url: 'crop-advisor', shortcut: '7' },
+    { id: 'ontology', label: 'Palantir Ontology & NASA', icon: Network, url: 'ontology-nasa', shortcut: '2' },
+    { id: 'intel', label: 'All-India GDD & MSP', icon: Radar, url: 'regional-intel', shortcut: '3' },
+    { id: 'agronomy', label: 's4ag Workbench', icon: Beaker, url: 's4ag-workbench', shortcut: '4' },
+    { id: 'ops', label: 'Spray, Leaf & Cold Store', icon: CloudRain, url: 'field-ops', shortcut: '5' },
+    { id: 'mandi', label: 'Mandi Realization', icon: TrendingUp, url: 'mandi-index', shortcut: '6' },
+    { id: 'voice', label: 'Voice, WhatsApp & Passport', icon: Languages, url: 'vernacular-passport', shortcut: '7' },
+    { id: 'planner', label: 'Crop Advisor', icon: Sprout, url: 'crop-advisor', shortcut: '8' },
   ];
 
   const handleContextChange = useCallback((ctx: SharedPlotContext) => {
@@ -225,6 +228,7 @@ export default function PlatformShowcase() {
           {/* Active Workspace Content */}
           <div>
             {activeTab === 'gis' && <IndiaPalantirMap onContextChange={handleContextChange} />}
+            {activeTab === 'ontology' && <PalantirOntologySuite sharedPlot={sharedPlot} />}
             {activeTab === 'intel' && <RegionalIntelSuite sharedPlot={sharedPlot} />}
             {activeTab === 'agronomy' && <AgronomyWorkbench sharedPlot={sharedPlot} />}
             {activeTab === 'ops' && <FieldOpsSuite sharedPlot={sharedPlot} />}
@@ -238,22 +242,22 @@ export default function PlatformShowcase() {
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-                Open-Meteo: Live
+                NASA POWER &amp; Open-Meteo: Live
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-sky-600" />
-                Nominatim India PIN: Live
+                ISRIC SoilGrids &amp; DEM: Connected
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-sky-600" />
-                OSRM Router: Connected
+                Nominatim &amp; OSRM: Live
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                 MSP &amp; Mandi Feed: CACP/e-NAM Ref
               </span>
             </div>
-            <div className="hidden text-slate-400 sm:block">Press keys 1–7 to switch tabs</div>
+            <div className="hidden text-slate-400 sm:block">Press keys 1–8 to switch tabs</div>
           </div>
         </div>
       </div>
