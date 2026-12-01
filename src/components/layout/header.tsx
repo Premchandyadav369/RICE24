@@ -9,7 +9,8 @@ import { useState } from 'react';
 
 const navLinks = [
   { href: '#platform', label: 'Platform' },
-  { href: '#how-it-works', label: 'How it works' },
+  { href: '#analytics', label: 'Analytics' },
+  { href: '#mission', label: 'Mission' },
   { href: '#traction', label: 'Economics' },
   { href: '#partners', label: 'Partners' },
 ];

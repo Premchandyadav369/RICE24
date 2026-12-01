@@ -1,5 +1,6 @@
 import HeroSection from '@/components/sections/hero-section';
 import PlatformShowcase from '@/components/sections/platform-showcase';
+import OrganicAnalyticsSection from '@/components/sections/organic-analytics-section';
 import {
   HowItWorksSection,
   MissionAndImprovementsSection,
@@ -12,6 +13,7 @@ export default function HomePage() {
     <>
       <HeroSection />
       <PlatformShowcase />
+      <OrganicAnalyticsSection />
       <HowItWorksSection />
       <MissionAndImprovementsSection />
       <TractionSection />
