@@ -57,12 +57,101 @@ export function HowItWorksSection() {
   );
 }
 
+export function MissionAndImprovementsSection() {
+  const improvements = [
+    {
+      dimension: 'Irrigation Water Use',
+      before: 'Schedule guesswork & flood runoff',
+      after: '-45% water via NASA root-zone + ET₀',
+      impact: '-45% Water',
+    },
+    {
+      dimension: 'Chemical Input Spend',
+      before: 'Blanket NPK & reactive pesticides',
+      after: 's4ag Albrecht soil prescription & IPM',
+      impact: '-28% Spend',
+    },
+    {
+      dimension: 'Post-Harvest Spoilage',
+      before: '22% ambient heat & transit loss',
+      after: 'Solar cold rooms within 10 km of farm',
+      impact: '22% → 4%',
+    },
+    {
+      dimension: 'Mandi Price Realization',
+      before: 'Distress sale at farmgate',
+      after: 'Haulage-adjusted APMC + B2B contracts',
+      impact: '+19% Net',
+    },
+    {
+      dimension: 'Working Capital Access',
+      before: '36%+ informal moneylender rates',
+      after: 'Farm Passport + Warehouse Receipt LTV',
+      impact: '24h Credit',
+    },
+  ];
+
+  return (
+    <section id="mission" className="border-b border-emerald-100 bg-white py-20 sm:py-24">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
+          <div className="lg:col-span-5">
+            <div className="text-xs font-semibold uppercase tracking-wider text-sky-700">
+              Our Mission
+            </div>
+            <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
+              Make every smallholder acre data-driven, resilient, and bankable.
+            </h2>
+            <p className="mt-4 text-sm leading-relaxed text-slate-600 sm:text-base">
+              Indian farmers produce the food that feeds 1.4 billion people, yet lose up to a fifth of their harvest after picking and pay the highest price for credit and inputs.
+            </p>
+            <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
+              Starting from our <strong className="text-slate-900">Palamaner &amp; Chittoor proving ground</strong>, RICE unifies satellite moisture, soil biology, local cold storage, and transparent e-NAM mandi routing into one platform any farmer can use in their own language.
+            </p>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/40 via-white to-sky-50/40 lg:col-span-7">
+            <div className="border-b border-emerald-100 bg-white/80 px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-[#0F5132]">
+              What RICE Improves End-to-End
+            </div>
+            <div className="divide-y divide-slate-200/70">
+              {improvements.map((row) => (
+                <div
+                  key={row.dimension}
+                  className="grid items-center gap-3 px-5 py-3.5 sm:grid-cols-12"
+                >
+                  <div className="text-sm font-semibold text-slate-900 sm:col-span-4">
+                    {row.dimension}
+                  </div>
+                  <div className="text-xs text-slate-500 line-through sm:col-span-3">
+                    {row.before}
+                  </div>
+                  <div className="text-xs font-medium text-slate-700 sm:col-span-3">
+                    {row.after}
+                  </div>
+                  <div className="text-right font-mono text-xs font-semibold text-[#0F5132] sm:col-span-2">
+                    {row.impact}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function TractionSection() {
   const stats = [
     { value: '+19%', label: 'Net farmer realization uplift', sub: 'Via haulage-adjusted mandi routing' },
     { value: '22% → 4%', label: 'Post-harvest spoilage drop', sub: 'Solar cold-room pre-cooling' },
     { value: '₹1,800/ac', label: 'Chemical input savings', sub: 'Bio-NPK & biological IPM ladder' },
-    { value: '12 Hubs', label: 'Pan-India live telemetry', sub: 'Open-Meteo + OSM Overpass' },
+    { value: '-45%', label: 'Irrigation water saved', sub: 'NASA root-zone + FAO-56 ET₀' },
+    { value: '24 Hubs', label: 'Pan-India live telemetry', sub: 'Open-Meteo + NASA POWER' },
+    { value: '15 Zones', label: 'ICAR Agro-Climatic coverage', sub: 'Any PIN or village in India' },
+    { value: '49', label: 's4ag field protocols', sub: 'Soil, water, IPM & rotation' },
+    { value: 'T+0', label: 'Direct UPI settlement', sub: 'Zero middleman payout delay' },
   ];
 
   return (

@@ -115,12 +115,54 @@ function buildDeterministicS4agPlan(input: CropPlannerInput): CropPlannerOutput 
   };
 }
 
+async function tryVllmCropAdvisor(input: CropPlannerInput): Promise<CropPlannerOutput | null> {
+  const vllmUrl = process.env.VLLM_BASE_URL || 'http://localhost:8000/v1';
+  const vllmModel = process.env.VLLM_MODEL || 'google/gemma-4-31B-it';
+  try {
+    const res = await fetch(`${vllmUrl}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: vllmModel,
+        temperature: 0.25,
+        max_tokens: 700,
+        messages: [
+          {
+            role: 'user',
+            content: `You are an Indian agronomist. Given location="${input.location}", resources="${input.resources}", landSizeAcres=${input.landSizeAcres ?? 2}, lastSeasonCrop="${input.lastSeasonCrop ?? 'none'}", return ONLY valid JSON matching: {"suggestedCrops":[{"cropName":"...","reasoning":"...","isRICErecommended":true,"estimatedProfitRangePerAcre":"₹...","estimatedInputCostPerAcre":"₹...","estimatedMarginPercentage":"...%","demandIndicator":"High","seasonalFit":"Excellent"}],"intercroppingSuggestion":"...","rotationAlert":"..."}.`,
+          },
+        ],
+      }),
+      signal: AbortSignal.timeout(9000),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const raw = data?.choices?.[0]?.message?.content || '';
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) return null;
+    const parsed = JSON.parse(match[0]);
+    if (Array.isArray(parsed.suggestedCrops) && parsed.suggestedCrops.length > 0) {
+      return parsed as CropPlannerOutput;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getCropSuggestions(input: CropPlannerInput): Promise<CropPlannerActionResult> {
   const validationResult = CropPlannerServerInputSchema.safeParse(input);
   if (!validationResult.success) {
     return { success: false, error: validationResult.error };
   }
 
+  // 1. Try local/hosted vLLM (google/gemma-4-31B-it)
+  const vllmResult = await tryVllmCropAdvisor(validationResult.data);
+  if (vllmResult) {
+    return { success: true, data: vllmResult };
+  }
+
+  // 2. Fallback to Gemini if key is set, else deterministic s4ag engine
   try {
     if (process.env.GEMINI_API_KEY) {
       const result = await cropPlanner(validationResult.data);

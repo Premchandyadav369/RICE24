@@ -64,6 +64,14 @@ export default function FieldOpsSuite({ sharedPlot }: { sharedPlot?: SharedPlotC
 
   const [leafPreview, setLeafPreview] = useState<string | null>(null);
   const [leafType, setLeafType] = useState('tomato-spots');
+  const [aiLeafDiag, setAiLeafDiag] = useState<{
+    pathogen: string;
+    biological: string;
+    organic: string;
+    threshold: string;
+    model?: string;
+  } | null>(null);
+  const [analyzingLeaf, setAnalyzingLeaf] = useState(false);
 
   const [selectedColdRoom, setSelectedColdRoom] = useState(COLD_ROOMS[0].id);
   const [bookingQuintals, setBookingQuintals] = useState(30);
@@ -94,7 +102,28 @@ export default function FieldOpsSuite({ sharedPlot }: { sharedPlot?: SharedPlotC
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => setLeafPreview(String(reader.result));
+    reader.onload = async () => {
+      const base64 = String(reader.result);
+      setLeafPreview(base64);
+      setAnalyzingLeaf(true);
+      try {
+        const res = await fetch('/api/leaf-diagnose', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            imageBase64: base64,
+            crop: sharedPlot?.crop || 'Tomato',
+            symptomKey: leafType,
+          }),
+        });
+        const data = await res.json();
+        if (data.diagnosis) {
+          setAiLeafDiag({ ...data.diagnosis, model: data.model });
+        }
+      } finally {
+        setAnalyzingLeaf(false);
+      }
+    };
     reader.readAsDataURL(file);
   };
 
@@ -137,7 +166,7 @@ export default function FieldOpsSuite({ sharedPlot }: { sharedPlot?: SharedPlotC
     } catch {}
   }, []);
 
-  const diag = LEAF_DIAGNOSES[leafType] ?? LEAF_DIAGNOSES['tomato-spots'];
+  const diag = aiLeafDiag ?? LEAF_DIAGNOSES[leafType] ?? LEAF_DIAGNOSES['tomato-spots'];
 
   return (
     <div className="space-y-6 bg-white p-5 sm:p-6">
@@ -244,7 +273,14 @@ export default function FieldOpsSuite({ sharedPlot }: { sharedPlot?: SharedPlotC
                 </SelectContent>
               </Select>
               <div className="rounded-lg bg-slate-50 p-3 space-y-1.5">
-                <div className="font-semibold text-slate-900">{diag.pathogen}</div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-900">{analyzingLeaf ? 'Analyzing with Gemma 4 31B...' : diag.pathogen}</span>
+                  {aiLeafDiag?.model && (
+                    <span className="rounded bg-sky-100 px-1.5 py-0.5 font-mono text-[10px] text-sky-800">
+                      {aiLeafDiag.model}
+                    </span>
+                  )}
+                </div>
                 <div className="text-slate-600"><strong>Biological:</strong> {diag.biological}</div>
                 <div className="text-slate-600"><strong>Organic:</strong> {diag.organic}</div>
                 <div className="flex items-start gap-1 text-amber-800">

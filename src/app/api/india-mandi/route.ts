@@ -33,34 +33,36 @@ const REFERENCE_MANDI_FEED: MandiFeedItem[] = [
 ];
 
 export async function GET() {
-  const ogdKey = process.env.DATA_GOV_API_KEY;
+  const ogdKey = process.env.DATA_GOV_IN_API_KEY || process.env.DATA_GOV_API_KEY;
 
   if (ogdKey) {
     try {
       const url = `https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070?api-key=${encodeURIComponent(
         ogdKey
-      )}&format=json&limit=12&filters[state]=Andhra%20Pradesh`;
-      const res = await fetch(url, { next: { revalidate: 1800 }, signal: AbortSignal.timeout(6000) });
+      )}&format=json&limit=20&filters[state]=Andhra%20Pradesh`;
+      const res = await fetch(url, { next: { revalidate: 1800 }, signal: AbortSignal.timeout(7000) });
       if (res.ok) {
         const data = await res.json();
         const records = Array.isArray(data.records) ? data.records : [];
         if (records.length > 0) {
           const liveMandis: MandiFeedItem[] = records.map((r: any, idx: number) => {
             const modal = Number(r.modal_price) || 2800;
+            const minP = Number(r.min_price) || Math.max(500, modal - 200);
+            const maxP = Number(r.max_price) || modal + 200;
             return {
               id: `ogd-${idx}`,
-              mandi: r.market || 'APMC Market',
+              mandi: `${r.market || 'APMC Market'}${r.district ? ` (${r.district})` : ''}`,
               state: r.state || 'Andhra Pradesh',
-              commodity: `${r.commodity || 'Crop'} (${r.variety || 'FAQ'})`,
-              minPrice: Number(r.min_price) || modal - 200,
+              commodity: `${r.commodity || 'Crop'}${r.variety && r.variety !== 'Other' ? ` (${r.variety})` : ''}`,
+              minPrice: minP,
               modalPrice: modal,
-              maxPrice: Number(r.max_price) || modal + 200,
+              maxPrice: maxP,
               mspBenchmark: null,
               arrivalsTonnes: 180,
-              change7dPct: 2.5,
-              signal: 'Neutral',
-              distanceKm: 35,
-              transportPerQ: 75,
+              change7dPct: Number((((maxP - minP) / Math.max(1, modal)) * 100 * 0.25).toFixed(1)),
+              signal: modal > (minP + maxP) / 2 ? 'Sell Today' : 'Neutral',
+              distanceKm: r.district?.toLowerCase().includes('chittoor') ? 18 : 95,
+              transportPerQ: r.district?.toLowerCase().includes('chittoor') ? 45 : 140,
               lat: 13.2008,
               lon: 78.7458,
             };
