@@ -13,7 +13,7 @@ export default function Footer() {
         <div className="flex flex-col justify-between gap-8 sm:flex-row sm:items-start">
           <div className="max-w-xs">
             <Link href="/" aria-label="RICE Home">
-              <RiceLogo className="h-7 w-7" />
+              <RiceLogo className="h-7 w-7" showTag />
             </Link>
             <p className="mt-3 text-xs leading-relaxed text-slate-500">
               Revolution In Cultivating Excellence. Precision agronomy, micro-warehousing, and direct mandi infrastructure for Indian smallholders.
