@@ -20,6 +20,7 @@ import {
   BookOpen,
   Handshake,
   Wifi,
+  Layers,
 } from 'lucide-react';
 import AgronomyWorkbench from './agronomy-workbench';
 import MarketplaceDashboardSection from './marketplace-dashboard-section';
@@ -32,6 +33,7 @@ import ModernFarmingSuite from './modern-farming-suite';
 import SchemesInsuranceSuite from './schemes-insurance-suite';
 import SuperAppOpsSuite from './super-app-ops-suite';
 import B2bMachineryCreditSuite from './b2b-machinery-credit-suite';
+import EnterpriseAgriOsSuite from './enterprise-agrios-suite';
 import { DEFAULT_PLOT_CONTEXT, type SharedPlotContext } from '@/types/rice-context';
 
 const PRESET_PLOTS: SharedPlotContext[] = [
@@ -119,7 +121,8 @@ type TabKey =
   | 'planner'
   | 'schemes'
   | 'khata'
-  | 'b2b';
+  | 'b2b'
+  | 'enterprise';
 
 const GUIDED_DEMO_STEPS: { tab: TabKey; title: string; summary: string }[] = [
   {
@@ -167,6 +170,7 @@ export default function PlatformShowcase() {
     { id: 'schemes', label: 'Schemes & Insurance', icon: ShieldCheck, url: 'schemes-pmfby', shortcut: '0' },
     { id: 'khata', label: 'Khata, Tank-Mix & Dairy', icon: BookOpen, url: 'khata-ops', shortcut: '-' },
     { id: 'b2b', label: 'B2B, Rentals & Credit', icon: Handshake, url: 'b2b-credit', shortcut: '=' },
+    { id: 'enterprise', label: 'FPO, Traceability & Carbon', icon: Layers, url: 'enterprise-agrios', shortcut: '' },
   ];
 
   const handleContextChange = useCallback((ctx: SharedPlotContext) => {
@@ -265,7 +269,11 @@ export default function PlatformShowcase() {
         )}
 
         {/* Tab Bar */}
-        <div className="mt-5 inline-flex flex-wrap gap-1 rounded-xl border border-emerald-200/80 bg-white p-1 shadow-sm">
+        <div
+          role="tablist"
+          aria-label="RICE Platform Workspaces"
+          className="mt-5 inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs"
+        >
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -273,11 +281,13 @@ export default function PlatformShowcase() {
               <button
                 key={tab.id}
                 type="button"
+                role="tab"
+                aria-selected={isActive}
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-all ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1 ${
                   isActive
-                    ? 'bg-gradient-to-r from-[#0F5132] to-sky-700 text-white shadow-sm'
-                    : 'text-slate-600 hover:bg-sky-50/70 hover:text-slate-900'
+                    ? 'bg-[#0F5132] text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -339,7 +349,7 @@ export default function PlatformShowcase() {
           </div>
 
           {/* Active Workspace Content */}
-          <div>
+          <div key={activeTab} className="rice-panel-enter">
             {activeTab === 'gis' && <IndiaPalantirMap onContextChange={handleContextChange} />}
             {activeTab === 'ontology' && <PalantirOntologySuite sharedPlot={sharedPlot} />}
             {activeTab === 'intel' && <RegionalIntelSuite sharedPlot={sharedPlot} />}
@@ -352,6 +362,7 @@ export default function PlatformShowcase() {
             {activeTab === 'schemes' && <SchemesInsuranceSuite sharedPlot={sharedPlot} />}
             {activeTab === 'khata' && <SuperAppOpsSuite sharedPlot={sharedPlot} />}
             {activeTab === 'b2b' && <B2bMachineryCreditSuite sharedPlot={sharedPlot} />}
+            {activeTab === 'enterprise' && <EnterpriseAgriOsSuite sharedPlot={sharedPlot} />}
           </div>
 
           {/* Live Telemetry & Provenance Status Strip */}
