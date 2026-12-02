@@ -1,17 +1,18 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   GitBranch,
-  Layers,
   Droplets,
   TrendingUp,
-  AlertTriangle,
   ShieldCheck,
   Download,
   Sparkles,
   CheckCircle2,
   ArrowRight,
+  Play,
+  Pause,
+  ArrowLeftRight,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -138,10 +139,12 @@ const TWIN_HUBS: SharedPlotContext[] = [
 interface RealityBranch {
   id: string;
   code: string;
+  shortLabel: string;
   name: string;
   probabilityPct: number;
   tag: string;
   tone: 'emerald' | 'sky' | 'amber' | 'rose' | 'slate';
+  strokeHex: string;
   yieldQ: number;
   pricePerQ: number;
   inputCost: number;
@@ -153,12 +156,16 @@ interface RealityBranch {
   timeline: { day: string; event: string; action: string; delta: string }[];
 }
 
+const BRANCH_Y_COORDS = [46, 108, 170, 232, 294, 356];
+
 export default function DigitalTwinMultiverse() {
   const [selectedHubId, setSelectedHubId] = useState<string>(TWIN_HUBS[0].hubId);
   const [acres, setAcres] = useState<number>(2.4);
   const [soilPh, setSoilPh] = useState<number>(6.3);
   const [irrigationMode, setIrrigationMode] = useState<'rainfed' | 'borewell' | 'solar-drip'>('solar-drip');
   const [activeRealityId, setActiveRealityId] = useState<string>('R2');
+  const [compareRealityId, setCompareRealityId] = useState<string>('R1');
+  const [autoCycle, setAutoCycle] = useState<boolean>(false);
 
   const plot = useMemo(() => {
     const found = TWIN_HUBS.find((h) => h.hubId === selectedHubId) ?? TWIN_HUBS[0];
@@ -174,22 +181,43 @@ export default function DigitalTwinMultiverse() {
     }
   };
 
+  // Optional auto-cycle simulation through all 6 branches
+  useEffect(() => {
+    if (!autoCycle) return;
+    const order = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6'];
+    const timer = setInterval(() => {
+      setActiveRealityId((prev) => {
+        const idx = order.indexOf(prev);
+        return order[(idx + 1) % order.length];
+      });
+    }, 2400);
+    return () => clearInterval(timer);
+  }, [autoCycle]);
+
   // Compute all 6 parallel seasonal realities for this exact farmland
   const realities: RealityBranch[] = useMemo(() => {
-    const baseQPerAcre = plot.crop === 'Black Pepper' || plot.crop === 'Arabica Coffee' ? 8 : plot.crop === 'Red Chilli' || plot.crop === 'Turmeric' ? 18 : 44;
+    const baseQPerAcre =
+      plot.crop === 'Black Pepper' || plot.crop === 'Arabica Coffee'
+        ? 8
+        : plot.crop === 'Red Chilli' || plot.crop === 'Turmeric'
+          ? 18
+          : 44;
     const baseYieldQ = Math.round(acres * baseQPerAcre);
     const basePrice = plot.modalPricePerQ;
-    const baseCostPerAcre = irrigationMode === 'solar-drip' ? 16500 : irrigationMode === 'borewell' ? 19200 : 14800;
+    const baseCostPerAcre =
+      irrigationMode === 'solar-drip' ? 16500 : irrigationMode === 'borewell' ? 19200 : 14800;
     const baseCost = Math.round(acres * baseCostPerAcre);
     const phPenalty = Math.abs(soilPh - 6.5) > 1.1 ? 0.91 : 1.0;
 
     const build = (
       id: string,
       code: string,
+      shortLabel: string,
       name: string,
       probabilityPct: number,
       tag: string,
       tone: RealityBranch['tone'],
+      strokeHex: string,
       yieldMult: number,
       priceMult: number,
       costMult: number,
@@ -207,10 +235,12 @@ export default function DigitalTwinMultiverse() {
       return {
         id,
         code,
+        shortLabel,
         name,
         probabilityPct,
         tag,
         tone,
+        strokeHex,
         yieldQ,
         pricePerQ,
         inputCost,
@@ -230,10 +260,12 @@ export default function DigitalTwinMultiverse() {
       build(
         'R1',
         'REALITY A',
+        'Status Quo',
         'Status Quo (Conventional + Gate Dump)',
         24,
         'Baseline',
         'slate',
+        '#64748B',
         0.88 * (irrigationMode === 'rainfed' ? 0.9 : 1),
         0.8,
         1.12,
@@ -251,10 +283,12 @@ export default function DigitalTwinMultiverse() {
       build(
         'R2',
         'REALITY B',
+        'RICE Optimal',
         'RICE Optimal OS (s4ag + Micro-Cold + B2B)',
         32,
         'Recommended',
         'emerald',
+        '#10B981',
         1.16 * dripBoost,
         1.18,
         0.88,
@@ -272,10 +306,12 @@ export default function DigitalTwinMultiverse() {
       build(
         'R3',
         'REALITY C',
+        'El Niño Drought',
         'El Niño Drought (-25% Rain Deficit)',
         14,
         'Climate Stress',
         'amber',
+        '#F59E0B',
         droughtSurvive,
         1.26,
         0.96,
@@ -293,10 +329,12 @@ export default function DigitalTwinMultiverse() {
       build(
         'R4',
         'REALITY D',
+        'Cyclone / Blight',
         'Excess Cyclone / Blight Outbreak',
         10,
         'Pathogen Shock',
         'rose',
+        '#F43F5E',
         0.74 * dripBoost,
         0.95,
         1.08,
@@ -314,10 +352,12 @@ export default function DigitalTwinMultiverse() {
       build(
         'R5',
         'REALITY E',
+        'Mandi Crash',
         'Harvest Mandi Glut (-35% Price Crash)',
         12,
         'Market Crash',
         'sky',
+        '#0EA5E9',
         1.1 * dripBoost,
         1.08,
         0.94,
@@ -335,10 +375,12 @@ export default function DigitalTwinMultiverse() {
       build(
         'R6',
         'REALITY F',
+        'Export + Carbon',
         'Export APEDA QR + Carbon MRV Stack',
         8,
         'Max Upside',
         'emerald',
+        '#34D399',
         1.18 * dripBoost,
         1.28,
         0.95,
@@ -357,11 +399,15 @@ export default function DigitalTwinMultiverse() {
   }, [plot, acres, soilPh, irrigationMode]);
 
   const activeReality = realities.find((r) => r.id === activeRealityId) ?? realities[1];
+  const compareReality = realities.find((r) => r.id === compareRealityId) ?? realities[0];
   const expectedWeightedProfit = Math.round(
     realities.reduce((acc, r) => acc + (r.netProfit * r.probabilityPct) / 100, 0)
   );
 
-  // 120-day cashflow curve for chart
+  const profitDiff = activeReality.netProfit - compareReality.netProfit;
+  const waterDiff = activeReality.waterKl - compareReality.waterKl;
+  const yieldDiff = activeReality.yieldQ - compareReality.yieldQ;
+
   const cashflowCurve = useMemo(() => {
     const baseline = realities[0];
     const optimal = realities[1];
@@ -398,24 +444,39 @@ export default function DigitalTwinMultiverse() {
         <div>
           <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-900">
             <GitBranch className="h-3.5 w-3.5 text-emerald-700" />
-            End-to-End Farmland Digital Twin · All Realities
+            End-to-End Farmland Digital Twin · Multiverse Branch Engine
           </div>
           <h1 className="mt-2.5 text-2xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
             Farm Land Multiverse &amp; All-Branch Reality Simulator
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-slate-600">
-            Simulate 6 parallel seasonal realities simultaneously on your exact farmland—from ideal monsoon and export QR upside to El Niño drought, blight, and mandi price crashes.
+            Watch all 6 seasonal realities branch live from your farmland root node—click any branch on the decision tree or auto-cycle to inspect outcomes, water, carbon, and cashflow.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={exportMultiverse}
-          className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg bg-[#0F5132] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0B3D26]"
-        >
-          <Download className="h-3.5 w-3.5" />
-          <span>Export All-Branch Simulation (JSON)</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAutoCycle((p) => !p)}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3.5 py-2.5 text-xs font-semibold transition-colors ${
+              autoCycle
+                ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
+                : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+            }`}
+          >
+            {autoCycle ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 text-emerald-700" />}
+            <span>{autoCycle ? 'Pause Branch Cycle' : 'Play All-Branch Simulation'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={exportMultiverse}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg bg-[#0F5132] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0B3D26]"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Export JSON</span>
+          </button>
+        </div>
       </div>
 
       {/* Farmland Twin Parameter Bar */}
@@ -498,138 +559,190 @@ export default function DigitalTwinMultiverse() {
         </div>
       </div>
 
-      {/* Probability-Weighted Expected Value Banner */}
-      <div className="mt-5 grid gap-4 sm:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
-            Active Farmland
+      {/* Interactive Animated SVG Multiverse Branch Tree */}
+      <div className="mt-6 overflow-hidden rounded-2xl border border-slate-800 bg-[#07130E] p-4 text-white shadow-lg sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+          <div className="flex items-center gap-2">
+            <GitBranch className="h-4 w-4 text-emerald-400" />
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+              LIVE MULTIVERSE BRANCH GRAPH · CLICK ANY REALITY NODE
+            </span>
           </div>
-          <div className="mt-1 text-base font-semibold text-slate-950">
-            {plot.hubName} · {plot.crop}
-          </div>
-          <div className="mt-0.5 text-xs text-slate-500">
-            {plot.soilType} · {acres} ac
-          </div>
+          <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+            Expected Value: ₹{expectedWeightedProfit.toLocaleString('en-IN')}
+          </span>
         </div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-emerald-800">
-            Expected Value (All 6 Realities)
+
+        <div className="mt-4 grid items-center gap-4 lg:grid-cols-12">
+          {/* Root Node Card */}
+          <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/60 p-4 lg:col-span-3">
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-300">
+              ROOT · DAY 00
+            </div>
+            <div className="mt-1 text-base font-semibold text-white">{plot.hubName}</div>
+            <div className="mt-1 font-mono text-xs text-emerald-200">
+              {plot.crop} · {acres} ac · pH {soilPh}
+            </div>
+            <div className="mt-3 rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 font-mono text-[11px] text-slate-300">
+              Infra: {irrigationMode.toUpperCase()}
+            </div>
           </div>
-          <div className="mt-1 font-mono text-2xl font-semibold text-emerald-950 tabular-nums">
-            ₹{expectedWeightedProfit.toLocaleString('en-IN')}
+
+          {/* Animated SVG Bezier Curves */}
+          <div className="hidden lg:col-span-4 lg:block">
+            <svg viewBox="0 0 320 402" className="h-[370px] w-full overflow-visible" aria-hidden="true">
+              {realities.map((r, idx) => {
+                const targetY = BRANCH_Y_COORDS[idx];
+                const isSelected = r.id === activeReality.id;
+                const d = `M 0 201 C 140 201, 175 ${targetY}, 320 ${targetY}`;
+                return (
+                  <g key={r.id}>
+                    <path
+                      d={d}
+                      fill="none"
+                      stroke={r.strokeHex}
+                      strokeOpacity={isSelected ? 0.35 : 0.16}
+                      strokeWidth={isSelected ? 4 : 1.75}
+                    />
+                    {isSelected && (
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke={r.strokeHex}
+                        strokeWidth={2.5}
+                        strokeLinecap="round"
+                        className="rice-branch-active"
+                      />
+                    )}
+                    <circle
+                      cx={320}
+                      cy={targetY}
+                      r={isSelected ? 5 : 3}
+                      fill={isSelected ? r.strokeHex : '#475569'}
+                    />
+                  </g>
+                );
+              })}
+              <circle cx={0} cy={201} r={6} fill="#10B981" />
+            </svg>
           </div>
-          <div className="mt-0.5 text-xs text-emerald-800">Probability-weighted net profit</div>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
-            Max Upside (Reality F)
+
+          {/* 6 Interactive Branch Endpoints */}
+          <div className="grid gap-2 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
+            {realities.map((r) => {
+              const isSelected = r.id === activeReality.id;
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => {
+                    setAutoCycle(false);
+                    setActiveRealityId(r.id);
+                  }}
+                  className={`flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
+                    isSelected
+                      ? 'border-emerald-400 bg-white/12 ring-1 ring-emerald-400/50'
+                      : 'border-white/10 bg-white/5 hover:border-white/25 hover:bg-white/8'
+                  }`}
+                >
+                  <div className="min-w-0 pr-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: r.strokeHex }}
+                      />
+                      <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                        {r.code} · {r.probabilityPct}%
+                      </span>
+                    </div>
+                    <div className="truncate text-xs font-semibold text-white">{r.shortLabel}</div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="font-mono text-sm font-semibold text-emerald-300 tabular-nums">
+                      ₹{r.netProfit.toLocaleString('en-IN')}
+                    </div>
+                    <div className="font-mono text-[10px] text-slate-400 tabular-nums">
+                      {r.yieldQ} q · {r.carbonTco2} tCO₂e
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
-          <div className="mt-1 font-mono text-2xl font-semibold text-slate-950 tabular-nums">
-            ₹{realities[5].netProfit.toLocaleString('en-IN')}
-          </div>
-          <div className="mt-0.5 text-xs text-emerald-700">Export QR + Carbon MRV</div>
-        </div>
-        <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-sky-900">
-            Downside Protected (Reality E)
-          </div>
-          <div className="mt-1 font-mono text-2xl font-semibold text-slate-950 tabular-nums">
-            +₹{(realities[4].netProfit - realities[0].netProfit).toLocaleString('en-IN')}
-          </div>
-          <div className="mt-0.5 text-xs text-sky-800">vs Status Quo during glut</div>
         </div>
       </div>
 
-      {/* All 6 Parallel Reality Branch Cards */}
-      <div className="mt-6">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-950">
-            All 6 Parallel Reality Branches (Click any branch to inspect day-by-day timeline)
-          </h2>
-          <span className="font-mono text-[11px] text-slate-500">Σ Probabilities = 100%</span>
+      {/* Head-to-Head Reality Comparator Bar */}
+      <div className="mt-6 flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 lg:flex-row lg:items-center">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+            <ArrowLeftRight className="h-3.5 w-3.5 text-emerald-700" />
+            Compare Selected ({activeReality.shortLabel}) vs:
+          </span>
+          <select
+            aria-label="Compare against reality"
+            value={compareRealityId}
+            onChange={(e) => setCompareRealityId(e.target.value)}
+            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:border-emerald-600 focus:outline-none"
+          >
+            {realities.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.code}: {r.shortLabel}
+              </option>
+            ))}
+          </select>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {realities.map((r) => {
-            const isSelected = r.id === activeReality.id;
-            return (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => setActiveRealityId(r.id)}
-                className={`cursor-pointer rounded-xl border p-4 text-left transition-colors ${
-                  isSelected
-                    ? 'border-[#0F5132] bg-emerald-50/60 ring-1 ring-[#0F5132]'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                    {r.code} · {r.probabilityPct}% Prob
-                  </span>
-                  <span
-                    className={`rounded px-2 py-0.5 font-mono text-[10px] font-semibold ${
-                      r.tone === 'emerald'
-                        ? 'bg-emerald-100 text-emerald-900'
-                        : r.tone === 'amber'
-                          ? 'bg-amber-100 text-amber-900'
-                          : r.tone === 'rose'
-                            ? 'bg-rose-100 text-rose-900'
-                            : r.tone === 'sky'
-                              ? 'bg-sky-100 text-sky-900'
-                              : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {r.tag}
-                  </span>
-                </div>
-
-                <div className="mt-1.5 text-sm font-semibold text-slate-950">{r.name}</div>
-                <div className="mt-2 flex items-baseline justify-between">
-                  <span className="font-mono text-xl font-semibold text-slate-950 tabular-nums">
-                    ₹{r.netProfit.toLocaleString('en-IN')}
-                  </span>
-                  <span className="font-mono text-[11px] text-slate-600 tabular-nums">
-                    {r.yieldQ} q · ₹{r.pricePerQ}/q
-                  </span>
-                </div>
-                <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-slate-600">
-                  {r.summary}
-                </p>
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums">
+          <span
+            className={`rounded-lg px-2.5 py-1 font-semibold ${
+              profitDiff >= 0 ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'
+            }`}
+          >
+            Net Profit: {profitDiff >= 0 ? `+₹${profitDiff.toLocaleString('en-IN')}` : `-₹${Math.abs(profitDiff).toLocaleString('en-IN')}`}
+          </span>
+          <span className="rounded-lg bg-sky-100 px-2.5 py-1 font-semibold text-sky-900">
+            Water: {waterDiff >= 0 ? `+${waterDiff}` : waterDiff} kL
+          </span>
+          <span className="rounded-lg bg-slate-200 px-2.5 py-1 font-semibold text-slate-900">
+            Yield: {yieldDiff >= 0 ? `+${yieldDiff}` : yieldDiff} q
+          </span>
         </div>
       </div>
 
       {/* Selected Branch Day-by-Day Decision Tree */}
-      <div className="mt-6 rounded-2xl border border-slate-800 bg-[#07130E] p-5 text-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+      <div
+        key={activeReality.id}
+        className="rice-panel-enter mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-emerald-400" />
-            <span className="text-sm font-semibold">
+            <Sparkles className="h-4 w-4 text-emerald-700" />
+            <span className="text-sm font-semibold text-slate-950">
               {activeReality.code}: {activeReality.name}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-4 font-mono text-xs text-slate-300 tabular-nums">
+          <div className="flex flex-wrap items-center gap-4 font-mono text-xs text-slate-600 tabular-nums">
             <span>Water: {activeReality.waterKl.toLocaleString('en-IN')} kL</span>
             <span>Carbon: {activeReality.carbonTco2} tCO₂e</span>
-            <span className="text-emerald-300">
+            <span className="font-semibold text-emerald-800">
               Net: ₹{activeReality.netProfit.toLocaleString('en-IN')}
             </span>
           </div>
         </div>
 
+        <p className="mt-2.5 text-xs text-slate-600">{activeReality.summary}</p>
+
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {activeReality.timeline.map((step, i) => (
-            <div key={step.day} className="rounded-xl border border-white/10 bg-white/5 p-3.5">
-              <div className="flex items-center justify-between font-mono text-[10px] text-emerald-300">
+            <div key={step.day} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+              <div className="flex items-center justify-between font-mono text-[10px] font-semibold text-emerald-800">
                 <span>{step.day}</span>
-                <span>NODE 0{i + 1}</span>
+                <span>STAGE 0{i + 1}</span>
               </div>
-              <div className="mt-1.5 text-xs font-semibold text-white">{step.event}</div>
-              <div className="mt-1 text-[11px] text-slate-300">{step.action}</div>
-              <div className="mt-2 inline-flex items-center gap-1 rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
+              <div className="mt-1.5 text-xs font-semibold text-slate-950">{step.event}</div>
+              <div className="mt-1 text-[11px] text-slate-600">{step.action}</div>
+              <div className="mt-2 inline-flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-900">
                 <ArrowRight className="h-3 w-3" />
                 {step.delta}
               </div>
@@ -656,7 +769,7 @@ export default function DigitalTwinMultiverse() {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={realities} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis dataKey="code" tick={{ fontSize: 11 }} />
+                <XAxis dataKey="shortLabel" tick={{ fontSize: 10 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Bar dataKey="netProfit" name="Net Profit (₹)" fill="#0F5132" radius={[6, 6, 0, 0]} />
