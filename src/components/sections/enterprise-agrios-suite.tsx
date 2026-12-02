@@ -33,6 +33,15 @@ const COLD_PROFILES: Record<string, { tempC: number; rhPct: number; shelfGainDay
   Mango: { tempC: 13.0, rhPct: 90, shelfGainDays: 14, distressPrice: 1800, targetPrice: 4200 },
   Paddy: { tempC: 18.0, rhPct: 60, shelfGainDays: 120, distressPrice: 1950, targetPrice: 2369 },
   'Black Pepper': { tempC: 16.0, rhPct: 62, shelfGainDays: 180, distressPrice: 48000, targetPrice: 58500 },
+  'Red Chilli': { tempC: 10.0, rhPct: 65, shelfGainDays: 150, distressPrice: 12200, targetPrice: 16800 },
+  Turmeric: { tempC: 15.0, rhPct: 62, shelfGainDays: 180, distressPrice: 9800, targetPrice: 13400 },
+  Cotton: { tempC: 20.0, rhPct: 55, shelfGainDays: 180, distressPrice: 6400, targetPrice: 7521 },
+  Banana: { tempC: 13.5, rhPct: 92, shelfGainDays: 18, distressPrice: 950, targetPrice: 1850 },
+  Coconut: { tempC: 12.0, rhPct: 78, shelfGainDays: 45, distressPrice: 2300, targetPrice: 3100 },
+  Potato: { tempC: 4.0, rhPct: 90, shelfGainDays: 90, distressPrice: 1100, targetPrice: 1950 },
+  'Arabica Coffee': { tempC: 15.0, rhPct: 60, shelfGainDays: 180, distressPrice: 22500, targetPrice: 28400 },
+  Onion: { tempC: 1.5, rhPct: 68, shelfGainDays: 75, distressPrice: 1250, targetPrice: 2650 },
+  Wheat: { tempC: 18.0, rhPct: 55, shelfGainDays: 180, distressPrice: 2100, targetPrice: 2425 },
 };
 
 /** Deterministic 9x9 visual QR-style verification matrix seeded from lot ID */

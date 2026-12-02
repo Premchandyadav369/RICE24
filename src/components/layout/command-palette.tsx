@@ -26,14 +26,24 @@ const WORKSPACE_ITEMS: { id: string; label: string; detail: string }[] = [
   { id: 'b2b', label: 'B2B, Rentals & Credit', detail: 'Buyer RFQs, CHC machinery & WHR credit' },
   { id: 'enterprise', label: 'FPO, Traceability & Carbon', detail: 'QR APEDA lots, FPO bulk & carbon MRV' },
   { id: 'telemetry', label: 'NDVI, Drip & e-NAM Assay', detail: 'Satellite vigor, ET₀ drip & quality assay' },
+  { id: 'soil-arbitrage', label: 'Soil NPK & Arbitrage', detail: 'Soil Health Card dosing & cross-mandi net price' },
 ];
 
 const PLOT_ITEMS: { hubId: string; label: string; detail: string }[] = [
   { hubId: 'palamaner', label: 'Palamaner, AP · Tomato (2.4 ac)', detail: 'Red Sandy Loam · pH 6.3' },
   { hubId: 'madanapalle', label: 'Madanapalle, AP · Tomato (3.5 ac)', detail: 'Madanapalle APMC · ₹2,450/q' },
   { hubId: 'chittoor', label: 'Chittoor, AP · Mango (5.2 ac)', detail: 'Chittoor Mango Mandi · ₹4,200/q' },
+  { hubId: 'guntur', label: 'Guntur, AP · Red Chilli (3.0 ac)', detail: 'Guntur Mirchi Yard · ₹16,800/q' },
+  { hubId: 'nizamabad', label: 'Nizamabad, TG · Turmeric (2.8 ac)', detail: 'Nizamabad Turmeric Mandi · ₹13,400/q' },
+  { hubId: 'warangal', label: 'Warangal, TG · Cotton (4.5 ac)', detail: 'Enumamula Cotton Market · ₹7,521/q' },
   { hubId: 'thanjavur', label: 'Thanjavur, TN · Paddy (4.0 ac)', detail: 'Cauvery Alluvial Clay · ₹2,369/q' },
+  { hubId: 'erode', label: 'Erode, TN · Banana (2.2 ac)', detail: 'Erode Banana Complex · ₹1,850/q' },
+  { hubId: 'pollachi', label: 'Pollachi, TN · Coconut (6.0 ac)', detail: 'Pollachi Copra Market · ₹3,100/q' },
+  { hubId: 'kolar', label: 'Kolar, KA · Potato (2.6 ac)', detail: 'Kolar APMC · ₹1,950/q' },
+  { hubId: 'chikmagalur', label: 'Chikmagalur, KA · Arabica Coffee (4.0 ac)', detail: 'Coffee Exchange · ₹28,400/q' },
   { hubId: 'wayanad', label: 'Wayanad, KL · Black Pepper (1.5 ac)', detail: 'Forest Laterite · ₹58,500/q' },
+  { hubId: 'nashik', label: 'Nashik, MH · Onion (3.2 ac)', detail: 'Lasalgaon APMC · ₹2,650/q' },
+  { hubId: 'ludhiana', label: 'Ludhiana, PB · Wheat (6.5 ac)', detail: 'Khanna Grain Mandi · ₹2,425/q' },
 ];
 
 export default function CommandPalette() {

@@ -22,6 +22,7 @@ import {
   Wifi,
   Layers,
   Satellite,
+  FlaskConical,
 } from 'lucide-react';
 import AgronomyWorkbench from './agronomy-workbench';
 import MarketplaceDashboardSection from './marketplace-dashboard-section';
@@ -36,6 +37,7 @@ import SuperAppOpsSuite from './super-app-ops-suite';
 import B2bMachineryCreditSuite from './b2b-machinery-credit-suite';
 import EnterpriseAgriOsSuite from './enterprise-agrios-suite';
 import SatelliteIrrigationSuite from './satellite-irrigation-suite';
+import SoilMandiArbitrageSuite from './soil-mandi-arbitrage-suite';
 import { DEFAULT_PLOT_CONTEXT, type SharedPlotContext } from '@/types/rice-context';
 
 const PRESET_PLOTS: SharedPlotContext[] = [
@@ -86,6 +88,111 @@ const PRESET_PLOTS: SharedPlotContext[] = [
     et0MmDay: 4.5,
   },
   {
+    hubId: 'guntur',
+    hubName: 'Guntur, AP',
+    state: 'Andhra Pradesh',
+    lat: 16.3067,
+    lon: 80.4365,
+    acres: 3.0,
+    soilType: 'Black Cotton Vertisol',
+    soilPh: 7.4,
+    crop: 'Red Chilli',
+    mandiName: 'Guntur Mirchi Yard',
+    modalPricePerQ: 16800,
+    rain5dMm: 10,
+    et0MmDay: 5.4,
+  },
+  {
+    hubId: 'nizamabad',
+    hubName: 'Nizamabad, TG',
+    state: 'Telangana',
+    lat: 18.6725,
+    lon: 78.0941,
+    acres: 2.8,
+    soilType: 'Red Loam',
+    soilPh: 6.8,
+    crop: 'Turmeric',
+    mandiName: 'Nizamabad Turmeric Mandi',
+    modalPricePerQ: 13400,
+    rain5dMm: 16,
+    et0MmDay: 5.0,
+  },
+  {
+    hubId: 'warangal',
+    hubName: 'Warangal, TG',
+    state: 'Telangana',
+    lat: 17.9689,
+    lon: 79.5941,
+    acres: 4.5,
+    soilType: 'Deep Black Soil',
+    soilPh: 7.6,
+    crop: 'Cotton',
+    mandiName: 'Enumamula Cotton Market',
+    modalPricePerQ: 7521,
+    rain5dMm: 18,
+    et0MmDay: 5.2,
+  },
+  {
+    hubId: 'erode',
+    hubName: 'Erode, TN',
+    state: 'Tamil Nadu',
+    lat: 11.341,
+    lon: 77.7172,
+    acres: 2.2,
+    soilType: 'Red Calcareous Loam',
+    soilPh: 7.2,
+    crop: 'Banana',
+    mandiName: 'Erode Banana Complex',
+    modalPricePerQ: 1850,
+    rain5dMm: 22,
+    et0MmDay: 4.9,
+  },
+  {
+    hubId: 'pollachi',
+    hubName: 'Pollachi, TN',
+    state: 'Tamil Nadu',
+    lat: 10.6589,
+    lon: 77.0087,
+    acres: 6.0,
+    soilType: 'Sandy Red Loam',
+    soilPh: 6.7,
+    crop: 'Coconut',
+    mandiName: 'Pollachi Copra Market',
+    modalPricePerQ: 3100,
+    rain5dMm: 30,
+    et0MmDay: 4.4,
+  },
+  {
+    hubId: 'kolar',
+    hubName: 'Kolar, KA',
+    state: 'Karnataka',
+    lat: 13.1362,
+    lon: 78.1291,
+    acres: 2.6,
+    soilType: 'Lateritic Red Loam',
+    soilPh: 6.1,
+    crop: 'Potato',
+    mandiName: 'Kolar APMC',
+    modalPricePerQ: 1950,
+    rain5dMm: 15,
+    et0MmDay: 4.6,
+  },
+  {
+    hubId: 'chikmagalur',
+    hubName: 'Chikmagalur, KA',
+    state: 'Karnataka',
+    lat: 13.3161,
+    lon: 75.772,
+    acres: 4.0,
+    soilType: 'Forest Humus Loam',
+    soilPh: 5.7,
+    crop: 'Arabica Coffee',
+    mandiName: 'Chikmagalur Coffee Exchange',
+    modalPricePerQ: 28400,
+    rain5dMm: 52,
+    et0MmDay: 3.8,
+  },
+  {
     hubId: 'wayanad',
     hubName: 'Wayanad, KL',
     state: 'Kerala',
@@ -99,6 +206,36 @@ const PRESET_PLOTS: SharedPlotContext[] = [
     modalPricePerQ: 58500,
     rain5dMm: 64,
     et0MmDay: 3.6,
+  },
+  {
+    hubId: 'nashik',
+    hubName: 'Nashik, MH',
+    state: 'Maharashtra',
+    lat: 19.9975,
+    lon: 73.7898,
+    acres: 3.2,
+    soilType: 'Basaltic Medium Black',
+    soilPh: 7.3,
+    crop: 'Onion',
+    mandiName: 'Lasalgaon Onion APMC',
+    modalPricePerQ: 2650,
+    rain5dMm: 8,
+    et0MmDay: 5.3,
+  },
+  {
+    hubId: 'ludhiana',
+    hubName: 'Ludhiana, PB',
+    state: 'Punjab',
+    lat: 30.901,
+    lon: 75.8573,
+    acres: 6.5,
+    soilType: 'Indo-Gangetic Alluvial',
+    soilPh: 7.5,
+    crop: 'Wheat',
+    mandiName: 'Khanna Grain Mandi',
+    modalPricePerQ: 2425,
+    rain5dMm: 12,
+    et0MmDay: 4.2,
   },
 ];
 
@@ -125,7 +262,8 @@ type TabKey =
   | 'khata'
   | 'b2b'
   | 'enterprise'
-  | 'telemetry';
+  | 'telemetry'
+  | 'soil-arbitrage';
 
 const GUIDED_DEMO_STEPS: { tab: TabKey; title: string; summary: string }[] = [
   {
@@ -175,6 +313,7 @@ export default function PlatformShowcase() {
     { id: 'b2b', label: 'B2B, Rentals & Credit', icon: Handshake, url: 'b2b-credit', shortcut: '=' },
     { id: 'enterprise', label: 'FPO, Traceability & Carbon', icon: Layers, url: 'enterprise-agrios', shortcut: '' },
     { id: 'telemetry', label: 'NDVI, Drip & e-NAM Assay', icon: Satellite, url: 'ndvi-drip-assay', shortcut: '' },
+    { id: 'soil-arbitrage', label: 'Soil NPK & Arbitrage', icon: FlaskConical, url: 'soil-arbitrage', shortcut: '' },
   ];
 
   const handleContextChange = useCallback((ctx: SharedPlotContext) => {
@@ -387,6 +526,7 @@ export default function PlatformShowcase() {
             {activeTab === 'b2b' && <B2bMachineryCreditSuite sharedPlot={sharedPlot} />}
             {activeTab === 'enterprise' && <EnterpriseAgriOsSuite sharedPlot={sharedPlot} />}
             {activeTab === 'telemetry' && <SatelliteIrrigationSuite sharedPlot={sharedPlot} />}
+            {activeTab === 'soil-arbitrage' && <SoilMandiArbitrageSuite sharedPlot={sharedPlot} />}
           </div>
 
           {/* Live Telemetry & Provenance Status Strip */}

@@ -74,6 +74,87 @@ const PEST_ALERTS_BY_CROP: Record<
       phiDays: 0,
     },
   ],
+  'Red Chilli': [
+    {
+      pest: 'Chilli Thrips & Mite Complex',
+      trigger: 'Dry heat > 33°C + low afternoon RH',
+      severity: 'High',
+      action: 'Install blue sticky traps (15/ac) + Spinosad 45 SC or Neem oil 3 ml/L',
+      phiDays: 5,
+    },
+  ],
+  Turmeric: [
+    {
+      pest: 'Rhizome Rot (Pythium aphanidermatum)',
+      trigger: 'Waterlogging in clay-loam beds',
+      severity: 'High',
+      action: 'Raised-bed drainage + Trichoderma harzianum drench (2 kg/ac)',
+      phiDays: 0,
+    },
+  ],
+  Cotton: [
+    {
+      pest: 'Pink Bollworm (Pectinophora gossypiella)',
+      trigger: 'Square/boll formation + pheromone trap > 8 moths/night',
+      severity: 'High',
+      action: 'Mass trapping + Neem-based Azadirachtin spray on rosette flowers',
+      phiDays: 7,
+    },
+  ],
+  Banana: [
+    {
+      pest: 'Sigatoka Leaf Spot & Panama Wilt',
+      trigger: 'High dew + humid canopy > 85% RH',
+      severity: 'Moderate',
+      action: 'De-leaf infected lower leaves + Bacillus subtilis foliar spray',
+      phiDays: 3,
+    },
+  ],
+  Coconut: [
+    {
+      pest: 'Rhinoceros Beetle & Rugose Spiraling Whitefly',
+      trigger: 'Dry coastal breeze + young palm fronds',
+      severity: 'Moderate',
+      action: 'Metarhizium anisopliae pit treatment + yellow sticky bands',
+      phiDays: 0,
+    },
+  ],
+  Potato: [
+    {
+      pest: 'Late Blight (Phytophthora infestans)',
+      trigger: 'Cool foggy mornings (12–18°C) + RH > 85%',
+      severity: 'High',
+      action: 'Preventive Copper Hydroxide + earthing-up ridge seal',
+      phiDays: 7,
+    },
+  ],
+  'Arabica Coffee': [
+    {
+      pest: 'White Stem Borer & Coffee Berry Borer',
+      trigger: 'Bright shade gaps + pre-monsoon warmth',
+      severity: 'High',
+      action: 'Maintain 40% dadap shade + Broca traps + bark scrubbing',
+      phiDays: 0,
+    },
+  ],
+  Onion: [
+    {
+      pest: 'Purple Blotch & Stemphylium Blight',
+      trigger: 'Morning dew + 24–28°C mild days',
+      severity: 'Moderate',
+      action: 'Drip-fertigated Potassium + Trichoderma foliar guard',
+      phiDays: 5,
+    },
+  ],
+  Wheat: [
+    {
+      pest: 'Yellow Rust (Puccinia striiformis)',
+      trigger: 'Cool nights < 12°C + morning fog',
+      severity: 'High',
+      action: 'Spot-scout field borders + Propiconazole 1 ml/L at first pustule',
+      phiDays: 14,
+    },
+  ],
 };
 
 export default function SatelliteIrrigationSuite({
