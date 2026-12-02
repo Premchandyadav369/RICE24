@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { RiceLogo } from '@/components/icons/rice-logo';
+import CommandPalette from '@/components/layout/command-palette';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Menu } from 'lucide-react';
@@ -34,6 +35,7 @@ export default function Header() {
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
+          <CommandPalette />
           <Link href="#pilot" className="px-3 py-1.5 text-sm font-medium text-slate-600 hover:text-slate-900">
             Contact
           </Link>

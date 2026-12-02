@@ -1,0 +1,182 @@
+'use client';
+
+import { useState, useEffect, useMemo } from 'react';
+import { Search, Command, ArrowRight, MapPin, Layers } from 'lucide-react';
+
+interface CommandItem {
+  id: string;
+  label: string;
+  category: 'Workspace' | 'Plot Hub' | 'Section';
+  detail: string;
+  action: () => void;
+}
+
+const WORKSPACE_ITEMS: { id: string; label: string; detail: string }[] = [
+  { id: 'gis', label: 'Palamaner & India GIS', detail: 'Live geospatial hub & OSRM haulage' },
+  { id: 'ontology', label: 'Palantir Ontology & NASA', detail: 'Entity graph & NASA POWER telemetry' },
+  { id: 'intel', label: 'All-India GDD & MSP', detail: 'Growing degree days & CACP MSP' },
+  { id: 'agronomy', label: 's4ag Workbench', detail: '49 agronomy rules & bio-amendments' },
+  { id: 'modern', label: 'Modern Farming & Cost', detail: 'Hydroponics, polyhouse & drip ROI' },
+  { id: 'ops', label: 'Spray, Leaf & Cold Store', detail: '24h drift window & leaf diagnostics' },
+  { id: 'mandi', label: 'Mandi Realization', detail: 'Haulage-adjusted net APMC price' },
+  { id: 'voice', label: 'Voice, WhatsApp & Passport', detail: 'Regional voice & Farm Passport' },
+  { id: 'planner', label: 'Crop Advisor', detail: 'AI crop planning engine' },
+  { id: 'schemes', label: 'Schemes & Insurance', detail: 'Central + AP/TG/TN/KA/KL schemes & PMFBY' },
+  { id: 'khata', label: 'Khata, Tank-Mix & Dairy', detail: 'Offline P&L ledger, 15L/200L tank-mix & dairy' },
+  { id: 'b2b', label: 'B2B, Rentals & Credit', detail: 'Buyer RFQs, CHC machinery & WHR credit' },
+  { id: 'enterprise', label: 'FPO, Traceability & Carbon', detail: 'QR APEDA lots, FPO bulk & carbon MRV' },
+  { id: 'telemetry', label: 'NDVI, Drip & e-NAM Assay', detail: 'Satellite vigor, ET₀ drip & quality assay' },
+];
+
+const PLOT_ITEMS: { hubId: string; label: string; detail: string }[] = [
+  { hubId: 'palamaner', label: 'Palamaner, AP · Tomato (2.4 ac)', detail: 'Red Sandy Loam · pH 6.3' },
+  { hubId: 'madanapalle', label: 'Madanapalle, AP · Tomato (3.5 ac)', detail: 'Madanapalle APMC · ₹2,450/q' },
+  { hubId: 'chittoor', label: 'Chittoor, AP · Mango (5.2 ac)', detail: 'Chittoor Mango Mandi · ₹4,200/q' },
+  { hubId: 'thanjavur', label: 'Thanjavur, TN · Paddy (4.0 ac)', detail: 'Cauvery Alluvial Clay · ₹2,369/q' },
+  { hubId: 'wayanad', label: 'Wayanad, KL · Black Pepper (1.5 ac)', detail: 'Forest Laterite · ₹58,500/q' },
+];
+
+export default function CommandPalette() {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setOpen((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const items: CommandItem[] = useMemo(() => {
+    const jumpToPlatform = (tabId: string) => {
+      window.dispatchEvent(new CustomEvent('rice:switch-tab', { detail: tabId }));
+      document.getElementById('platform')?.scrollIntoView({ behavior: 'smooth' });
+      setOpen(false);
+    };
+    const switchPlot = (hubId: string) => {
+      window.dispatchEvent(new CustomEvent('rice:switch-plot', { detail: hubId }));
+      document.getElementById('platform')?.scrollIntoView({ behavior: 'smooth' });
+      setOpen(false);
+    };
+
+    return [
+      ...WORKSPACE_ITEMS.map((w) => ({
+        id: `tab-${w.id}`,
+        label: w.label,
+        category: 'Workspace' as const,
+        detail: w.detail,
+        action: () => jumpToPlatform(w.id),
+      })),
+      ...PLOT_ITEMS.map((p) => ({
+        id: `plot-${p.hubId}`,
+        label: p.label,
+        category: 'Plot Hub' as const,
+        detail: p.detail,
+        action: () => switchPlot(p.hubId),
+      })),
+    ];
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return items.slice(0, 10);
+    return items.filter(
+      (i) =>
+        i.label.toLowerCase().includes(q) ||
+        i.detail.toLowerCase().includes(q) ||
+        i.category.toLowerCase().includes(q)
+    );
+  }, [items, query]);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="hidden cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600 transition-colors hover:border-slate-300 hover:bg-white hover:text-slate-900 lg:inline-flex"
+        aria-label="Open quick command palette"
+      >
+        <Search className="h-3.5 w-3.5 text-slate-400" />
+        <span>Jump to workspace...</span>
+        <kbd className="inline-flex items-center gap-0.5 rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
+          <Command className="h-2.5 w-2.5" />K
+        </kbd>
+      </button>
+
+      {open && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/50 p-4 pt-20 backdrop-blur-xs"
+          onClick={() => setOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="RICE Command Palette"
+          >
+            <div className="flex items-center gap-2.5 border-b border-slate-200 px-3.5 py-2.5">
+              <Search className="h-4 w-4 text-slate-400" />
+              <input
+                autoFocus
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Jump to workspace, South India plot, PMFBY, Carbon, e-NAM..."
+                className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="cursor-pointer rounded border border-slate-200 px-1.5 py-0.5 font-mono text-[10px] text-slate-500 hover:bg-slate-100"
+              >
+                ESC
+              </button>
+            </div>
+
+            <div className="max-h-80 overflow-y-auto p-1.5">
+              {filtered.length === 0 ? (
+                <div className="px-3 py-6 text-center text-xs text-slate-500">
+                  No matching workspace or hub found.
+                </div>
+              ) : (
+                filtered.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={item.action}
+                    className="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left transition-colors hover:bg-emerald-50"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      {item.category === 'Plot Hub' ? (
+                        <MapPin className="h-3.5 w-3.5 text-emerald-700" />
+                      ) : (
+                        <Layers className="h-3.5 w-3.5 text-sky-700" />
+                      )}
+                      <div>
+                        <div className="text-xs font-semibold text-slate-900">{item.label}</div>
+                        <div className="text-[11px] text-slate-500">{item.detail}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">
+                        {item.category}
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

@@ -21,6 +21,7 @@ import {
   Handshake,
   Wifi,
   Layers,
+  Satellite,
 } from 'lucide-react';
 import AgronomyWorkbench from './agronomy-workbench';
 import MarketplaceDashboardSection from './marketplace-dashboard-section';
@@ -34,6 +35,7 @@ import SchemesInsuranceSuite from './schemes-insurance-suite';
 import SuperAppOpsSuite from './super-app-ops-suite';
 import B2bMachineryCreditSuite from './b2b-machinery-credit-suite';
 import EnterpriseAgriOsSuite from './enterprise-agrios-suite';
+import SatelliteIrrigationSuite from './satellite-irrigation-suite';
 import { DEFAULT_PLOT_CONTEXT, type SharedPlotContext } from '@/types/rice-context';
 
 const PRESET_PLOTS: SharedPlotContext[] = [
@@ -122,7 +124,8 @@ type TabKey =
   | 'schemes'
   | 'khata'
   | 'b2b'
-  | 'enterprise';
+  | 'enterprise'
+  | 'telemetry';
 
 const GUIDED_DEMO_STEPS: { tab: TabKey; title: string; summary: string }[] = [
   {
@@ -171,6 +174,7 @@ export default function PlatformShowcase() {
     { id: 'khata', label: 'Khata, Tank-Mix & Dairy', icon: BookOpen, url: 'khata-ops', shortcut: '-' },
     { id: 'b2b', label: 'B2B, Rentals & Credit', icon: Handshake, url: 'b2b-credit', shortcut: '=' },
     { id: 'enterprise', label: 'FPO, Traceability & Carbon', icon: Layers, url: 'enterprise-agrios', shortcut: '' },
+    { id: 'telemetry', label: 'NDVI, Drip & e-NAM Assay', icon: Satellite, url: 'ndvi-drip-assay', shortcut: '' },
   ];
 
   const handleContextChange = useCallback((ctx: SharedPlotContext) => {
@@ -189,6 +193,25 @@ export default function PlatformShowcase() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Listen to Command Palette quick-jump events
+  useEffect(() => {
+    const onSwitchTab = (e: Event) => {
+      const tabId = (e as CustomEvent<TabKey>).detail;
+      if (tabId) setActiveTab(tabId);
+    };
+    const onSwitchPlot = (e: Event) => {
+      const hubId = (e as CustomEvent<string>).detail;
+      const found = PRESET_PLOTS.find((p) => p.hubId === hubId);
+      if (found) setSharedPlot(found);
+    };
+    window.addEventListener('rice:switch-tab', onSwitchTab);
+    window.addEventListener('rice:switch-plot', onSwitchPlot);
+    return () => {
+      window.removeEventListener('rice:switch-tab', onSwitchTab);
+      window.removeEventListener('rice:switch-plot', onSwitchPlot);
+    };
   }, []);
 
   const startDemo = () => {
@@ -363,6 +386,7 @@ export default function PlatformShowcase() {
             {activeTab === 'khata' && <SuperAppOpsSuite sharedPlot={sharedPlot} />}
             {activeTab === 'b2b' && <B2bMachineryCreditSuite sharedPlot={sharedPlot} />}
             {activeTab === 'enterprise' && <EnterpriseAgriOsSuite sharedPlot={sharedPlot} />}
+            {activeTab === 'telemetry' && <SatelliteIrrigationSuite sharedPlot={sharedPlot} />}
           </div>
 
           {/* Live Telemetry & Provenance Status Strip */}
