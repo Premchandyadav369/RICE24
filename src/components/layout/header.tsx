@@ -23,7 +23,7 @@ export default function Header() {
     <header className="sticky top-0 z-50 w-full border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link href="/" aria-label="RICE Home">
-          <RiceLogo className="h-7 w-7" />
+          <RiceLogo className="h-7 w-auto" />
         </Link>
 
         <nav className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
@@ -54,7 +54,7 @@ export default function Header() {
             </SheetTrigger>
             <SheetContent side="right" className="w-64 bg-white">
               <div className="mb-6 mt-2">
-                <RiceLogo className="h-7 w-7" />
+                <RiceLogo className="h-7 w-auto" />
               </div>
               <nav className="flex flex-col gap-2">
                 {navLinks.map((link) => (
