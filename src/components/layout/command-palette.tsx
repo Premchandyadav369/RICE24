@@ -77,6 +77,16 @@ export default function CommandPalette() {
     };
 
     return [
+      {
+        id: 'page-digital-twin',
+        label: 'Farm Land Digital Twin (6 Parallel Realities)',
+        category: 'Section' as const,
+        detail: 'One-page all-branch multiverse simulator (/digital-twin)',
+        action: () => {
+          window.location.href = '/digital-twin';
+          setOpen(false);
+        },
+      },
       ...WORKSPACE_ITEMS.map((w) => ({
         id: `tab-${w.id}`,
         label: w.label,

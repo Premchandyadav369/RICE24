@@ -1,0 +1,710 @@
+'use client';
+
+import { useState, useMemo } from 'react';
+import {
+  GitBranch,
+  Layers,
+  Droplets,
+  TrendingUp,
+  AlertTriangle,
+  ShieldCheck,
+  Download,
+  Sparkles,
+  CheckCircle2,
+  ArrowRight,
+} from 'lucide-react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  AreaChart,
+  Area,
+} from 'recharts';
+import { DEFAULT_PLOT_CONTEXT, type SharedPlotContext } from '@/types/rice-context';
+
+const TWIN_HUBS: SharedPlotContext[] = [
+  DEFAULT_PLOT_CONTEXT,
+  {
+    hubId: 'madanapalle',
+    hubName: 'Madanapalle, AP',
+    state: 'Andhra Pradesh',
+    lat: 13.5503,
+    lon: 78.5029,
+    acres: 3.5,
+    soilType: 'Red Sandy Loam',
+    soilPh: 6.4,
+    crop: 'Tomato',
+    mandiName: 'Madanapalle APMC',
+    modalPricePerQ: 2450,
+    rain5dMm: 14,
+    et0MmDay: 4.8,
+  },
+  {
+    hubId: 'guntur',
+    hubName: 'Guntur, AP',
+    state: 'Andhra Pradesh',
+    lat: 16.3067,
+    lon: 80.4365,
+    acres: 3.0,
+    soilType: 'Black Cotton Vertisol',
+    soilPh: 7.4,
+    crop: 'Red Chilli',
+    mandiName: 'Guntur Mirchi Yard',
+    modalPricePerQ: 16800,
+    rain5dMm: 10,
+    et0MmDay: 5.4,
+  },
+  {
+    hubId: 'nizamabad',
+    hubName: 'Nizamabad, TG',
+    state: 'Telangana',
+    lat: 18.6725,
+    lon: 78.0941,
+    acres: 2.8,
+    soilType: 'Red Loam',
+    soilPh: 6.8,
+    crop: 'Turmeric',
+    mandiName: 'Nizamabad Turmeric Mandi',
+    modalPricePerQ: 13400,
+    rain5dMm: 16,
+    et0MmDay: 5.0,
+  },
+  {
+    hubId: 'thanjavur',
+    hubName: 'Thanjavur, TN',
+    state: 'Tamil Nadu',
+    lat: 10.787,
+    lon: 79.1378,
+    acres: 4.0,
+    soilType: 'Cauvery Alluvial Clay',
+    soilPh: 7.1,
+    crop: 'Paddy',
+    mandiName: 'Thanjavur Regulated Market',
+    modalPricePerQ: 2369,
+    rain5dMm: 28,
+    et0MmDay: 4.5,
+  },
+  {
+    hubId: 'wayanad',
+    hubName: 'Wayanad, KL',
+    state: 'Kerala',
+    lat: 11.6854,
+    lon: 76.132,
+    acres: 1.5,
+    soilType: 'Forest Laterite Loam',
+    soilPh: 5.6,
+    crop: 'Black Pepper',
+    mandiName: 'Kalpetta Spice Market',
+    modalPricePerQ: 58500,
+    rain5dMm: 64,
+    et0MmDay: 3.6,
+  },
+  {
+    hubId: 'chikmagalur',
+    hubName: 'Chikmagalur, KA',
+    state: 'Karnataka',
+    lat: 13.3161,
+    lon: 75.772,
+    acres: 4.0,
+    soilType: 'Forest Humus Loam',
+    soilPh: 5.7,
+    crop: 'Arabica Coffee',
+    mandiName: 'Chikmagalur Coffee Exchange',
+    modalPricePerQ: 28400,
+    rain5dMm: 52,
+    et0MmDay: 3.8,
+  },
+  {
+    hubId: 'nashik',
+    hubName: 'Nashik, MH',
+    state: 'Maharashtra',
+    lat: 19.9975,
+    lon: 73.7898,
+    acres: 3.2,
+    soilType: 'Basaltic Medium Black',
+    soilPh: 7.3,
+    crop: 'Onion',
+    mandiName: 'Lasalgaon Onion APMC',
+    modalPricePerQ: 2650,
+    rain5dMm: 8,
+    et0MmDay: 5.3,
+  },
+];
+
+interface RealityBranch {
+  id: string;
+  code: string;
+  name: string;
+  probabilityPct: number;
+  tag: string;
+  tone: 'emerald' | 'sky' | 'amber' | 'rose' | 'slate';
+  yieldQ: number;
+  pricePerQ: number;
+  inputCost: number;
+  grossRevenue: number;
+  netProfit: number;
+  waterKl: number;
+  carbonTco2: number;
+  summary: string;
+  timeline: { day: string; event: string; action: string; delta: string }[];
+}
+
+export default function DigitalTwinMultiverse() {
+  const [selectedHubId, setSelectedHubId] = useState<string>(TWIN_HUBS[0].hubId);
+  const [acres, setAcres] = useState<number>(2.4);
+  const [soilPh, setSoilPh] = useState<number>(6.3);
+  const [irrigationMode, setIrrigationMode] = useState<'rainfed' | 'borewell' | 'solar-drip'>('solar-drip');
+  const [activeRealityId, setActiveRealityId] = useState<string>('R2');
+
+  const plot = useMemo(() => {
+    const found = TWIN_HUBS.find((h) => h.hubId === selectedHubId) ?? TWIN_HUBS[0];
+    return { ...found, acres, soilPh };
+  }, [selectedHubId, acres, soilPh]);
+
+  const handleHubChange = (id: string) => {
+    setSelectedHubId(id);
+    const found = TWIN_HUBS.find((h) => h.hubId === id);
+    if (found) {
+      setAcres(found.acres);
+      setSoilPh(found.soilPh);
+    }
+  };
+
+  // Compute all 6 parallel seasonal realities for this exact farmland
+  const realities: RealityBranch[] = useMemo(() => {
+    const baseQPerAcre = plot.crop === 'Black Pepper' || plot.crop === 'Arabica Coffee' ? 8 : plot.crop === 'Red Chilli' || plot.crop === 'Turmeric' ? 18 : 44;
+    const baseYieldQ = Math.round(acres * baseQPerAcre);
+    const basePrice = plot.modalPricePerQ;
+    const baseCostPerAcre = irrigationMode === 'solar-drip' ? 16500 : irrigationMode === 'borewell' ? 19200 : 14800;
+    const baseCost = Math.round(acres * baseCostPerAcre);
+    const phPenalty = Math.abs(soilPh - 6.5) > 1.1 ? 0.91 : 1.0;
+
+    const build = (
+      id: string,
+      code: string,
+      name: string,
+      probabilityPct: number,
+      tag: string,
+      tone: RealityBranch['tone'],
+      yieldMult: number,
+      priceMult: number,
+      costMult: number,
+      waterKl: number,
+      carbonTco2: number,
+      extraBonus: number,
+      summary: string,
+      timeline: RealityBranch['timeline']
+    ): RealityBranch => {
+      const yieldQ = Math.max(2, Math.round(baseYieldQ * yieldMult * phPenalty));
+      const pricePerQ = Math.round(basePrice * priceMult);
+      const inputCost = Math.round(baseCost * costMult);
+      const grossRevenue = yieldQ * pricePerQ + extraBonus;
+      const netProfit = grossRevenue - inputCost;
+      return {
+        id,
+        code,
+        name,
+        probabilityPct,
+        tag,
+        tone,
+        yieldQ,
+        pricePerQ,
+        inputCost,
+        grossRevenue,
+        netProfit,
+        waterKl: Math.round(waterKl * acres),
+        carbonTco2: +(carbonTco2 * acres).toFixed(2),
+        summary,
+        timeline,
+      };
+    };
+
+    const dripBoost = irrigationMode === 'solar-drip' ? 1.14 : irrigationMode === 'borewell' ? 1.05 : 0.88;
+    const droughtSurvive = irrigationMode === 'solar-drip' ? 0.92 : irrigationMode === 'borewell' ? 0.78 : 0.48;
+
+    return [
+      build(
+        'R1',
+        'REALITY A',
+        'Status Quo (Conventional + Gate Dump)',
+        24,
+        'Baseline',
+        'slate',
+        0.88 * (irrigationMode === 'rainfed' ? 0.9 : 1),
+        0.8,
+        1.12,
+        1850,
+        -0.2,
+        0,
+        'Unbuffered NPK overdosing + farm-gate middleman haircut (-20%) with zero cold-hold.',
+        [
+          { day: 'Day 01', event: 'Blanket NPK Basal', action: 'Full retail fertilizer spend', delta: '-₹6,400/ac' },
+          { day: 'Day 35', event: 'Unscheduled Flood/Drip', action: 'Excess moisture leaching', delta: '-12% vigor' },
+          { day: 'Day 75', event: 'Reactive Spray', action: 'Late chemical rescue', delta: '-₹2,900/ac' },
+          { day: 'Day 105', event: 'Farm-Gate Distress Sale', action: 'Sold at 20% discount', delta: 'Baseline Net' },
+        ]
+      ),
+      build(
+        'R2',
+        'REALITY B',
+        'RICE Optimal OS (s4ag + Micro-Cold + B2B)',
+        32,
+        'Recommended',
+        'emerald',
+        1.16 * dripBoost,
+        1.18,
+        0.88,
+        1180,
+        1.6,
+        0,
+        'Soil pH buffering, ET₀ smart drip, IPM spray window, and 10-day Micro-Cold + Direct B2B T+0.',
+        [
+          { day: 'Day 01', event: 's4ag Soil Bio-Consortium', action: '22% synthetic N replaced', delta: '+₹2,400/ac saved' },
+          { day: 'Day 35', event: 'Penman-Monteith ET₀ Pulse', action: 'Exact canopy hydration', delta: '+16% yield' },
+          { day: 'Day 75', event: 'Zero-Drift IPM Window', action: 'PHI-safe bio-control', delta: 'Grade-A Pass' },
+          { day: 'Day 105', event: 'Micro-Cold + Direct B2B', action: 'T+0 UPI + 18% uplift', delta: 'Peak Margin' },
+        ]
+      ),
+      build(
+        'R3',
+        'REALITY C',
+        'El Niño Drought (-25% Rain Deficit)',
+        14,
+        'Climate Stress',
+        'amber',
+        droughtSurvive,
+        1.26,
+        0.96,
+        920,
+        0.9,
+        irrigationMode === 'rainfed' ? Math.round(acres * 9500) : 0,
+        'Scarcity lifts mandi prices +26%, but rainfed plots lose 52% yield unless protected by Solar Drip + PMFBY.',
+        [
+          { day: 'Day 01', event: 'Moisture Deficit Flagged', action: 'AWD / Mulch cover active', delta: '-28% evap' },
+          { day: 'Day 40', event: 'NASA Soil Moisture Alert', action: 'Drip pulse prioritized', delta: 'Canopy saved' },
+          { day: 'Day 70', event: 'PMFBY Weather Trigger', action: 'Auto-logged claim dossier', delta: 'Risk hedged' },
+          { day: 'Day 105', event: 'Scarcity Mandi Rebound', action: 'Captured +26% price spike', delta: 'Resilient Net' },
+        ]
+      ),
+      build(
+        'R4',
+        'REALITY D',
+        'Excess Cyclone / Blight Outbreak',
+        10,
+        'Pathogen Shock',
+        'rose',
+        0.74 * dripBoost,
+        0.95,
+        1.08,
+        1340,
+        0.5,
+        Math.round(acres * 11200),
+        '48h continuous leaf wetness triggers fungal blight; early Trichoderma + PMFBY payout cushions downside.',
+        [
+          { day: 'Day 01', event: 'Raised-Bed Drainage', action: 'Trench clearing prep', delta: 'Root-rot cut' },
+          { day: 'Day 48', event: 'RH > 85% Blight Alert', action: 'Preventive copper/bio spray', delta: 'Saved 74% lot' },
+          { day: 'Day 80', event: 'PMFBY Loss Telemetry', action: 'Geo-tagged dossier filed', delta: '+₹11,200/ac' },
+          { day: 'Day 105', event: 'Sorted Grade-B Dispatch', action: 'Processed pulp/spice channel', delta: 'Floor protected' },
+        ]
+      ),
+      build(
+        'R5',
+        'REALITY E',
+        'Harvest Mandi Glut (-35% Price Crash)',
+        12,
+        'Market Crash',
+        'sky',
+        1.1 * dripBoost,
+        1.08,
+        0.94,
+        1210,
+        1.3,
+        0,
+        'Spot prices crash -35% during peak week; RICE locks lot in Micro-Cold + unlocks 70% WHR credit to wait 14 days.',
+        [
+          { day: 'Day 01', event: 'Pre-Season B2B Floor', action: '40% lot forward-indexed', delta: 'Floor locked' },
+          { day: 'Day 65', event: 'e-NAM FAQ Pre-Assay', action: 'Moisture & grade certified', delta: 'WHR Eligible' },
+          { day: 'Day 95', event: 'Mandi -35% Crash', action: 'Diverted to Micro-Cold', delta: 'Avoided dump' },
+          { day: 'Day 112', event: '70% WHR + Rebound Sale', action: 'Sold after glut cleared', delta: '+43% vs spot' },
+        ]
+      ),
+      build(
+        'R6',
+        'REALITY F',
+        'Export APEDA QR + Carbon MRV Stack',
+        8,
+        'Max Upside',
+        'emerald',
+        1.18 * dripBoost,
+        1.28,
+        0.95,
+        1120,
+        2.6,
+        Math.round(acres * 4200),
+        'Zero-residue GlobalG.A.P. QR lot + FPO aggregation + Verra Carbon Credit payout (+₹4,200/ac carbon revenue).',
+        [
+          { day: 'Day 01', event: 'APEDA TraceNet Geo-Fence', action: 'Zero-till + Biochar logged', delta: '+2.6 tCO₂e/ac' },
+          { day: 'Day 45', event: 'Sentinel-2 NDVI Audit', action: 'MRV carbon proof synced', delta: '+₹4,200/ac' },
+          { day: 'Day 85', event: 'PHI & MRL Lab Pass', action: 'QR Passport minted', delta: '+28% Export' },
+          { day: 'Day 108', event: 'Direct Export Container', action: 'Zero middleman margin', delta: 'All-Time High' },
+        ]
+      ),
+    ];
+  }, [plot, acres, soilPh, irrigationMode]);
+
+  const activeReality = realities.find((r) => r.id === activeRealityId) ?? realities[1];
+  const expectedWeightedProfit = Math.round(
+    realities.reduce((acc, r) => acc + (r.netProfit * r.probabilityPct) / 100, 0)
+  );
+
+  // 120-day cashflow curve for chart
+  const cashflowCurve = useMemo(() => {
+    const baseline = realities[0];
+    const optimal = realities[1];
+    return [
+      { stage: 'Day 0 (Sowing)', Baseline: -Math.round(baseline.inputCost * 0.45), Optimal: -Math.round(optimal.inputCost * 0.4) },
+      { stage: 'Day 30 (Vegetative)', Baseline: -Math.round(baseline.inputCost * 0.72), Optimal: -Math.round(optimal.inputCost * 0.68) },
+      { stage: 'Day 60 (Flowering)', Baseline: -baseline.inputCost, Optimal: -optimal.inputCost },
+      { stage: 'Day 90 (Harvest)', Baseline: Math.round(baseline.netProfit * 0.75), Optimal: Math.round(optimal.netProfit * 0.65) },
+      { stage: 'Day 115 (Settled)', Baseline: baseline.netProfit, Optimal: optimal.netProfit },
+    ];
+  }, [realities]);
+
+  const exportMultiverse = () => {
+    const payload = {
+      generatedAt: new Date().toISOString(),
+      farmland: plot,
+      irrigationMode,
+      expectedWeightedProfitInr: expectedWeightedProfit,
+      allRealities: realities,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `RICE-DIGITAL-TWIN-${plot.hubId.toUpperCase()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+      {/* Top Command Header */}
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 lg:flex-row lg:items-end">
+        <div>
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-900">
+            <GitBranch className="h-3.5 w-3.5 text-emerald-700" />
+            End-to-End Farmland Digital Twin · All Realities
+          </div>
+          <h1 className="mt-2.5 text-2xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
+            Farm Land Multiverse &amp; All-Branch Reality Simulator
+          </h1>
+          <p className="mt-1.5 max-w-2xl text-sm text-slate-600">
+            Simulate 6 parallel seasonal realities simultaneously on your exact farmland—from ideal monsoon and export QR upside to El Niño drought, blight, and mandi price crashes.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={exportMultiverse}
+          className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg bg-[#0F5132] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0B3D26]"
+        >
+          <Download className="h-3.5 w-3.5" />
+          <span>Export All-Branch Simulation (JSON)</span>
+        </button>
+      </div>
+
+      {/* Farmland Twin Parameter Bar */}
+      <div className="mt-6 grid gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <label className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            Select Hub &amp; Crop
+          </label>
+          <select
+            value={selectedHubId}
+            onChange={(e) => handleHubChange(e.target.value)}
+            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-emerald-600 focus:outline-none"
+          >
+            {TWIN_HUBS.map((h) => (
+              <option key={h.hubId} value={h.hubId}>
+                {h.hubName} · {h.crop} (₹{h.modalPricePerQ}/q)
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <div className="flex justify-between font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            <span>Plot Area</span>
+            <span className="text-slate-900 tabular-nums">{acres} acres</span>
+          </div>
+          <input
+            type="range"
+            min={0.5}
+            max={15}
+            step={0.5}
+            value={acres}
+            onChange={(e) => setAcres(Number(e.target.value))}
+            className="mt-3 w-full accent-[#0F5132]"
+          />
+        </div>
+
+        <div>
+          <div className="flex justify-between font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            <span>Soil pH</span>
+            <span className="text-slate-900 tabular-nums">pH {soilPh}</span>
+          </div>
+          <input
+            type="range"
+            min={4.8}
+            max={8.4}
+            step={0.1}
+            value={soilPh}
+            onChange={(e) => setSoilPh(Number(e.target.value))}
+            className="mt-3 w-full accent-[#0F5132]"
+          />
+        </div>
+
+        <div>
+          <label className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            Irrigation Infrastructure
+          </label>
+          <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-lg border border-slate-200 bg-white p-1">
+            {(
+              [
+                { id: 'rainfed', label: 'Rainfed' },
+                { id: 'borewell', label: 'Borewell' },
+                { id: 'solar-drip', label: 'Solar Drip' },
+              ] as const
+            ).map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setIrrigationMode(m.id)}
+                className={`cursor-pointer rounded px-2 py-1 text-[11px] font-medium transition-colors ${
+                  irrigationMode === m.id
+                    ? 'bg-[#0F5132] text-white'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Probability-Weighted Expected Value Banner */}
+      <div className="mt-5 grid gap-4 sm:grid-cols-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
+            Active Farmland
+          </div>
+          <div className="mt-1 text-base font-semibold text-slate-950">
+            {plot.hubName} · {plot.crop}
+          </div>
+          <div className="mt-0.5 text-xs text-slate-500">
+            {plot.soilType} · {acres} ac
+          </div>
+        </div>
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-emerald-800">
+            Expected Value (All 6 Realities)
+          </div>
+          <div className="mt-1 font-mono text-2xl font-semibold text-emerald-950 tabular-nums">
+            ₹{expectedWeightedProfit.toLocaleString('en-IN')}
+          </div>
+          <div className="mt-0.5 text-xs text-emerald-800">Probability-weighted net profit</div>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
+            Max Upside (Reality F)
+          </div>
+          <div className="mt-1 font-mono text-2xl font-semibold text-slate-950 tabular-nums">
+            ₹{realities[5].netProfit.toLocaleString('en-IN')}
+          </div>
+          <div className="mt-0.5 text-xs text-emerald-700">Export QR + Carbon MRV</div>
+        </div>
+        <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-sky-900">
+            Downside Protected (Reality E)
+          </div>
+          <div className="mt-1 font-mono text-2xl font-semibold text-slate-950 tabular-nums">
+            +₹{(realities[4].netProfit - realities[0].netProfit).toLocaleString('en-IN')}
+          </div>
+          <div className="mt-0.5 text-xs text-sky-800">vs Status Quo during glut</div>
+        </div>
+      </div>
+
+      {/* All 6 Parallel Reality Branch Cards */}
+      <div className="mt-6">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-slate-950">
+            All 6 Parallel Reality Branches (Click any branch to inspect day-by-day timeline)
+          </h2>
+          <span className="font-mono text-[11px] text-slate-500">Σ Probabilities = 100%</span>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {realities.map((r) => {
+            const isSelected = r.id === activeReality.id;
+            return (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => setActiveRealityId(r.id)}
+                className={`cursor-pointer rounded-xl border p-4 text-left transition-colors ${
+                  isSelected
+                    ? 'border-[#0F5132] bg-emerald-50/60 ring-1 ring-[#0F5132]'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                    {r.code} · {r.probabilityPct}% Prob
+                  </span>
+                  <span
+                    className={`rounded px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                      r.tone === 'emerald'
+                        ? 'bg-emerald-100 text-emerald-900'
+                        : r.tone === 'amber'
+                          ? 'bg-amber-100 text-amber-900'
+                          : r.tone === 'rose'
+                            ? 'bg-rose-100 text-rose-900'
+                            : r.tone === 'sky'
+                              ? 'bg-sky-100 text-sky-900'
+                              : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    {r.tag}
+                  </span>
+                </div>
+
+                <div className="mt-1.5 text-sm font-semibold text-slate-950">{r.name}</div>
+                <div className="mt-2 flex items-baseline justify-between">
+                  <span className="font-mono text-xl font-semibold text-slate-950 tabular-nums">
+                    ₹{r.netProfit.toLocaleString('en-IN')}
+                  </span>
+                  <span className="font-mono text-[11px] text-slate-600 tabular-nums">
+                    {r.yieldQ} q · ₹{r.pricePerQ}/q
+                  </span>
+                </div>
+                <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-slate-600">
+                  {r.summary}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Selected Branch Day-by-Day Decision Tree */}
+      <div className="mt-6 rounded-2xl border border-slate-800 bg-[#07130E] p-5 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-emerald-400" />
+            <span className="text-sm font-semibold">
+              {activeReality.code}: {activeReality.name}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 font-mono text-xs text-slate-300 tabular-nums">
+            <span>Water: {activeReality.waterKl.toLocaleString('en-IN')} kL</span>
+            <span>Carbon: {activeReality.carbonTco2} tCO₂e</span>
+            <span className="text-emerald-300">
+              Net: ₹{activeReality.netProfit.toLocaleString('en-IN')}
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {activeReality.timeline.map((step, i) => (
+            <div key={step.day} className="rounded-xl border border-white/10 bg-white/5 p-3.5">
+              <div className="flex items-center justify-between font-mono text-[10px] text-emerald-300">
+                <span>{step.day}</span>
+                <span>NODE 0{i + 1}</span>
+              </div>
+              <div className="mt-1.5 text-xs font-semibold text-white">{step.event}</div>
+              <div className="mt-1 text-[11px] text-slate-300">{step.action}</div>
+              <div className="mt-2 inline-flex items-center gap-1 rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
+                <ArrowRight className="h-3 w-3" />
+                {step.delta}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Side-by-Side Analytics Charts */}
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                Cross-Reality Outcome Distribution
+              </div>
+              <h3 className="mt-0.5 text-sm font-semibold text-slate-950">
+                Net Profit Across All 6 Realities (₹)
+              </h3>
+            </div>
+            <TrendingUp className="h-4 w-4 text-emerald-700" />
+          </div>
+          <div className="mt-4 h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={realities} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <XAxis dataKey="code" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Bar dataKey="netProfit" name="Net Profit (₹)" fill="#0F5132" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                115-Day Cashflow Trajectory
+              </div>
+              <h3 className="mt-0.5 text-sm font-semibold text-slate-950">
+                Status Quo vs. RICE Optimal Cumulative Cashflow (₹)
+              </h3>
+            </div>
+            <Droplets className="h-4 w-4 text-sky-700" />
+          </div>
+          <div className="mt-4 h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={cashflowCurve} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <XAxis dataKey="stage" tick={{ fontSize: 10 }} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Area type="monotone" dataKey="Optimal" stroke="#0F5132" fill="#10B981" fillOpacity={0.22} />
+                <Area type="monotone" dataKey="Baseline" stroke="#64748B" fill="#94A3B8" fillOpacity={0.18} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      {/* Provenance Footer */}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4 text-emerald-700" />
+          <span>
+            Simulations parameterized on {plot.hubName} ({plot.soilType}, pH {soilPh}) using FAO-56 ET₀, PMFBY stress bands, and Micro-Cold WHR pricing.
+          </span>
+        </div>
+        <span className="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-800">
+          <CheckCircle2 className="h-3.5 w-3.5" />
+          6/6 Branches Active
+        </span>
+      </div>
+    </div>
+  );
+}

@@ -10,10 +10,10 @@ import { useState } from 'react';
 
 const navLinks = [
   { href: '#platform', label: 'Platform' },
+  { href: '/digital-twin', label: 'Digital Twin' },
   { href: '#analytics', label: 'Analytics' },
   { href: '#mission', label: 'Mission' },
   { href: '#traction', label: 'Economics' },
-  { href: '#partners', label: 'Partners' },
 ];
 
 export default function Header() {

@@ -119,6 +119,14 @@ export default function HeroSection() {
             variant="outline"
             className="h-11 rounded-lg border-white/25 bg-black/35 px-6 text-sm font-medium text-white backdrop-blur-md transition-colors hover:bg-white/15 hover:text-white"
           >
+            <Link href="/digital-twin">6-Reality Digital Twin</Link>
+          </Button>
+          <Button
+            asChild
+            size="lg"
+            variant="outline"
+            className="h-11 rounded-lg border-white/25 bg-black/35 px-6 text-sm font-medium text-white backdrop-blur-md transition-colors hover:bg-white/15 hover:text-white"
+          >
             <Link href="#pilot">Book a District Pilot</Link>
           </Button>
         </div>
