@@ -7,6 +7,11 @@ import {
   TractionSection,
   PartnersAndPilotSection,
 } from '@/components/sections/yc-sections';
+import {
+  FlywheelAndMoatsSection,
+  ImpactCalculatorsSection,
+  TrustAndRoadmapSection,
+} from '@/components/sections/billion-dollar-sections';
 
 export default function HomePage() {
   return (
@@ -15,8 +20,11 @@ export default function HomePage() {
       <PlatformShowcase />
       <OrganicAnalyticsSection />
       <HowItWorksSection />
+      <FlywheelAndMoatsSection />
       <MissionAndImprovementsSection />
+      <ImpactCalculatorsSection />
       <TractionSection />
+      <TrustAndRoadmapSection />
       <PartnersAndPilotSection />
     </>
   );
