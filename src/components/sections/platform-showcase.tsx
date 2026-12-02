@@ -40,6 +40,7 @@ import EnterpriseAgriOsSuite from './enterprise-agrios-suite';
 import SatelliteIrrigationSuite from './satellite-irrigation-suite';
 import SoilMandiArbitrageSuite from './soil-mandi-arbitrage-suite';
 import PalantirYcWarRoom from './palantir-yc-warroom';
+import TopFarmingSuite from './top-farming-suite';
 import InterconnectCommandBar from './interconnect-command-bar';
 import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
 import type { SharedPlotContext } from '@/types/rice-context';
@@ -69,7 +70,8 @@ type TabKey =
   | 'enterprise'
   | 'telemetry'
   | 'soil-arbitrage'
-  | 'warroom';
+  | 'warroom'
+  | 'farming';
 
 const GUIDED_DEMO_STEPS: { tab: TabKey; title: string; summary: string }[] = [
   {
@@ -121,6 +123,7 @@ export default function PlatformShowcase() {
     { id: 'telemetry', label: 'NDVI, Drip & e-NAM Assay', icon: Satellite, url: 'ndvi-drip-assay', shortcut: '' },
     { id: 'soil-arbitrage', label: 'Soil NPK & Arbitrage', icon: FlaskConical, url: 'soil-arbitrage', shortcut: '' },
     { id: 'warroom', label: 'Palantir Foundry & YC', icon: Cpu, url: 'foundry-yc-warroom', shortcut: '' },
+    { id: 'farming', label: 'Nursery, Rotation & Fertigation', icon: Sprout, url: 'precision-farming', shortcut: '' },
   ];
 
   const handleContextChange = useCallback(
@@ -329,6 +332,7 @@ export default function PlatformShowcase() {
             {activeTab === 'telemetry' && <SatelliteIrrigationSuite sharedPlot={sharedPlot} />}
             {activeTab === 'soil-arbitrage' && <SoilMandiArbitrageSuite sharedPlot={sharedPlot} />}
             {activeTab === 'warroom' && <PalantirYcWarRoom sharedPlot={sharedPlot} />}
+            {activeTab === 'farming' && <TopFarmingSuite />}
           </div>
 
           {/* Live Telemetry & Provenance Status Strip */}

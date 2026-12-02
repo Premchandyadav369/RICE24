@@ -28,6 +28,7 @@ const WORKSPACE_ITEMS: { id: string; label: string; detail: string }[] = [
   { id: 'telemetry', label: 'NDVI, Drip & e-NAM Assay', detail: 'Satellite vigor, ET₀ drip & quality assay' },
   { id: 'soil-arbitrage', label: 'Soil NPK & Arbitrage', detail: 'Soil Health Card dosing & cross-mandi net price' },
   { id: 'warroom', label: 'Palantir Foundry & YC', detail: 'Digital Twin scenario simulator & YC unit economics' },
+  { id: 'farming', label: 'Nursery, Rotation & Fertigation', detail: 'Crop calendar, EC/pH tank doser, pro-tray spacing & symptom triage' },
 ];
 
 const PLOT_ITEMS: { hubId: string; label: string; detail: string }[] = [
