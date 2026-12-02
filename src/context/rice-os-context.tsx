@@ -1,0 +1,439 @@
+'use client';
+
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  type ReactNode,
+} from 'react';
+import { DEFAULT_PLOT_CONTEXT, type SharedPlotContext } from '@/types/rice-context';
+
+export const ALL_PLOT_HUBS: SharedPlotContext[] = [
+  DEFAULT_PLOT_CONTEXT,
+  {
+    hubId: 'madanapalle',
+    hubName: 'Madanapalle, AP',
+    state: 'Andhra Pradesh',
+    lat: 13.5503,
+    lon: 78.5029,
+    acres: 3.5,
+    soilType: 'Red Sandy Loam',
+    soilPh: 6.4,
+    crop: 'Tomato',
+    mandiName: 'Madanapalle APMC',
+    modalPricePerQ: 2450,
+    rain5dMm: 14,
+    et0MmDay: 4.8,
+  },
+  {
+    hubId: 'chittoor',
+    hubName: 'Chittoor, AP',
+    state: 'Andhra Pradesh',
+    lat: 13.2172,
+    lon: 79.1003,
+    acres: 5.2,
+    soilType: 'Red Loam',
+    soilPh: 6.6,
+    crop: 'Mango',
+    mandiName: 'Chittoor Mango Mandi',
+    modalPricePerQ: 4200,
+    rain5dMm: 12,
+    et0MmDay: 5.1,
+  },
+  {
+    hubId: 'guntur',
+    hubName: 'Guntur, AP',
+    state: 'Andhra Pradesh',
+    lat: 16.3067,
+    lon: 80.4365,
+    acres: 3.0,
+    soilType: 'Black Cotton Vertisol',
+    soilPh: 7.4,
+    crop: 'Red Chilli',
+    mandiName: 'Guntur Mirchi Yard',
+    modalPricePerQ: 16800,
+    rain5dMm: 10,
+    et0MmDay: 5.4,
+  },
+  {
+    hubId: 'nizamabad',
+    hubName: 'Nizamabad, TG',
+    state: 'Telangana',
+    lat: 18.6725,
+    lon: 78.0941,
+    acres: 2.8,
+    soilType: 'Red Loam',
+    soilPh: 6.8,
+    crop: 'Turmeric',
+    mandiName: 'Nizamabad Turmeric Mandi',
+    modalPricePerQ: 13400,
+    rain5dMm: 16,
+    et0MmDay: 5.0,
+  },
+  {
+    hubId: 'warangal',
+    hubName: 'Warangal, TG',
+    state: 'Telangana',
+    lat: 17.9689,
+    lon: 79.5941,
+    acres: 4.5,
+    soilType: 'Deep Black Soil',
+    soilPh: 7.6,
+    crop: 'Cotton',
+    mandiName: 'Enumamula Cotton Market',
+    modalPricePerQ: 7521,
+    rain5dMm: 18,
+    et0MmDay: 5.2,
+  },
+  {
+    hubId: 'thanjavur',
+    hubName: 'Thanjavur, TN',
+    state: 'Tamil Nadu',
+    lat: 10.787,
+    lon: 79.1378,
+    acres: 4.0,
+    soilType: 'Cauvery Alluvial Clay',
+    soilPh: 7.1,
+    crop: 'Paddy',
+    mandiName: 'Thanjavur Regulated Market',
+    modalPricePerQ: 2369,
+    rain5dMm: 28,
+    et0MmDay: 4.5,
+  },
+  {
+    hubId: 'erode',
+    hubName: 'Erode, TN',
+    state: 'Tamil Nadu',
+    lat: 11.341,
+    lon: 77.7172,
+    acres: 2.2,
+    soilType: 'Red Calcareous Loam',
+    soilPh: 7.2,
+    crop: 'Banana',
+    mandiName: 'Erode Banana Complex',
+    modalPricePerQ: 1850,
+    rain5dMm: 22,
+    et0MmDay: 4.9,
+  },
+  {
+    hubId: 'pollachi',
+    hubName: 'Pollachi, TN',
+    state: 'Tamil Nadu',
+    lat: 10.6589,
+    lon: 77.0087,
+    acres: 6.0,
+    soilType: 'Sandy Red Loam',
+    soilPh: 6.7,
+    crop: 'Coconut',
+    mandiName: 'Pollachi Copra Market',
+    modalPricePerQ: 3100,
+    rain5dMm: 30,
+    et0MmDay: 4.4,
+  },
+  {
+    hubId: 'kolar',
+    hubName: 'Kolar, KA',
+    state: 'Karnataka',
+    lat: 13.1362,
+    lon: 78.1291,
+    acres: 2.6,
+    soilType: 'Lateritic Red Loam',
+    soilPh: 6.1,
+    crop: 'Potato',
+    mandiName: 'Kolar APMC',
+    modalPricePerQ: 1950,
+    rain5dMm: 15,
+    et0MmDay: 4.6,
+  },
+  {
+    hubId: 'chikmagalur',
+    hubName: 'Chikmagalur, KA',
+    state: 'Karnataka',
+    lat: 13.3161,
+    lon: 75.772,
+    acres: 4.0,
+    soilType: 'Forest Humus Loam',
+    soilPh: 5.7,
+    crop: 'Arabica Coffee',
+    mandiName: 'Chikmagalur Coffee Exchange',
+    modalPricePerQ: 28400,
+    rain5dMm: 52,
+    et0MmDay: 3.8,
+  },
+  {
+    hubId: 'wayanad',
+    hubName: 'Wayanad, KL',
+    state: 'Kerala',
+    lat: 11.6854,
+    lon: 76.132,
+    acres: 1.5,
+    soilType: 'Forest Laterite Loam',
+    soilPh: 5.6,
+    crop: 'Black Pepper',
+    mandiName: 'Kalpetta Spice Market',
+    modalPricePerQ: 58500,
+    rain5dMm: 64,
+    et0MmDay: 3.6,
+  },
+  {
+    hubId: 'nashik',
+    hubName: 'Nashik, MH',
+    state: 'Maharashtra',
+    lat: 19.9975,
+    lon: 73.7898,
+    acres: 3.2,
+    soilType: 'Basaltic Medium Black',
+    soilPh: 7.3,
+    crop: 'Onion',
+    mandiName: 'Lasalgaon Onion APMC',
+    modalPricePerQ: 2650,
+    rain5dMm: 8,
+    et0MmDay: 5.3,
+  },
+  {
+    hubId: 'ludhiana',
+    hubName: 'Ludhiana, PB',
+    state: 'Punjab',
+    lat: 30.901,
+    lon: 75.8573,
+    acres: 6.5,
+    soilType: 'Indo-Gangetic Alluvial',
+    soilPh: 7.5,
+    crop: 'Wheat',
+    mandiName: 'Khanna Grain Mandi',
+    modalPricePerQ: 2425,
+    rain5dMm: 12,
+    et0MmDay: 4.2,
+  },
+];
+
+export interface LiveTelemetrySnapshot {
+  syncing: boolean;
+  lastSyncAt: string | null;
+  elevationM: number;
+  soilSource: string;
+  weatherSource: string;
+  temperatureC: number;
+  humidityPct: number;
+  soilMoisturePct: number;
+  socGkg: number;
+}
+
+interface RiceOsContextValue {
+  activePlot: SharedPlotContext;
+  setActivePlot: (next: SharedPlotContext) => void;
+  selectHubById: (hubId: string) => void;
+  updatePlotFields: (partial: Partial<SharedPlotContext>) => void;
+  telemetry: LiveTelemetrySnapshot;
+  syncLivePlotTelemetry: (overridePlot?: SharedPlotContext) => Promise<void>;
+  derived: {
+    dailyDripLiters: number;
+    coldBufferQuintals: number;
+    whrUnlockedInr: number;
+    carbonAnnualInr: number;
+  };
+}
+
+const STORAGE_KEY = 'rice_os_active_plot_v1';
+
+const RiceOsContext = createContext<RiceOsContextValue | null>(null);
+
+export function RiceOsProvider({ children }: { children: ReactNode }) {
+  const [activePlot, setActivePlotState] = useState<SharedPlotContext>(DEFAULT_PLOT_CONTEXT);
+  const [telemetry, setTelemetry] = useState<LiveTelemetrySnapshot>({
+    syncing: false,
+    lastSyncAt: null,
+    elevationM: 683,
+    soilSource: 'Regional Baseline',
+    weatherSource: 'Open-Meteo Ready',
+    temperatureC: 27.2,
+    humidityPct: 62,
+    soilMoisturePct: 26,
+    socGkg: 8.4,
+  });
+
+  // Restore saved plot across / and /digital-twin
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as SharedPlotContext;
+        if (parsed && parsed.hubId && typeof parsed.acres === 'number') {
+          setActivePlotState(parsed);
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const persistPlot = useCallback((next: SharedPlotContext) => {
+    setActivePlotState(next);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const selectHubById = useCallback(
+    (hubId: string) => {
+      const found = ALL_PLOT_HUBS.find((h) => h.hubId === hubId);
+      if (found) persistPlot(found);
+    },
+    [persistPlot]
+  );
+
+  const updatePlotFields = useCallback(
+    (partial: Partial<SharedPlotContext>) => {
+      setActivePlotState((prev) => {
+        const next = { ...prev, ...partial };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // Ignore storage errors
+        }
+        return next;
+      });
+    },
+    []
+  );
+
+  // Listen to global switch-plot events from DesignPhilosophySection or CommandPalette
+  useEffect(() => {
+    const onSwitchPlot = (e: Event) => {
+      const hubId = (e as CustomEvent<string>).detail;
+      if (hubId) selectHubById(hubId);
+    };
+    window.addEventListener('rice:switch-plot', onSwitchPlot);
+    return () => window.removeEventListener('rice:switch-plot', onSwitchPlot);
+  }, [selectHubById]);
+
+  const syncLivePlotTelemetry = useCallback(
+    async (overridePlot?: SharedPlotContext) => {
+      const target = overridePlot ?? activePlot;
+      setTelemetry((prev) => ({ ...prev, syncing: true }));
+      try {
+        const [soilRes, weatherRes] = await Promise.all([
+          fetch(`/api/elevation-soil?lat=${target.lat}&lon=${target.lon}`),
+          fetch('/api/india-weather'),
+        ]);
+
+        let nextPh = target.soilPh;
+        let nextSoilType = target.soilType;
+        let nextElev = telemetry.elevationM;
+        let nextSoc = telemetry.socGkg;
+        let nextSoilSrc = telemetry.soilSource;
+
+        if (soilRes.ok) {
+          const soilData = await soilRes.json();
+          if (soilData?.horizon?.ph) nextPh = soilData.horizon.ph;
+          if (soilData?.horizon?.textureClass) nextSoilType = soilData.horizon.textureClass;
+          if (typeof soilData?.elevationM === 'number') nextElev = soilData.elevationM;
+          if (typeof soilData?.horizon?.socGkg === 'number') nextSoc = soilData.horizon.socGkg;
+          if (soilData?.soilSource) nextSoilSrc = soilData.soilSource;
+        }
+
+        let nextEt0 = target.et0MmDay;
+        let nextRain = target.rain5dMm;
+        let nextTemp = telemetry.temperatureC;
+        let nextHum = telemetry.humidityPct;
+        let nextMoist = telemetry.soilMoisturePct;
+        let nextWeatherSrc = telemetry.weatherSource;
+
+        if (weatherRes.ok) {
+          const wData = await weatherRes.json();
+          nextWeatherSrc = wData?.provider ?? 'Open-Meteo Live';
+          const matched = Array.isArray(wData?.hubs)
+            ? wData.hubs.find(
+                (h: { id?: string; name?: string }) =>
+                  h.id === target.hubId ||
+                  (h.name && h.name.toLowerCase().includes(target.hubName.split(',')[0].toLowerCase()))
+              ) ?? wData.hubs[0]
+            : null;
+          if (matched?.weather) {
+            nextEt0 = matched.weather.et0MmDay ?? nextEt0;
+            nextRain = matched.weather.rain5dMm ?? nextRain;
+            nextTemp = matched.weather.temperatureC ?? nextTemp;
+            nextHum = matched.weather.humidityPct ?? nextHum;
+            nextMoist = matched.weather.soilMoisturePct ?? nextMoist;
+          }
+        }
+
+        persistPlot({
+          ...target,
+          soilPh: nextPh,
+          soilType: nextSoilType,
+          et0MmDay: nextEt0,
+          rain5dMm: nextRain,
+        });
+
+        setTelemetry({
+          syncing: false,
+          lastSyncAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+          elevationM: nextElev,
+          soilSource: nextSoilSrc,
+          weatherSource: nextWeatherSrc,
+          temperatureC: nextTemp,
+          humidityPct: nextHum,
+          soilMoisturePct: nextMoist,
+          socGkg: nextSoc,
+        });
+      } catch {
+        setTelemetry((prev) => ({ ...prev, syncing: false }));
+      }
+    },
+    [activePlot, persistPlot, telemetry.elevationM, telemetry.humidityPct, telemetry.socGkg, telemetry.soilMoisturePct, telemetry.soilSource, telemetry.temperatureC, telemetry.weatherSource]
+  );
+
+  // Interconnected derived cross-module numbers
+  const derived = useMemo(() => {
+    const netEtc = Math.max(0.5, activePlot.et0MmDay * 0.95 - (activePlot.rain5dMm / 5) * 0.75);
+    const dailyDripLiters = Math.round(((netEtc * 4046.86) / 0.9) * activePlot.acres);
+    const estYieldQ = Math.round(
+      activePlot.acres *
+        (activePlot.crop === 'Black Pepper' || activePlot.crop === 'Arabica Coffee'
+          ? 8
+          : activePlot.crop === 'Red Chilli' || activePlot.crop === 'Turmeric'
+            ? 18
+            : 44)
+    );
+    const coldBufferQuintals = Math.round(estYieldQ * 0.75);
+    const whrUnlockedInr = Math.round(coldBufferQuintals * activePlot.modalPricePerQ * 1.18 * 0.7);
+    const carbonAnnualInr = Math.round(activePlot.acres * 3.05 * 18 * 84.5);
+
+    return {
+      dailyDripLiters,
+      coldBufferQuintals,
+      whrUnlockedInr,
+      carbonAnnualInr,
+    };
+  }, [activePlot]);
+
+  return (
+    <RiceOsContext.Provider
+      value={{
+        activePlot,
+        setActivePlot: persistPlot,
+        selectHubById,
+        updatePlotFields,
+        telemetry,
+        syncLivePlotTelemetry,
+        derived,
+      }}
+    >
+      {children}
+    </RiceOsContext.Provider>
+  );
+}
+
+export function useRiceOs() {
+  const ctx = useContext(RiceOsContext);
+  if (!ctx) {
+    throw new Error('useRiceOs must be used inside RiceOsProvider');
+  }
+  return ctx;
+}

@@ -40,206 +40,9 @@ import EnterpriseAgriOsSuite from './enterprise-agrios-suite';
 import SatelliteIrrigationSuite from './satellite-irrigation-suite';
 import SoilMandiArbitrageSuite from './soil-mandi-arbitrage-suite';
 import PalantirYcWarRoom from './palantir-yc-warroom';
-import { DEFAULT_PLOT_CONTEXT, type SharedPlotContext } from '@/types/rice-context';
-
-const PRESET_PLOTS: SharedPlotContext[] = [
-  DEFAULT_PLOT_CONTEXT,
-  {
-    hubId: 'madanapalle',
-    hubName: 'Madanapalle, AP',
-    state: 'Andhra Pradesh',
-    lat: 13.5503,
-    lon: 78.5029,
-    acres: 3.5,
-    soilType: 'Red Sandy Loam',
-    soilPh: 6.4,
-    crop: 'Tomato',
-    mandiName: 'Madanapalle APMC',
-    modalPricePerQ: 2450,
-    rain5dMm: 14,
-    et0MmDay: 4.8,
-  },
-  {
-    hubId: 'chittoor',
-    hubName: 'Chittoor, AP',
-    state: 'Andhra Pradesh',
-    lat: 13.2172,
-    lon: 79.1003,
-    acres: 5.2,
-    soilType: 'Red Loam',
-    soilPh: 6.6,
-    crop: 'Mango',
-    mandiName: 'Chittoor Mango Mandi',
-    modalPricePerQ: 4200,
-    rain5dMm: 12,
-    et0MmDay: 5.1,
-  },
-  {
-    hubId: 'thanjavur',
-    hubName: 'Thanjavur, TN',
-    state: 'Tamil Nadu',
-    lat: 10.787,
-    lon: 79.1378,
-    acres: 4.0,
-    soilType: 'Cauvery Alluvial Clay',
-    soilPh: 7.1,
-    crop: 'Paddy',
-    mandiName: 'Thanjavur Regulated Market',
-    modalPricePerQ: 2369,
-    rain5dMm: 28,
-    et0MmDay: 4.5,
-  },
-  {
-    hubId: 'guntur',
-    hubName: 'Guntur, AP',
-    state: 'Andhra Pradesh',
-    lat: 16.3067,
-    lon: 80.4365,
-    acres: 3.0,
-    soilType: 'Black Cotton Vertisol',
-    soilPh: 7.4,
-    crop: 'Red Chilli',
-    mandiName: 'Guntur Mirchi Yard',
-    modalPricePerQ: 16800,
-    rain5dMm: 10,
-    et0MmDay: 5.4,
-  },
-  {
-    hubId: 'nizamabad',
-    hubName: 'Nizamabad, TG',
-    state: 'Telangana',
-    lat: 18.6725,
-    lon: 78.0941,
-    acres: 2.8,
-    soilType: 'Red Loam',
-    soilPh: 6.8,
-    crop: 'Turmeric',
-    mandiName: 'Nizamabad Turmeric Mandi',
-    modalPricePerQ: 13400,
-    rain5dMm: 16,
-    et0MmDay: 5.0,
-  },
-  {
-    hubId: 'warangal',
-    hubName: 'Warangal, TG',
-    state: 'Telangana',
-    lat: 17.9689,
-    lon: 79.5941,
-    acres: 4.5,
-    soilType: 'Deep Black Soil',
-    soilPh: 7.6,
-    crop: 'Cotton',
-    mandiName: 'Enumamula Cotton Market',
-    modalPricePerQ: 7521,
-    rain5dMm: 18,
-    et0MmDay: 5.2,
-  },
-  {
-    hubId: 'erode',
-    hubName: 'Erode, TN',
-    state: 'Tamil Nadu',
-    lat: 11.341,
-    lon: 77.7172,
-    acres: 2.2,
-    soilType: 'Red Calcareous Loam',
-    soilPh: 7.2,
-    crop: 'Banana',
-    mandiName: 'Erode Banana Complex',
-    modalPricePerQ: 1850,
-    rain5dMm: 22,
-    et0MmDay: 4.9,
-  },
-  {
-    hubId: 'pollachi',
-    hubName: 'Pollachi, TN',
-    state: 'Tamil Nadu',
-    lat: 10.6589,
-    lon: 77.0087,
-    acres: 6.0,
-    soilType: 'Sandy Red Loam',
-    soilPh: 6.7,
-    crop: 'Coconut',
-    mandiName: 'Pollachi Copra Market',
-    modalPricePerQ: 3100,
-    rain5dMm: 30,
-    et0MmDay: 4.4,
-  },
-  {
-    hubId: 'kolar',
-    hubName: 'Kolar, KA',
-    state: 'Karnataka',
-    lat: 13.1362,
-    lon: 78.1291,
-    acres: 2.6,
-    soilType: 'Lateritic Red Loam',
-    soilPh: 6.1,
-    crop: 'Potato',
-    mandiName: 'Kolar APMC',
-    modalPricePerQ: 1950,
-    rain5dMm: 15,
-    et0MmDay: 4.6,
-  },
-  {
-    hubId: 'chikmagalur',
-    hubName: 'Chikmagalur, KA',
-    state: 'Karnataka',
-    lat: 13.3161,
-    lon: 75.772,
-    acres: 4.0,
-    soilType: 'Forest Humus Loam',
-    soilPh: 5.7,
-    crop: 'Arabica Coffee',
-    mandiName: 'Chikmagalur Coffee Exchange',
-    modalPricePerQ: 28400,
-    rain5dMm: 52,
-    et0MmDay: 3.8,
-  },
-  {
-    hubId: 'wayanad',
-    hubName: 'Wayanad, KL',
-    state: 'Kerala',
-    lat: 11.6854,
-    lon: 76.132,
-    acres: 1.5,
-    soilType: 'Forest Laterite Loam',
-    soilPh: 5.6,
-    crop: 'Black Pepper',
-    mandiName: 'Kalpetta Spice Market',
-    modalPricePerQ: 58500,
-    rain5dMm: 64,
-    et0MmDay: 3.6,
-  },
-  {
-    hubId: 'nashik',
-    hubName: 'Nashik, MH',
-    state: 'Maharashtra',
-    lat: 19.9975,
-    lon: 73.7898,
-    acres: 3.2,
-    soilType: 'Basaltic Medium Black',
-    soilPh: 7.3,
-    crop: 'Onion',
-    mandiName: 'Lasalgaon Onion APMC',
-    modalPricePerQ: 2650,
-    rain5dMm: 8,
-    et0MmDay: 5.3,
-  },
-  {
-    hubId: 'ludhiana',
-    hubName: 'Ludhiana, PB',
-    state: 'Punjab',
-    lat: 30.901,
-    lon: 75.8573,
-    acres: 6.5,
-    soilType: 'Indo-Gangetic Alluvial',
-    soilPh: 7.5,
-    crop: 'Wheat',
-    mandiName: 'Khanna Grain Mandi',
-    modalPricePerQ: 2425,
-    rain5dMm: 12,
-    et0MmDay: 4.2,
-  },
-];
+import InterconnectCommandBar from './interconnect-command-bar';
+import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
+import type { SharedPlotContext } from '@/types/rice-context';
 
 const IndiaPalantirMap = dynamic(() => import('./india-palantir-map'), {
   ssr: false,
@@ -298,7 +101,7 @@ const GUIDED_DEMO_STEPS: { tab: TabKey; title: string; summary: string }[] = [
 
 export default function PlatformShowcase() {
   const [activeTab, setActiveTab] = useState<TabKey>('gis');
-  const [sharedPlot, setSharedPlot] = useState<SharedPlotContext>(DEFAULT_PLOT_CONTEXT);
+  const { activePlot: sharedPlot, setActivePlot: setSharedPlot, selectHubById } = useRiceOs();
   const [demoStep, setDemoStep] = useState<number | null>(null);
 
   const tabs: { id: TabKey; label: string; icon: any; url: string; shortcut: string }[] = [
@@ -320,9 +123,12 @@ export default function PlatformShowcase() {
     { id: 'warroom', label: 'Palantir Foundry & YC', icon: Cpu, url: 'foundry-yc-warroom', shortcut: '' },
   ];
 
-  const handleContextChange = useCallback((ctx: SharedPlotContext) => {
-    setSharedPlot(ctx);
-  }, []);
+  const handleContextChange = useCallback(
+    (ctx: SharedPlotContext) => {
+      setSharedPlot(ctx);
+    },
+    [setSharedPlot]
+  );
 
   // Keyboard shortcuts 1-6 when not typing in an input
   useEffect(() => {
@@ -338,23 +144,14 @@ export default function PlatformShowcase() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Listen to Command Palette quick-jump events
+  // Listen to Command Palette quick-jump tab event
   useEffect(() => {
     const onSwitchTab = (e: Event) => {
       const tabId = (e as CustomEvent<TabKey>).detail;
       if (tabId) setActiveTab(tabId);
     };
-    const onSwitchPlot = (e: Event) => {
-      const hubId = (e as CustomEvent<string>).detail;
-      const found = PRESET_PLOTS.find((p) => p.hubId === hubId);
-      if (found) setSharedPlot(found);
-    };
     window.addEventListener('rice:switch-tab', onSwitchTab);
-    window.addEventListener('rice:switch-plot', onSwitchPlot);
-    return () => {
-      window.removeEventListener('rice:switch-tab', onSwitchTab);
-      window.removeEventListener('rice:switch-plot', onSwitchPlot);
-    };
+    return () => window.removeEventListener('rice:switch-tab', onSwitchTab);
   }, []);
 
   const startDemo = () => {
@@ -463,6 +260,9 @@ export default function PlatformShowcase() {
           })}
         </div>
 
+        {/* Unified Cross-Module Live Data Mesh */}
+        <InterconnectCommandBar />
+
         {/* Crisp Workspace Window */}
         <div className="mt-4 overflow-hidden rounded-2xl border border-emerald-200/80 bg-white shadow-xl shadow-sky-900/5">
           {/* Window Chrome + Shared Plot Context */}
@@ -483,18 +283,15 @@ export default function PlatformShowcase() {
               <select
                 aria-label="Multi-Plot Quick Switcher"
                 value={sharedPlot.hubId}
-                onChange={(e) => {
-                  const found = PRESET_PLOTS.find((p) => p.hubId === e.target.value);
-                  if (found) setSharedPlot(found);
-                }}
+                onChange={(e) => selectHubById(e.target.value)}
                 className="rounded-md border border-emerald-200 bg-white px-2 py-0.5 font-medium text-emerald-950 shadow-xs focus:border-emerald-500 focus:outline-none"
               >
-                {PRESET_PLOTS.map((p) => (
+                {ALL_PLOT_HUBS.map((p) => (
                   <option key={p.hubId} value={p.hubId}>
                     {p.hubName} · {p.crop} ({p.acres} ac)
                   </option>
                 ))}
-                {!PRESET_PLOTS.some((p) => p.hubId === sharedPlot.hubId) && (
+                {!ALL_PLOT_HUBS.some((p) => p.hubId === sharedPlot.hubId) && (
                   <option value={sharedPlot.hubId}>
                     {sharedPlot.hubName} · {sharedPlot.crop} ({sharedPlot.acres} ac)
                   </option>

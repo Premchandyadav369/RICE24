@@ -13,6 +13,7 @@ import {
   Play,
   Pause,
   ArrowLeftRight,
+  RefreshCw,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -25,116 +26,7 @@ import {
   AreaChart,
   Area,
 } from 'recharts';
-import { DEFAULT_PLOT_CONTEXT, type SharedPlotContext } from '@/types/rice-context';
-
-const TWIN_HUBS: SharedPlotContext[] = [
-  DEFAULT_PLOT_CONTEXT,
-  {
-    hubId: 'madanapalle',
-    hubName: 'Madanapalle, AP',
-    state: 'Andhra Pradesh',
-    lat: 13.5503,
-    lon: 78.5029,
-    acres: 3.5,
-    soilType: 'Red Sandy Loam',
-    soilPh: 6.4,
-    crop: 'Tomato',
-    mandiName: 'Madanapalle APMC',
-    modalPricePerQ: 2450,
-    rain5dMm: 14,
-    et0MmDay: 4.8,
-  },
-  {
-    hubId: 'guntur',
-    hubName: 'Guntur, AP',
-    state: 'Andhra Pradesh',
-    lat: 16.3067,
-    lon: 80.4365,
-    acres: 3.0,
-    soilType: 'Black Cotton Vertisol',
-    soilPh: 7.4,
-    crop: 'Red Chilli',
-    mandiName: 'Guntur Mirchi Yard',
-    modalPricePerQ: 16800,
-    rain5dMm: 10,
-    et0MmDay: 5.4,
-  },
-  {
-    hubId: 'nizamabad',
-    hubName: 'Nizamabad, TG',
-    state: 'Telangana',
-    lat: 18.6725,
-    lon: 78.0941,
-    acres: 2.8,
-    soilType: 'Red Loam',
-    soilPh: 6.8,
-    crop: 'Turmeric',
-    mandiName: 'Nizamabad Turmeric Mandi',
-    modalPricePerQ: 13400,
-    rain5dMm: 16,
-    et0MmDay: 5.0,
-  },
-  {
-    hubId: 'thanjavur',
-    hubName: 'Thanjavur, TN',
-    state: 'Tamil Nadu',
-    lat: 10.787,
-    lon: 79.1378,
-    acres: 4.0,
-    soilType: 'Cauvery Alluvial Clay',
-    soilPh: 7.1,
-    crop: 'Paddy',
-    mandiName: 'Thanjavur Regulated Market',
-    modalPricePerQ: 2369,
-    rain5dMm: 28,
-    et0MmDay: 4.5,
-  },
-  {
-    hubId: 'wayanad',
-    hubName: 'Wayanad, KL',
-    state: 'Kerala',
-    lat: 11.6854,
-    lon: 76.132,
-    acres: 1.5,
-    soilType: 'Forest Laterite Loam',
-    soilPh: 5.6,
-    crop: 'Black Pepper',
-    mandiName: 'Kalpetta Spice Market',
-    modalPricePerQ: 58500,
-    rain5dMm: 64,
-    et0MmDay: 3.6,
-  },
-  {
-    hubId: 'chikmagalur',
-    hubName: 'Chikmagalur, KA',
-    state: 'Karnataka',
-    lat: 13.3161,
-    lon: 75.772,
-    acres: 4.0,
-    soilType: 'Forest Humus Loam',
-    soilPh: 5.7,
-    crop: 'Arabica Coffee',
-    mandiName: 'Chikmagalur Coffee Exchange',
-    modalPricePerQ: 28400,
-    rain5dMm: 52,
-    et0MmDay: 3.8,
-  },
-  {
-    hubId: 'nashik',
-    hubName: 'Nashik, MH',
-    state: 'Maharashtra',
-    lat: 19.9975,
-    lon: 73.7898,
-    acres: 3.2,
-    soilType: 'Basaltic Medium Black',
-    soilPh: 7.3,
-    crop: 'Onion',
-    mandiName: 'Lasalgaon Onion APMC',
-    modalPricePerQ: 2650,
-    rain5dMm: 8,
-    et0MmDay: 5.3,
-  },
-];
+import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
 
 interface RealityBranch {
   id: string;
@@ -159,26 +51,22 @@ interface RealityBranch {
 const BRANCH_Y_COORDS = [46, 108, 170, 232, 294, 356];
 
 export default function DigitalTwinMultiverse() {
-  const [selectedHubId, setSelectedHubId] = useState<string>(TWIN_HUBS[0].hubId);
-  const [acres, setAcres] = useState<number>(2.4);
-  const [soilPh, setSoilPh] = useState<number>(6.3);
+  const {
+    activePlot: plot,
+    selectHubById,
+    updatePlotFields,
+    syncLivePlotTelemetry,
+    telemetry,
+  } = useRiceOs();
+  const acres = plot.acres;
+  const soilPh = plot.soilPh;
   const [irrigationMode, setIrrigationMode] = useState<'rainfed' | 'borewell' | 'solar-drip'>('solar-drip');
   const [activeRealityId, setActiveRealityId] = useState<string>('R2');
   const [compareRealityId, setCompareRealityId] = useState<string>('R1');
   const [autoCycle, setAutoCycle] = useState<boolean>(false);
 
-  const plot = useMemo(() => {
-    const found = TWIN_HUBS.find((h) => h.hubId === selectedHubId) ?? TWIN_HUBS[0];
-    return { ...found, acres, soilPh };
-  }, [selectedHubId, acres, soilPh]);
-
   const handleHubChange = (id: string) => {
-    setSelectedHubId(id);
-    const found = TWIN_HUBS.find((h) => h.hubId === id);
-    if (found) {
-      setAcres(found.acres);
-      setSoilPh(found.soilPh);
-    }
+    selectHubById(id);
   };
 
   // Optional auto-cycle simulation through all 6 branches
@@ -457,6 +345,16 @@ export default function DigitalTwinMultiverse() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={() => void syncLivePlotTelemetry()}
+            disabled={telemetry.syncing}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-60"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 text-sky-700 ${telemetry.syncing ? 'animate-spin' : ''}`} />
+            <span>{telemetry.syncing ? 'Syncing Live API...' : 'Sync Live Soil & Weather'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setAutoCycle((p) => !p)}
             className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3.5 py-2.5 text-xs font-semibold transition-colors ${
               autoCycle
@@ -486,11 +384,11 @@ export default function DigitalTwinMultiverse() {
             Select Hub &amp; Crop
           </label>
           <select
-            value={selectedHubId}
+            value={plot.hubId}
             onChange={(e) => handleHubChange(e.target.value)}
             className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-emerald-600 focus:outline-none"
           >
-            {TWIN_HUBS.map((h) => (
+            {ALL_PLOT_HUBS.map((h) => (
               <option key={h.hubId} value={h.hubId}>
                 {h.hubName} · {h.crop} (₹{h.modalPricePerQ}/q)
               </option>
@@ -509,7 +407,7 @@ export default function DigitalTwinMultiverse() {
             max={15}
             step={0.5}
             value={acres}
-            onChange={(e) => setAcres(Number(e.target.value))}
+            onChange={(e) => updatePlotFields({ acres: Number(e.target.value) })}
             className="mt-3 w-full accent-[#0F5132]"
           />
         </div>
@@ -525,7 +423,7 @@ export default function DigitalTwinMultiverse() {
             max={8.4}
             step={0.1}
             value={soilPh}
-            onChange={(e) => setSoilPh(Number(e.target.value))}
+            onChange={(e) => updatePlotFields({ soilPh: Number(e.target.value) })}
             className="mt-3 w-full accent-[#0F5132]"
           />
         </div>

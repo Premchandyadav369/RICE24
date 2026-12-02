@@ -4,6 +4,7 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import Header from '@/components/layout/header';
 import Footer from '@/components/layout/footer';
+import { RiceOsProvider } from '@/context/rice-os-context';
 
 export const metadata: Metadata = {
   title: 'RICE — The Operating System for Indian Agriculture',
@@ -39,10 +40,12 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen flex flex-col bg-white text-slate-900 selection:bg-emerald-900/10 selection:text-emerald-900">
-        <Header />
-        <main className="flex-grow">{children}</main>
-        <Footer />
-        <Toaster />
+        <RiceOsProvider>
+          <Header />
+          <main className="flex-grow">{children}</main>
+          <Footer />
+          <Toaster />
+        </RiceOsProvider>
       </body>
     </html>
   );
