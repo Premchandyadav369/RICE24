@@ -16,6 +16,10 @@ import {
   Radar,
   Network,
   Sparkles,
+  ShieldCheck,
+  BookOpen,
+  Handshake,
+  Wifi,
 } from 'lucide-react';
 import AgronomyWorkbench from './agronomy-workbench';
 import MarketplaceDashboardSection from './marketplace-dashboard-section';
@@ -25,7 +29,74 @@ import VernacularPassportSuite from './vernacular-passport-suite';
 import RegionalIntelSuite from './regional-intel-suite';
 import PalantirOntologySuite from './palantir-ontology-suite';
 import ModernFarmingSuite from './modern-farming-suite';
+import SchemesInsuranceSuite from './schemes-insurance-suite';
+import SuperAppOpsSuite from './super-app-ops-suite';
+import B2bMachineryCreditSuite from './b2b-machinery-credit-suite';
 import { DEFAULT_PLOT_CONTEXT, type SharedPlotContext } from '@/types/rice-context';
+
+const PRESET_PLOTS: SharedPlotContext[] = [
+  DEFAULT_PLOT_CONTEXT,
+  {
+    hubId: 'madanapalle',
+    hubName: 'Madanapalle, AP',
+    state: 'Andhra Pradesh',
+    lat: 13.5503,
+    lon: 78.5029,
+    acres: 3.5,
+    soilType: 'Red Sandy Loam',
+    soilPh: 6.4,
+    crop: 'Tomato',
+    mandiName: 'Madanapalle APMC',
+    modalPricePerQ: 2450,
+    rain5dMm: 14,
+    et0MmDay: 4.8,
+  },
+  {
+    hubId: 'chittoor',
+    hubName: 'Chittoor, AP',
+    state: 'Andhra Pradesh',
+    lat: 13.2172,
+    lon: 79.1003,
+    acres: 5.2,
+    soilType: 'Red Loam',
+    soilPh: 6.6,
+    crop: 'Mango',
+    mandiName: 'Chittoor Mango Mandi',
+    modalPricePerQ: 4200,
+    rain5dMm: 12,
+    et0MmDay: 5.1,
+  },
+  {
+    hubId: 'thanjavur',
+    hubName: 'Thanjavur, TN',
+    state: 'Tamil Nadu',
+    lat: 10.787,
+    lon: 79.1378,
+    acres: 4.0,
+    soilType: 'Cauvery Alluvial Clay',
+    soilPh: 7.1,
+    crop: 'Paddy',
+    mandiName: 'Thanjavur Regulated Market',
+    modalPricePerQ: 2369,
+    rain5dMm: 28,
+    et0MmDay: 4.5,
+  },
+  {
+    hubId: 'wayanad',
+    hubName: 'Wayanad, KL',
+    state: 'Kerala',
+    lat: 11.6854,
+    lon: 76.132,
+    acres: 1.5,
+    soilType: 'Forest Laterite Loam',
+    soilPh: 5.6,
+    crop: 'Black Pepper',
+    mandiName: 'Kalpetta Spice Market',
+    modalPricePerQ: 58500,
+    rain5dMm: 64,
+    et0MmDay: 3.6,
+  },
+];
 
 const IndiaPalantirMap = dynamic(() => import('./india-palantir-map'), {
   ssr: false,
@@ -36,7 +107,19 @@ const IndiaPalantirMap = dynamic(() => import('./india-palantir-map'), {
   ),
 });
 
-type TabKey = 'gis' | 'ontology' | 'intel' | 'agronomy' | 'modern' | 'ops' | 'mandi' | 'voice' | 'planner';
+type TabKey =
+  | 'gis'
+  | 'ontology'
+  | 'intel'
+  | 'agronomy'
+  | 'modern'
+  | 'ops'
+  | 'mandi'
+  | 'voice'
+  | 'planner'
+  | 'schemes'
+  | 'khata'
+  | 'b2b';
 
 const GUIDED_DEMO_STEPS: { tab: TabKey; title: string; summary: string }[] = [
   {
@@ -81,6 +164,9 @@ export default function PlatformShowcase() {
     { id: 'mandi', label: 'Mandi Realization', icon: TrendingUp, url: 'mandi-index', shortcut: '7' },
     { id: 'voice', label: 'Voice, WhatsApp & Passport', icon: Languages, url: 'vernacular-passport', shortcut: '8' },
     { id: 'planner', label: 'Crop Advisor', icon: Sprout, url: 'crop-advisor', shortcut: '9' },
+    { id: 'schemes', label: 'Schemes & Insurance', icon: ShieldCheck, url: 'schemes-pmfby', shortcut: '0' },
+    { id: 'khata', label: 'Khata, Tank-Mix & Dairy', icon: BookOpen, url: 'khata-ops', shortcut: '-' },
+    { id: 'b2b', label: 'B2B, Rentals & Credit', icon: Handshake, url: 'b2b-credit', shortcut: '=' },
   ];
 
   const handleContextChange = useCallback((ctx: SharedPlotContext) => {
@@ -216,14 +302,38 @@ export default function PlatformShowcase() {
               </div>
             </div>
 
-            {/* Active Shared Plot Pill */}
+            {/* Multi-Plot Quick Switcher + Active Shared Plot Pill + Offline-First Ready */}
             <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <select
+                aria-label="Multi-Plot Quick Switcher"
+                value={sharedPlot.hubId}
+                onChange={(e) => {
+                  const found = PRESET_PLOTS.find((p) => p.hubId === e.target.value);
+                  if (found) setSharedPlot(found);
+                }}
+                className="rounded-md border border-emerald-200 bg-white px-2 py-0.5 font-medium text-emerald-950 shadow-xs focus:border-emerald-500 focus:outline-none"
+              >
+                {PRESET_PLOTS.map((p) => (
+                  <option key={p.hubId} value={p.hubId}>
+                    {p.hubName} · {p.crop} ({p.acres} ac)
+                  </option>
+                ))}
+                {!PRESET_PLOTS.some((p) => p.hubId === sharedPlot.hubId) && (
+                  <option value={sharedPlot.hubId}>
+                    {sharedPlot.hubName} · {sharedPlot.crop} ({sharedPlot.acres} ac)
+                  </option>
+                )}
+              </select>
               <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-medium text-emerald-900">
                 <MapPin className="h-3 w-3 text-emerald-700" />
                 {sharedPlot.hubName} · {sharedPlot.acres} ac
               </span>
               <span className="hidden rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 font-mono text-sky-900 md:inline">
                 {sharedPlot.soilType} (pH {sharedPlot.soilPh}) · ₹{sharedPlot.modalPricePerQ}/q
+              </span>
+              <span className="hidden items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50/70 px-2 py-0.5 font-mono text-emerald-800 lg:inline-flex">
+                <Wifi className="h-3 w-3 text-emerald-700" />
+                Offline-First PWA
               </span>
             </div>
           </div>
@@ -239,6 +349,9 @@ export default function PlatformShowcase() {
             {activeTab === 'mandi' && <MarketplaceDashboardSection />}
             {activeTab === 'voice' && <VernacularPassportSuite sharedPlot={sharedPlot} />}
             {activeTab === 'planner' && <CropPlannerSection />}
+            {activeTab === 'schemes' && <SchemesInsuranceSuite sharedPlot={sharedPlot} />}
+            {activeTab === 'khata' && <SuperAppOpsSuite sharedPlot={sharedPlot} />}
+            {activeTab === 'b2b' && <B2bMachineryCreditSuite sharedPlot={sharedPlot} />}
           </div>
 
           {/* Live Telemetry & Provenance Status Strip */}
@@ -261,7 +374,7 @@ export default function PlatformShowcase() {
                 MSP &amp; Mandi Feed: CACP/e-NAM Ref
               </span>
             </div>
-            <div className="hidden text-slate-400 sm:block">Press keys 1–9 to switch tabs</div>
+            <div className="hidden text-slate-400 sm:block">Press keys 1–9 or click tabs to switch workspaces</div>
           </div>
         </div>
       </div>

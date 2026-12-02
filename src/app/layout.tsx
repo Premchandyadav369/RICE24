@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: 'RICE — The Operating System for Indian Agriculture',
   description:
     'RICE turns live satellite, weather, and mandi data into profitable field decisions, micro-storage, and instant B2B payouts for smallholders.',
+  manifest: '/manifest.json',
   icons: {
     icon: '/icon.svg',
     shortcut: '/icon.svg',

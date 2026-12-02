@@ -1,0 +1,16 @@
+{
+  "name": "RICE — Agriculture Super App",
+  "short_name": "RICE",
+  "description": "Palantir of Agriculture India: GIS, Palantir Ontology, Schemes & PMFBY Insurance, Farm Khata, B2B RFQs, and AI Crop Intelligence.",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#0F5132",
+  "background_color": "#FFFFFF",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
