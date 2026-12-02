@@ -23,6 +23,7 @@ import {
   Layers,
   Satellite,
   FlaskConical,
+  Cpu,
 } from 'lucide-react';
 import AgronomyWorkbench from './agronomy-workbench';
 import MarketplaceDashboardSection from './marketplace-dashboard-section';
@@ -38,6 +39,7 @@ import B2bMachineryCreditSuite from './b2b-machinery-credit-suite';
 import EnterpriseAgriOsSuite from './enterprise-agrios-suite';
 import SatelliteIrrigationSuite from './satellite-irrigation-suite';
 import SoilMandiArbitrageSuite from './soil-mandi-arbitrage-suite';
+import PalantirYcWarRoom from './palantir-yc-warroom';
 import { DEFAULT_PLOT_CONTEXT, type SharedPlotContext } from '@/types/rice-context';
 
 const PRESET_PLOTS: SharedPlotContext[] = [
@@ -263,7 +265,8 @@ type TabKey =
   | 'b2b'
   | 'enterprise'
   | 'telemetry'
-  | 'soil-arbitrage';
+  | 'soil-arbitrage'
+  | 'warroom';
 
 const GUIDED_DEMO_STEPS: { tab: TabKey; title: string; summary: string }[] = [
   {
@@ -314,6 +317,7 @@ export default function PlatformShowcase() {
     { id: 'enterprise', label: 'FPO, Traceability & Carbon', icon: Layers, url: 'enterprise-agrios', shortcut: '' },
     { id: 'telemetry', label: 'NDVI, Drip & e-NAM Assay', icon: Satellite, url: 'ndvi-drip-assay', shortcut: '' },
     { id: 'soil-arbitrage', label: 'Soil NPK & Arbitrage', icon: FlaskConical, url: 'soil-arbitrage', shortcut: '' },
+    { id: 'warroom', label: 'Palantir Foundry & YC', icon: Cpu, url: 'foundry-yc-warroom', shortcut: '' },
   ];
 
   const handleContextChange = useCallback((ctx: SharedPlotContext) => {
@@ -527,6 +531,7 @@ export default function PlatformShowcase() {
             {activeTab === 'enterprise' && <EnterpriseAgriOsSuite sharedPlot={sharedPlot} />}
             {activeTab === 'telemetry' && <SatelliteIrrigationSuite sharedPlot={sharedPlot} />}
             {activeTab === 'soil-arbitrage' && <SoilMandiArbitrageSuite sharedPlot={sharedPlot} />}
+            {activeTab === 'warroom' && <PalantirYcWarRoom sharedPlot={sharedPlot} />}
           </div>
 
           {/* Live Telemetry & Provenance Status Strip */}

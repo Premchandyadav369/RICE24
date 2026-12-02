@@ -27,6 +27,7 @@ const WORKSPACE_ITEMS: { id: string; label: string; detail: string }[] = [
   { id: 'enterprise', label: 'FPO, Traceability & Carbon', detail: 'QR APEDA lots, FPO bulk & carbon MRV' },
   { id: 'telemetry', label: 'NDVI, Drip & e-NAM Assay', detail: 'Satellite vigor, ET₀ drip & quality assay' },
   { id: 'soil-arbitrage', label: 'Soil NPK & Arbitrage', detail: 'Soil Health Card dosing & cross-mandi net price' },
+  { id: 'warroom', label: 'Palantir Foundry & YC', detail: 'Digital Twin scenario simulator & YC unit economics' },
 ];
 
 const PLOT_ITEMS: { hubId: string; label: string; detail: string }[] = [
