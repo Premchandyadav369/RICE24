@@ -8,11 +8,15 @@ const CropPlannerServerInputSchema = z.object({
   resources: z.string().min(10, 'Please describe your resources in more detail (at least 10 characters).'),
   landSizeAcres: z.coerce.number().optional(),
   lastSeasonCrop: z.string().optional(),
+  preferredModel: z.string().optional(),
 });
 
 interface CropPlannerActionResult {
   success: boolean;
   data?: CropPlannerOutput;
+  provider?: string;
+  modelUsed?: string;
+  latencyMs?: number;
   error?: string | z.ZodError<CropPlannerInput>;
 }
 
@@ -150,27 +154,144 @@ async function tryVllmCropAdvisor(input: CropPlannerInput): Promise<CropPlannerO
   }
 }
 
-export async function getCropSuggestions(input: CropPlannerInput): Promise<CropPlannerActionResult> {
+const GROQ_CANDIDATE_MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
+
+async function tryGroqCropAdvisor(
+  input: CropPlannerInput & { preferredModel?: string }
+): Promise<{ output: CropPlannerOutput; modelUsed: string; latencyMs: number } | null> {
+  const groqKey = process.env.GROQ_API_KEY;
+  if (!groqKey) return null;
+
+  const preferred =
+    input.preferredModel && GROQ_CANDIDATE_MODELS.includes(input.preferredModel)
+      ? input.preferredModel
+      : GROQ_CANDIDATE_MODELS[0];
+  const modelsToTry = [preferred, ...GROQ_CANDIDATE_MODELS.filter((m) => m !== preferred)];
+
+  const prompt = `You are an expert Indian Agronomist for smallholder farmers.
+Farmer Inputs:
+- Location: ${input.location}
+- Resources (Soil/Water/Equipment): ${input.resources}
+- Land Size: ${input.landSizeAcres ?? 'Not specified'} acres
+- Last Season Crop: ${input.lastSeasonCrop ?? 'None'}
+
+Return ONLY a valid JSON object matching this exact schema:
+{
+  "suggestedCrops": [
+    {
+      "cropName": "string",
+      "reasoning": "string (2-3 sentences tailored to location, soil and water)",
+      "isRICErecommended": true,
+      "estimatedProfitRangePerAcre": "₹XX,000 - ₹XX,000",
+      "estimatedInputCostPerAcre": "₹XX,000 - ₹XX,000",
+      "estimatedMarginPercentage": "XX% - XX%",
+      "demandIndicator": "High",
+      "seasonalFit": "Excellent"
+    }
+  ],
+  "intercroppingSuggestion": "string",
+  "rotationAlert": "string"
+}
+Provide 2 to 3 realistic suggestedCrops. demandIndicator must be one of "High","Medium","Low","N/A". seasonalFit must be one of "Excellent","Good","Average","Poor","N/A".`;
+
+  for (const model of modelsToTry) {
+    const t0 = Date.now();
+    try {
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${groqKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.25,
+          max_tokens: 900,
+          response_format: { type: 'json_object' },
+          messages: [{ role: 'user', content: prompt }],
+        }),
+        signal: AbortSignal.timeout(12000),
+      });
+
+      if (!res.ok) continue;
+      const data = await res.json();
+      const raw = data?.choices?.[0]?.message?.content || '';
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed.suggestedCrops) && parsed.suggestedCrops.length > 0) {
+        return {
+          output: parsed as CropPlannerOutput,
+          modelUsed: data?.model || model,
+          latencyMs: Date.now() - t0,
+        };
+      }
+    } catch {
+      // Try next Groq model
+    }
+  }
+  return null;
+}
+
+export async function getCropSuggestions(
+  input: CropPlannerInput & { preferredModel?: string }
+): Promise<CropPlannerActionResult> {
   const validationResult = CropPlannerServerInputSchema.safeParse(input);
   if (!validationResult.success) {
     return { success: false, error: validationResult.error };
   }
 
-  // 1. Try local/hosted vLLM (google/gemma-4-31B-it)
-  const vllmResult = await tryVllmCropAdvisor(validationResult.data);
-  if (vllmResult) {
-    return { success: true, data: vllmResult };
+  const t0 = Date.now();
+
+  // 1. Live Groq Cloud LPU (openai/gpt-oss-120b, qwen/qwen3.8-27b, openai/gpt-oss-20b)
+  const groqResult = await tryGroqCropAdvisor(validationResult.data);
+  if (groqResult) {
+    return {
+      success: true,
+      data: groqResult.output,
+      provider: 'Groq Cloud LPU',
+      modelUsed: groqResult.modelUsed,
+      latencyMs: groqResult.latencyMs,
+    };
   }
 
-  // 2. Fallback to Gemini if key is set, else deterministic s4ag engine
+  // 2. Try local/hosted vLLM (google/gemma-4-31B-it)
+  const vllmResult = await tryVllmCropAdvisor(validationResult.data);
+  if (vllmResult) {
+    return {
+      success: true,
+      data: vllmResult,
+      provider: 'vLLM Self-Hosted',
+      modelUsed: process.env.VLLM_MODEL || 'google/gemma-4-31B-it',
+      latencyMs: Date.now() - t0,
+    };
+  }
+
+  // 3. Fallback to Gemini if key is set, else deterministic s4ag engine
   try {
     if (process.env.GEMINI_API_KEY) {
       const result = await cropPlanner(validationResult.data);
-      return { success: true, data: result };
+      return {
+        success: true,
+        data: result,
+        provider: 'Google Gemini',
+        modelUsed: 'gemini-genkit',
+        latencyMs: Date.now() - t0,
+      };
     }
-    return { success: true, data: buildDeterministicS4agPlan(validationResult.data) };
+    return {
+      success: true,
+      data: buildDeterministicS4agPlan(validationResult.data),
+      provider: 's4ag Deterministic Agronomy Engine',
+      modelUsed: 's4ag-rules-v49',
+      latencyMs: Date.now() - t0,
+    };
   } catch {
-    return { success: true, data: buildDeterministicS4agPlan(validationResult.data) };
+    return {
+      success: true,
+      data: buildDeterministicS4agPlan(validationResult.data),
+      provider: 's4ag Deterministic Agronomy Engine',
+      modelUsed: 's4ag-rules-v49',
+      latencyMs: Date.now() - t0,
+    };
   }
 }
 

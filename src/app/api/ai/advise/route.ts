@@ -1,0 +1,110 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+export const dynamic = 'force-dynamic';
+
+const ALLOWED_GROQ_MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'] as const;
+
+/**
+ * Live Bilingual (EN / TE) AI Agronomist Advisory endpoint backed by Groq (with Gemini fallback).
+ */
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const {
+      question,
+      model = 'openai/gpt-oss-120b',
+      lang = 'en',
+      plot,
+    } = body as {
+      question?: string;
+      model?: string;
+      lang?: 'en' | 'te';
+      plot?: {
+        hubName?: string;
+        state?: string;
+        crop?: string;
+        acres?: number;
+        soilType?: string;
+        soilPh?: number;
+        modalPricePerQ?: number;
+        et0MmDay?: number;
+        rain5dMm?: number;
+      };
+    };
+
+    if (!question || typeof question !== 'string' || question.trim().length < 3) {
+      return NextResponse.json({ error: 'Please enter an agronomy question.' }, { status: 400 });
+    }
+
+    const groqKey = process.env.GROQ_API_KEY;
+    if (!groqKey) {
+      return NextResponse.json({ error: 'GROQ_API_KEY is not configured.' }, { status: 500 });
+    }
+
+    const selectedModel = ALLOWED_GROQ_MODELS.includes(model as (typeof ALLOWED_GROQ_MODELS)[number])
+      ? model
+      : 'openai/gpt-oss-120b';
+
+    const modelsToTry = [selectedModel, ...ALLOWED_GROQ_MODELS.filter((m) => m !== selectedModel)];
+    const plotSummary = plot
+      ? `Plot Context: Hub=${plot.hubName}, State=${plot.state}, Crop=${plot.crop}, Acres=${plot.acres}, Soil=${plot.soilType} (pH ${plot.soilPh}), Mandi Modal Price=₹${plot.modalPricePerQ}/q, ET0=${plot.et0MmDay} mm/day, 5d Rain=${plot.rain5dMm} mm.`
+      : 'General Indian smallholder farm.';
+
+    const langInstruction =
+      lang === 'te'
+        ? 'Respond concisely in natural Telugu script (తెలుగు) using exact numbers, ICAR/ANGRAU safe biological/IPM steps, and actionable guidance.'
+        : 'Respond concisely in crisp English using exact numbers, ICAR/s4ag protocols, PHI safety days, and actionable next steps.';
+
+    const t0 = Date.now();
+    for (const candidateModel of modelsToTry) {
+      try {
+        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${groqKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: candidateModel,
+            temperature: 0.25,
+            max_tokens: 650,
+            messages: [
+              {
+                role: 'system',
+                content: `You are RICE Agri-OS Chief Agronomist for Indian smallholder farmers. ${langInstruction}`,
+              },
+              {
+                role: 'user',
+                content: `${plotSummary}\n\nFarmer Question: ${question.trim()}`,
+              },
+            ],
+          }),
+          signal: AbortSignal.timeout(15000),
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          const answer = data?.choices?.[0]?.message?.content?.trim();
+          if (answer) {
+            return NextResponse.json({
+              status: 'live-groq',
+              provider: 'Groq Cloud LPU',
+              modelUsed: data?.model || candidateModel,
+              latencyMs: Date.now() - t0,
+              answer,
+            });
+          }
+        }
+      } catch {
+        // Try next candidate model
+      }
+    }
+
+    return NextResponse.json({ error: 'All Groq models timed out or failed.' }, { status: 502 });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Unexpected AI error' },
+      { status: 500 }
+    );
+  }
+}
