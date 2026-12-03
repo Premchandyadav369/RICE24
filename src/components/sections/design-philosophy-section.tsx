@@ -1,7 +1,7 @@
 'use client';
 
 import { Compass, Cpu, ShieldCheck, Globe2, ArrowUpRight } from 'lucide-react';
-import { ALL_PLOT_HUBS } from '@/context/rice-os-context';
+import { ALL_PLOT_HUBS, useRiceOs } from '@/context/rice-os-context';
 
 const DESIGN_PILLARS = [
   {
@@ -25,24 +25,31 @@ const DESIGN_PILLARS = [
 ];
 
 export default function DesignPhilosophySection() {
+  const { lang } = useRiceOs();
+  const isTe = lang === 'te';
+
   const jumpToHub = (hubId: string) => {
     window.dispatchEvent(new CustomEvent('rice:switch-plot', { detail: hubId }));
     document.getElementById('platform')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
-    <section id="design-philosophy" className="border-t border-slate-200 bg-slate-50/70 py-16 sm:py-20">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+    <section id="design-philosophy" className="border-t border-amber-200/60 bg-[#FAF8F2] py-16 sm:py-20">
+      <div key={lang} className="rice-lang-fade mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-900">
             <Globe2 className="h-3.5 w-3.5 text-emerald-700" />
-            Design Philosophy &amp; Pan-India Coverage
+            {isTe ? 'డిజైన్ తత్వం & ఆల్-ఇండియా కవరేజ్' : 'Design Philosophy & Pan-India Coverage'}
           </div>
           <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
-            Engineered like Palantir. Grounded in Indian soil.
+            {isTe
+              ? 'పాలంటిర్ స్థాయి సాంకేతికత. భారతీయ మట్టిపై ఆధారితం.'
+              : 'Engineered like Palantir. Grounded in Indian soil.'}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            Every surface in RICE is built around three non-negotiable engineering principles and calibrated across 24 agro-climatic hubs, 18 OS workspaces, and unrestricted custom PIN/parcel plotting across India.
+            {isTe
+              ? '24 వ్యవసాయ వాతావరణ కేంద్రాలు, 19 OS విభాగాలు మరియు భారతదేశంలోని ఏ పిన్ కోడ్‌లోనైనా ప్లాటింగ్ సౌకర్యంతో రూపొందించబడింది.'
+              : 'Every surface in RICE is built around three non-negotiable engineering principles and calibrated across 24 agro-climatic hubs, 19 OS workspaces, and unrestricted custom PIN/parcel plotting across India.'}
           </p>
         </div>
 

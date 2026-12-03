@@ -42,6 +42,7 @@ import SoilMandiArbitrageSuite from './soil-mandi-arbitrage-suite';
 import PalantirYcWarRoom from './palantir-yc-warroom';
 import TopFarmingSuite from './top-farming-suite';
 import PesticidesOrganicPlottingSuite from './pesticides-organic-plotting-suite';
+import AgriReferencesSuite from './agri-references-suite';
 import InterconnectCommandBar from './interconnect-command-bar';
 import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
 import type { SharedPlotContext } from '@/types/rice-context';
@@ -73,7 +74,8 @@ type TabKey =
   | 'soil-arbitrage'
   | 'warroom'
   | 'farming'
-  | 'inputs-plotter';
+  | 'inputs-plotter'
+  | 'references';
 
 const GUIDED_DEMO_STEPS: { tab: TabKey; title: string; summary: string }[] = [
   {
@@ -105,28 +107,30 @@ const GUIDED_DEMO_STEPS: { tab: TabKey; title: string; summary: string }[] = [
 
 export default function PlatformShowcase() {
   const [activeTab, setActiveTab] = useState<TabKey>('gis');
-  const { activePlot: sharedPlot, setActivePlot: setSharedPlot, selectHubById } = useRiceOs();
+  const { lang, activePlot: sharedPlot, setActivePlot: setSharedPlot, selectHubById } = useRiceOs();
+  const isTe = lang === 'te';
   const [demoStep, setDemoStep] = useState<number | null>(null);
 
   const tabs: { id: TabKey; label: string; icon: any; url: string; shortcut: string }[] = [
-    { id: 'gis', label: 'Palamaner & India GIS', icon: Globe, url: 'india-command', shortcut: '1' },
-    { id: 'ontology', label: 'Palantir Ontology & NASA', icon: Network, url: 'ontology-nasa', shortcut: '2' },
-    { id: 'intel', label: 'All-India GDD & MSP', icon: Radar, url: 'regional-intel', shortcut: '3' },
-    { id: 'agronomy', label: 's4ag Workbench', icon: Beaker, url: 's4ag-workbench', shortcut: '4' },
-    { id: 'modern', label: 'Modern Farming & Cost', icon: Sparkles, url: 'modern-farming', shortcut: '5' },
-    { id: 'ops', label: 'Spray, Leaf & Cold Store', icon: CloudRain, url: 'field-ops', shortcut: '6' },
-    { id: 'mandi', label: 'Mandi Realization', icon: TrendingUp, url: 'mandi-index', shortcut: '7' },
-    { id: 'voice', label: 'Voice, WhatsApp & Passport', icon: Languages, url: 'vernacular-passport', shortcut: '8' },
-    { id: 'planner', label: 'Crop Advisor', icon: Sprout, url: 'crop-advisor', shortcut: '9' },
-    { id: 'schemes', label: 'Schemes & Insurance', icon: ShieldCheck, url: 'schemes-pmfby', shortcut: '0' },
-    { id: 'khata', label: 'Khata, Tank-Mix & Dairy', icon: BookOpen, url: 'khata-ops', shortcut: '-' },
-    { id: 'b2b', label: 'B2B, Rentals & Credit', icon: Handshake, url: 'b2b-credit', shortcut: '=' },
-    { id: 'enterprise', label: 'FPO, Traceability & Carbon', icon: Layers, url: 'enterprise-agrios', shortcut: '' },
-    { id: 'telemetry', label: 'NDVI, Drip & e-NAM Assay', icon: Satellite, url: 'ndvi-drip-assay', shortcut: '' },
-    { id: 'soil-arbitrage', label: 'Soil NPK & Arbitrage', icon: FlaskConical, url: 'soil-arbitrage', shortcut: '' },
-    { id: 'warroom', label: 'Palantir Foundry & YC', icon: Cpu, url: 'foundry-yc-warroom', shortcut: '' },
-    { id: 'farming', label: 'Nursery, Rotation & Fertigation', icon: Sprout, url: 'precision-farming', shortcut: '' },
-    { id: 'inputs-plotter', label: 'Pesticides, Organic & Plotting', icon: Beaker, url: 'inputs-plotter', shortcut: '' },
+    { id: 'gis', label: isTe ? 'పలమనేరు & ఇండియా GIS' : 'Palamaner & India GIS', icon: Globe, url: 'india-command', shortcut: '1' },
+    { id: 'ontology', label: isTe ? 'పాలంటిర్ & NASA డేటా' : 'Palantir Ontology & NASA', icon: Network, url: 'ontology-nasa', shortcut: '2' },
+    { id: 'intel', label: isTe ? 'GDD & MSP ధరలు' : 'All-India GDD & MSP', icon: Radar, url: 'regional-intel', shortcut: '3' },
+    { id: 'agronomy', label: isTe ? 's4ag భూసార వర్క్‌బెంచ్' : 's4ag Workbench', icon: Beaker, url: 's4ag-workbench', shortcut: '4' },
+    { id: 'modern', label: isTe ? 'ఆధునిక సాగు & ఖర్చు' : 'Modern Farming & Cost', icon: Sparkles, url: 'modern-farming', shortcut: '5' },
+    { id: 'ops', label: isTe ? 'స్ప్రే, ఆకు పరీక్ష & కోల్డ్' : 'Spray, Leaf & Cold Store', icon: CloudRain, url: 'field-ops', shortcut: '6' },
+    { id: 'mandi', label: isTe ? 'మండి నికర ధర' : 'Mandi Realization', icon: TrendingUp, url: 'mandi-index', shortcut: '7' },
+    { id: 'voice', label: isTe ? 'తెలుగు వాయిస్ & పాస్‌పోర్ట్' : 'Voice, WhatsApp & Passport', icon: Languages, url: 'vernacular-passport', shortcut: '8' },
+    { id: 'planner', label: isTe ? 'AI పంట సలహాదారు' : 'Crop Advisor', icon: Sprout, url: 'crop-advisor', shortcut: '9' },
+    { id: 'schemes', label: isTe ? 'పథకాలు & పంట బీమా' : 'Schemes & Insurance', icon: ShieldCheck, url: 'schemes-pmfby', shortcut: '0' },
+    { id: 'khata', label: isTe ? 'ఖాతా, ట్యాంక్-మిక్స్ & డెయిరీ' : 'Khata, Tank-Mix & Dairy', icon: BookOpen, url: 'khata-ops', shortcut: '-' },
+    { id: 'b2b', label: isTe ? 'B2B, యంత్రాలు & రుణం' : 'B2B, Rentals & Credit', icon: Handshake, url: 'b2b-credit', shortcut: '=' },
+    { id: 'enterprise', label: isTe ? 'FPO, QR ట్రేసింగ్ & కార్బన్' : 'FPO, Traceability & Carbon', icon: Layers, url: 'enterprise-agrios', shortcut: '' },
+    { id: 'telemetry', label: isTe ? 'NDVI, డ్రిప్ & e-NAM' : 'NDVI, Drip & e-NAM Assay', icon: Satellite, url: 'ndvi-drip-assay', shortcut: '' },
+    { id: 'soil-arbitrage', label: isTe ? 'మట్టి NPK & మండి ఆర్బిట్రేజ్' : 'Soil NPK & Arbitrage', icon: FlaskConical, url: 'soil-arbitrage', shortcut: '' },
+    { id: 'warroom', label: isTe ? 'పాలంటిర్ & YC వార్ రూమ్' : 'Palantir Foundry & YC', icon: Cpu, url: 'foundry-yc-warroom', shortcut: '' },
+    { id: 'farming', label: isTe ? 'నర్సరీ, పంట మార్పిడి & డ్రిప్' : 'Nursery, Rotation & Fertigation', icon: Sprout, url: 'precision-farming', shortcut: '' },
+    { id: 'inputs-plotter', label: isTe ? 'మందులు, సేంద్రీయ & ఫీల్డ్ ప్లాటర్' : 'Pesticides, Organic & Plotting', icon: Beaker, url: 'inputs-plotter', shortcut: '' },
+    { id: 'references', label: isTe ? 'ICAR & వ్యవసాయ ప్రమాణాలు' : 'Agri References & ICAR', icon: BookOpen, url: 'agri-references', shortcut: '' },
   ];
 
   const handleContextChange = useCallback(
@@ -181,37 +185,39 @@ export default function PlatformShowcase() {
   return (
     <section
       id="platform"
-      className="border-b border-emerald-100 bg-gradient-to-b from-sky-50/70 via-white to-emerald-50/50 py-16 sm:py-24"
+      className="border-b border-amber-200/60 bg-gradient-to-b from-[#FAF8F2] via-white to-emerald-50/40 py-16 sm:py-24"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div key={lang} className="rice-lang-fade mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-sky-700">
-              Live End-to-End Agriculture Platform
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#0A3B1E]">
+              {isTe ? 'సమగ్ర వ్యవసాయ ఆపరేటింగ్ ప్లాట్‌ఫామ్' : 'Live End-to-End Agriculture Platform'}
             </div>
             <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-              One workspace from field telemetry to mandi payout.
+              {isTe
+                ? 'పొలం టెలిమెట్రీ నుండి మండి చెల్లింపు వరకు ఒకే వేదిక.'
+                : 'One workspace from field telemetry to mandi payout.'}
             </h2>
           </div>
 
           <button
             type="button"
             onClick={demoStep === null ? startDemo : () => setDemoStep(null)}
-            className={`inline-flex items-center gap-2 self-start rounded-lg px-4 py-2 text-xs font-semibold transition-all sm:self-auto ${
+            className={`inline-flex cursor-pointer items-center gap-2 self-start rounded-lg px-4 py-2 text-xs font-semibold transition-colors sm:self-auto ${
               demoStep === null
-                ? 'bg-sky-700 text-white shadow-sm hover:bg-sky-600'
+                ? 'bg-[#0A3B1E] text-white shadow-sm hover:bg-[#082d17]'
                 : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
             }`}
           >
             {demoStep === null ? (
               <>
                 <Play className="h-3.5 w-3.5 fill-current" />
-                <span>Run Guided Demo</span>
+                <span>{isTe ? 'గైడెడ్ డెమో చూడండి' : 'Run Guided Demo'}</span>
               </>
             ) : (
               <>
                 <X className="h-3.5 w-3.5" />
-                <span>Exit Guided Demo</span>
+                <span>{isTe ? 'డెమో ముగించండి' : 'Exit Guided Demo'}</span>
               </>
             )}
           </button>
@@ -337,6 +343,7 @@ export default function PlatformShowcase() {
             {activeTab === 'warroom' && <PalantirYcWarRoom sharedPlot={sharedPlot} />}
             {activeTab === 'farming' && <TopFarmingSuite />}
             {activeTab === 'inputs-plotter' && <PesticidesOrganicPlottingSuite />}
+            {activeTab === 'references' && <AgriReferencesSuite />}
           </div>
 
           {/* Live Telemetry & Provenance Status Strip */}

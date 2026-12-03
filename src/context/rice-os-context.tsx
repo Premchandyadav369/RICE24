@@ -372,7 +372,11 @@ export interface LiveTelemetrySnapshot {
   socGkg: number;
 }
 
+export type AppLang = 'en' | 'te';
+
 interface RiceOsContextValue {
+  lang: AppLang;
+  setLang: (lang: AppLang) => void;
   activePlot: SharedPlotContext;
   setActivePlot: (next: SharedPlotContext) => void;
   selectHubById: (hubId: string) => void;
@@ -388,10 +392,12 @@ interface RiceOsContextValue {
 }
 
 const STORAGE_KEY = 'rice_os_active_plot_v1';
+const LANG_STORAGE_KEY = 'rice_os_lang_v1';
 
 const RiceOsContext = createContext<RiceOsContextValue | null>(null);
 
 export function RiceOsProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<AppLang>('en');
   const [activePlot, setActivePlotState] = useState<SharedPlotContext>(DEFAULT_PLOT_CONTEXT);
   const [telemetry, setTelemetry] = useState<LiveTelemetrySnapshot>({
     syncing: false,
@@ -405,9 +411,14 @@ export function RiceOsProvider({ children }: { children: ReactNode }) {
     socGkg: 8.4,
   });
 
-  // Restore saved plot across / and /digital-twin
+  // Restore saved plot and language across / and /digital-twin
   useEffect(() => {
     try {
+      const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+      if (savedLang === 'en' || savedLang === 'te') {
+        setLangState(savedLang);
+        document.documentElement.lang = savedLang;
+      }
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as SharedPlotContext;
@@ -415,6 +426,18 @@ export function RiceOsProvider({ children }: { children: ReactNode }) {
           setActivePlotState(parsed);
         }
       }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const setLang = useCallback((nextLang: AppLang) => {
+    setLangState(nextLang);
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = nextLang;
+    }
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, nextLang);
     } catch {
       // Ignore storage errors
     }
@@ -566,6 +589,8 @@ export function RiceOsProvider({ children }: { children: ReactNode }) {
   return (
     <RiceOsContext.Provider
       value={{
+        lang,
+        setLang,
         activePlot,
         setActivePlot: persistPlot,
         selectHubById,

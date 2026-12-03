@@ -5,47 +5,79 @@ import { RiceLogo } from '@/components/icons/rice-logo';
 import CommandPalette from '@/components/layout/command-palette';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { Menu } from 'lucide-react';
+import { Menu, Languages } from 'lucide-react';
 import { useState } from 'react';
-
-const navLinks = [
-  { href: '/#platform', label: 'Platform' },
-  { href: '/digital-twin', label: 'Digital Twin' },
-  { href: '/#how-it-works', label: 'Flow' },
-  { href: '/#analytics', label: 'Analytics' },
-  { href: '/#traction', label: 'Economics' },
-  { href: '/#team', label: 'Team' },
-];
+import { useRiceOs } from '@/context/rice-os-context';
 
 export default function Header() {
   const [open, setOpen] = useState(false);
+  const { lang, setLang } = useRiceOs();
+  const isTe = lang === 'te';
+
+  const navLinks = [
+    { href: '/#platform', label: isTe ? 'వేదిక' : 'Platform' },
+    { href: '/digital-twin', label: isTe ? 'డిజిటల్ ట్విన్' : 'Digital Twin' },
+    { href: '/#how-it-works', label: isTe ? 'ప్రక్రియ' : 'Flow' },
+    { href: '/#analytics', label: isTe ? 'విశ్లేషణ' : 'Analytics' },
+    { href: '/#traction', label: isTe ? 'ఆర్థికం' : 'Economics' },
+    { href: '/#team', label: isTe ? 'బృందం' : 'Team' },
+  ];
+
+  const langToggle = (
+    <div
+      role="group"
+      aria-label="Language switch English or Telugu"
+      className="inline-flex items-center rounded-lg border border-amber-200/90 bg-[#FAF8F2] p-0.5 text-[11px] font-semibold"
+    >
+      <button
+        type="button"
+        onClick={() => setLang('en')}
+        className={`cursor-pointer rounded-md px-2 py-1 transition-colors ${
+          lang === 'en' ? 'bg-[#0A3B1E] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-950'
+        }`}
+      >
+        EN
+      </button>
+      <button
+        type="button"
+        onClick={() => setLang('te')}
+        className={`cursor-pointer rounded-md px-2 py-1 transition-colors ${
+          lang === 'te' ? 'bg-[#0A3B1E] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-950'
+        }`}
+      >
+        తెలుగు
+      </button>
+    </div>
+  );
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
+    <header className="sticky top-0 z-50 w-full border-b border-amber-200/60 bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link href="/" aria-label="RICE Home">
           <RiceLogo className="h-7 w-auto" />
         </Link>
 
-        <nav className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
+        <nav key={lang} className="rice-lang-fade hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
           {navLinks.map((link) => (
-            <Link key={link.href} href={link.href} className="transition-colors hover:text-slate-900">
+            <Link key={link.href} href={link.href} className="transition-colors hover:text-[#0A3B1E]">
               {link.label}
             </Link>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-2.5 md:flex">
+          {langToggle}
           <CommandPalette />
-          <Link href="#pilot" className="px-3 py-1.5 text-sm font-medium text-slate-600 hover:text-slate-900">
-            Contact
+          <Link href="/#pilot" className="px-2.5 py-1.5 text-sm font-medium text-slate-600 hover:text-slate-900">
+            {isTe ? 'సంప్రదించండి' : 'Contact'}
           </Link>
-          <Button asChild size="sm" className="h-8 rounded-lg bg-[#0F5132] px-3.5 text-xs font-medium text-white hover:bg-[#0B3D26]">
-            <Link href="#platform">Live Platform</Link>
+          <Button asChild size="sm" className="h-8 rounded-lg bg-[#0A3B1E] px-3.5 text-xs font-medium text-white hover:bg-[#082d17]">
+            <Link href="/#platform">{isTe ? 'లైవ్ ప్లాట్‌ఫామ్' : 'Live Platform'}</Link>
           </Button>
         </div>
 
-        <div className="md:hidden">
+        <div className="flex items-center gap-2 md:hidden">
+          {langToggle}
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="h-8 w-8">
@@ -54,8 +86,9 @@ export default function Header() {
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-64 bg-white">
-              <div className="mb-6 mt-2">
+              <div className="mb-6 mt-2 flex items-center justify-between">
                 <RiceLogo className="h-7 w-auto" />
+                <Languages className="h-4 w-4 text-emerald-700" />
               </div>
               <nav className="flex flex-col gap-2">
                 {navLinks.map((link) => (
@@ -69,11 +102,11 @@ export default function Header() {
                   </Link>
                 ))}
                 <Link
-                  href="#pilot"
+                  href="/#pilot"
                   onClick={() => setOpen(false)}
                   className="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
                 >
-                  Request Pilot
+                  {isTe ? 'పైలట్ బుక్ చేయండి' : 'Request Pilot'}
                 </Link>
               </nav>
             </SheetContent>

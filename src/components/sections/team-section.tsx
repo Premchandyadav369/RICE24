@@ -1,6 +1,7 @@
 'use client';
 
 import { MapPin, ShieldCheck, Cpu, Truck, Network } from 'lucide-react';
+import { useRiceOs } from '@/context/rice-os-context';
 
 interface FounderProfile {
   initials: string;
@@ -54,26 +55,33 @@ const FOUNDERS: FounderProfile[] = [
 ];
 
 export default function TeamSection() {
+  const { lang } = useRiceOs();
+  const isTe = lang === 'te';
+
   return (
-    <section id="team" className="border-t border-slate-200 bg-white py-16 sm:py-24">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+    <section id="team" className="border-t border-slate-200 bg-[#FAF8F2]/60 py-16 sm:py-24">
+      <div key={lang} className="rice-lang-fade mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-900">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
-              Leadership &amp; Founding Team
+              {isTe ? 'నాయకత్వం & వ్యవస్థాపక బృందం' : 'Leadership & Founding Team'}
             </div>
             <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
-              Built from the field outward by operators &amp; engineers.
+              {isTe
+                ? 'క్షేత్ర స్థాయి అనుభవం & సాంకేతిక నిపుణులచే నిర్మించబడింది.'
+                : 'Built from the field outward by operators & engineers.'}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Rooted in Palamaner &amp; Chittoor with one clear mandate: turn smallholder farming from distress-price gambling into predictable, data-backed enterprise infrastructure.
+              {isTe
+                ? 'పలమనేరు & చిత్తూరు కేంద్రంగా, చిన్న రైతుల సాగును శాస్త్రీయ మరియు లాభదాయక వ్యవస్థగా మార్చడమే మా లక్ష్యం.'
+                : 'Rooted in Palamaner & Chittoor with one clear mandate: turn smallholder farming from distress-price gambling into predictable, data-backed enterprise infrastructure.'}
             </p>
           </div>
 
-          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-mono text-xs text-slate-600">
+          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-200 bg-white px-3 py-1.5 font-mono text-xs text-slate-700">
             <MapPin className="h-3.5 w-3.5 text-emerald-700" />
-            <span>HQ: Palamaner, Andhra Pradesh</span>
+            <span>{isTe ? 'ప్రధాన కార్యాలయం: పలమనేరు, AP' : 'HQ: Palamaner, Andhra Pradesh'}</span>
           </div>
         </div>
 
