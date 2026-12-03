@@ -24,17 +24,18 @@ export default function Footer() {
             <div>
               <div className="font-semibold text-slate-900">Product</div>
               <ul className="mt-3 space-y-2 text-slate-500">
-                <li><Link href="#platform" className="hover:text-slate-900">India GIS Map</Link></li>
-                <li><Link href="#platform" className="hover:text-slate-900">s4ag Workbench</Link></li>
-                <li><Link href="#platform" className="hover:text-slate-900">Mandi Index</Link></li>
+                <li><Link href="/#platform" className="hover:text-slate-900">Live OS &amp; GIS Map</Link></li>
+                <li><Link href="/digital-twin" className="hover:text-slate-900">6-Reality Digital Twin</Link></li>
+                <li><Link href="/#design-philosophy" className="hover:text-slate-900">14 Hubs &amp; 13 Crops</Link></li>
               </ul>
             </div>
             <div>
               <div className="font-semibold text-slate-900">Company</div>
               <ul className="mt-3 space-y-2 text-slate-500">
-                <li><Link href="#how-it-works" className="hover:text-slate-900">Architecture</Link></li>
-                <li><Link href="#traction" className="hover:text-slate-900">Unit Economics</Link></li>
-                <li><Link href="#pilot" className="hover:text-slate-900">Book a Pilot</Link></li>
+                <li><Link href="/#how-it-works" className="hover:text-slate-900">End-to-End Flow</Link></li>
+                <li><Link href="/#traction" className="hover:text-slate-900">Unit Economics</Link></li>
+                <li><Link href="/#team" className="hover:text-slate-900">Founding Team</Link></li>
+                <li><Link href="/#pilot" className="hover:text-slate-900">Book a Pilot</Link></li>
               </ul>
             </div>
             <div className="col-span-2 sm:col-span-1">

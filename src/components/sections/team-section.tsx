@@ -1,77 +1,117 @@
+'use client';
 
-import Image from 'next/image';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { MapPin, ShieldCheck, Cpu, Truck, Network } from 'lucide-react';
 
-interface TeamMember {
+interface FounderProfile {
+  initials: string;
   name: string;
   role: string;
-  line: string;
-  avatarUrl?: string;
-  initials: string;
+  focusTag: string;
+  pillar: string;
+  description: string;
+  icon: typeof Cpu;
+  accentBg: string;
+  accentText: string;
 }
 
-const coreTeamMembers: TeamMember[] = [
-  { name: "Premchand Yadav", role: "Founder & CEO", line: "Student Founder,Futuristic Technocrat, bold vision", avatarUrl: "https://i.postimg.cc/Kztrs6nc/premphoto1-removebg-preview.png", initials: "PY" },
-  { name: "Kiran Kumar Reddy", role: "COO", line: "Ops, finance, agri networks expert", avatarUrl: "https://i.postimg.cc/ncWzYcdf/image.png", initials: "KR" },
-  { name: "Stephen", role: "Tech Lead", line: "Backend & mobile systems builder", avatarUrl: "https://i.postimg.cc/CL4bLY5y/Whats-App-Image-2025-05-20-at-16-28-23-deeb7ad2.jpg", initials: "S" },
-  { name: "SriHarsha Vardhan", role: "UI/UX Lead", line: "Vernacular-first designer", avatarUrl: "https://i.postimg.cc/BQpW4LGx/harsha1.jpg", initials: "SV" },
-  { name: "Praneeth", role: "Marketing", line: "Rural-urban outreach & GTM expert", avatarUrl: "https://i.postimg.cc/VsqTTTRV/praneeth.jpg", initials: "P" },
-  { name: "Suheb", role: "UI/UX Designer", line: "Detail-driven. Clean. Adaptive. Empathetic. Visual.", avatarUrl: "https://i.postimg.cc/J4ZLv2n1/Whats-App-Image-2025-05-21-at-17-06-54-5b7b43d0.jpg", initials: "SU" },
+const FOUNDERS: FounderProfile[] = [
+  {
+    initials: 'VP',
+    name: 'V C Premchand Yadav',
+    role: 'Founder & CEO',
+    focusTag: 'Product, AI & Agri-OS Architecture',
+    pillar: 'Palantir Ontology · Digital Twin · Product Strategy',
+    description:
+      'Leads RICE’s end-to-end Agri-OS architecture, uniting satellite/weather telemetry, s4ag agronomy intelligence, and direct farmer-to-buyer settlement workflows.',
+    icon: Cpu,
+    accentBg: 'bg-[#0A3B1E]',
+    accentText: 'text-amber-300',
+  },
+  {
+    initials: 'PK',
+    name: 'P R Kiran Kumar Reddy',
+    role: 'Co-Founder & COO',
+    focusTag: 'Field Operations, FPOs & Cold-Chain',
+    pillar: 'Micro-Storage Hubs · OSRM Logistics · CHC Execution',
+    description:
+      'Directs district-level rollout starting from Palamaner & Chittoor across South India—managing FPO clusters, cold-room utilization, and reliable pickup dispatch.',
+    icon: Truck,
+    accentBg: 'bg-sky-900',
+    accentText: 'text-sky-200',
+  },
+  {
+    initials: 'KS',
+    name: 'Kurapati SriHarshaVardhan',
+    role: 'Co-Founder',
+    focusTag: 'Market Linkages & Growth Infrastructure',
+    pillar: 'B2B Offtake · Mandi Network · Institutional Partnerships',
+    description:
+      'Drives B2B buyer corridors, e-NAM/APMC realization benchmarks, and institutional partnerships across input networks, agronomy bodies, and credit desks.',
+    icon: Network,
+    accentBg: 'bg-slate-900',
+    accentText: 'text-emerald-300',
+  },
 ];
-
-const mentorMember: TeamMember = { name: "Karthik Barma", role: "Mentor", line: "Serial founder, innovation advisor", avatarUrl: "https://i.postimg.cc/C5DV6H7p/karthik.jpg", initials: "KB" };
 
 export default function TeamSection() {
   return (
-    <section id="team" className="py-16 md:py-24 bg-amber-50/50">
-      <div className="container mx-auto px-4 md:px-6">
-        <div className="text-center mb-12 md:mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-foreground">
-            Meet the <span className="text-primary">Driving Force</span>
-          </h2>
-          <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
-            A passionate team dedicated to revolutionizing agriculture for small farmers in India.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-          {coreTeamMembers.map((member) => (
-            <Card key={member.name} className="shadow-lg hover:shadow-xl transition-shadow duration-300">
-              <CardHeader className="items-center text-center">
-                <Avatar className="w-24 h-24 mb-4 border-2 border-primary">
-                  <AvatarImage src={member.avatarUrl || `https://placehold.co/100x100.png`} alt={member.name} data-ai-hint="profile person" />
-                  <AvatarFallback className="text-2xl bg-muted text-muted-foreground">{member.initials}</AvatarFallback>
-                </Avatar>
-                <CardTitle className="text-xl">{member.name}</CardTitle>
-                <CardDescription className="text-primary font-medium">{member.role}</CardDescription>
-              </CardHeader>
-              <CardContent className="text-center">
-                <p className="text-sm text-muted-foreground">{member.line}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        <div className="mt-16 md:mt-20">
-          <h3 className="text-2xl md:text-3xl font-semibold text-center text-foreground mb-8">
-            Our <span className="text-primary">Mentor</span>
-          </h3>
-          <div className="flex justify-center">
-            <Card key={mentorMember.name} className="shadow-xl hover:shadow-2xl transition-shadow duration-300 max-w-sm border-2 border-accent/50 bg-background">
-              <CardHeader className="items-center text-center">
-                <Avatar className="w-28 h-28 mb-4 border-2 border-accent">
-                  <AvatarImage src={mentorMember.avatarUrl || `https://placehold.co/120x120.png`} alt={mentorMember.name} data-ai-hint="profile person mentor" />
-                  <AvatarFallback className="text-3xl bg-muted text-muted-foreground">{mentorMember.initials}</AvatarFallback>
-                </Avatar>
-                <CardTitle className="text-2xl">{mentorMember.name}</CardTitle>
-                <CardDescription className="text-accent font-semibold text-lg">{mentorMember.role}</CardDescription>
-              </CardHeader>
-              <CardContent className="text-center">
-                <p className="text-base text-muted-foreground">{mentorMember.line}</p>
-              </CardContent>
-            </Card>
+    <section id="team" className="border-t border-slate-200 bg-white py-16 sm:py-24">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-900">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
+              Leadership &amp; Founding Team
+            </div>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
+              Built from the field outward by operators &amp; engineers.
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              Rooted in Palamaner &amp; Chittoor with one clear mandate: turn smallholder farming from distress-price gambling into predictable, data-backed enterprise infrastructure.
+            </p>
           </div>
+
+          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-mono text-xs text-slate-600">
+            <MapPin className="h-3.5 w-3.5 text-emerald-700" />
+            <span>HQ: Palamaner, Andhra Pradesh</span>
+          </div>
+        </div>
+
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
+          {FOUNDERS.map((f) => {
+            const Icon = f.icon;
+            return (
+              <div
+                key={f.name}
+                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/50 p-6 transition-colors hover:border-emerald-300 hover:bg-white"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div
+                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl font-mono text-sm font-bold tracking-tight shadow-xs ${f.accentBg} ${f.accentText}`}
+                    >
+                      {f.initials}
+                    </div>
+                    <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-700">
+                      <Icon className="h-3 w-3 text-emerald-700" />
+                      {f.role}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-5 text-lg font-semibold tracking-tight text-slate-950">
+                    {f.name}
+                  </h3>
+                  <div className="mt-0.5 text-xs font-medium text-emerald-800">{f.focusTag}</div>
+
+                  <p className="mt-3 text-xs leading-relaxed text-slate-600">{f.description}</p>
+                </div>
+
+                <div className="mt-5 border-t border-slate-200/80 pt-3 font-mono text-[10px] font-medium uppercase tracking-wider text-slate-500">
+                  {f.pillar}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>

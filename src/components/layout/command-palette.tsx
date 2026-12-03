@@ -88,6 +88,16 @@ export default function CommandPalette() {
           setOpen(false);
         },
       },
+      {
+        id: 'page-team',
+        label: 'Founding Team & Leadership',
+        category: 'Section' as const,
+        detail: 'V C Premchand Yadav, P R Kiran Kumar Reddy, Kurapati SriHarshaVardhan',
+        action: () => {
+          document.getElementById('team')?.scrollIntoView({ behavior: 'smooth' });
+          setOpen(false);
+        },
+      },
       ...WORKSPACE_ITEMS.map((w) => ({
         id: `tab-${w.id}`,
         label: w.label,

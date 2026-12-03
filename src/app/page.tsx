@@ -1,7 +1,8 @@
 import HeroSection from '@/components/sections/hero-section';
 import PlatformShowcase from '@/components/sections/platform-showcase';
-import OrganicAnalyticsSection from '@/components/sections/organic-analytics-section';
 import DesignPhilosophySection from '@/components/sections/design-philosophy-section';
+import OrganicAnalyticsSection from '@/components/sections/organic-analytics-section';
+import TeamSection from '@/components/sections/team-section';
 import {
   HowItWorksSection,
   MissionAndImprovementsSection,
@@ -17,16 +18,34 @@ import {
 export default function HomePage() {
   return (
     <>
+      {/* 1. Enterprise Gateway & Role Entry */}
       <HeroSection />
+
+      {/* 2. Core Operating System (17 Live Interconnected Workspaces + Telemetry Mesh) */}
       <PlatformShowcase />
-      <DesignPhilosophySection />
-      <OrganicAnalyticsSection />
+
+      {/* 3. System Flow: How Seed-to-Settlement Works End-to-End */}
       <HowItWorksSection />
-      <FlywheelAndMoatsSection />
+
+      {/* 4. Engineering Design Philosophy & Interactive 14-Hub / 13-Crop Matrix */}
+      <DesignPhilosophySection />
+
+      {/* 5. Live Regional & Crop Analytics */}
+      <OrganicAnalyticsSection />
+
+      {/* 6. Mission, Impact Calculators & Compounding Flywheel Moats */}
       <MissionAndImprovementsSection />
       <ImpactCalculatorsSection />
+      <FlywheelAndMoatsSection />
+
+      {/* 7. Unit Economics, Roadmaps & Governance */}
       <TractionSection />
       <TrustAndRoadmapSection />
+
+      {/* 8. Founding Team & Field Leadership */}
+      <TeamSection />
+
+      {/* 9. Partners & District Pilot Onboarding */}
       <PartnersAndPilotSection />
     </>
   );

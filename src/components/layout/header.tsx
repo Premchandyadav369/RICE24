@@ -9,11 +9,12 @@ import { Menu } from 'lucide-react';
 import { useState } from 'react';
 
 const navLinks = [
-  { href: '#platform', label: 'Platform' },
+  { href: '/#platform', label: 'Platform' },
   { href: '/digital-twin', label: 'Digital Twin' },
-  { href: '#analytics', label: 'Analytics' },
-  { href: '#mission', label: 'Mission' },
-  { href: '#traction', label: 'Economics' },
+  { href: '/#how-it-works', label: 'Flow' },
+  { href: '/#analytics', label: 'Analytics' },
+  { href: '/#traction', label: 'Economics' },
+  { href: '/#team', label: 'Team' },
 ];
 
 export default function Header() {
