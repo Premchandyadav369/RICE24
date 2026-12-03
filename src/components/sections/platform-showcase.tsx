@@ -45,6 +45,7 @@ import TopFarmingSuite from './top-farming-suite';
 import PesticidesOrganicPlottingSuite from './pesticides-organic-plotting-suite';
 import AgriReferencesSuite from './agri-references-suite';
 import RuralUtilitiesSuite from './rural-utilities-suite';
+import GoogleMapsAgriSuite from './google-maps-agri-suite';
 import InterconnectCommandBar from './interconnect-command-bar';
 import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
 import type { SharedPlotContext } from '@/types/rice-context';
@@ -78,7 +79,8 @@ type TabKey =
   | 'farming'
   | 'inputs-plotter'
   | 'references'
-  | 'rural-utils';
+  | 'rural-utils'
+  | 'gmaps';
 
 type DomainKey = 'field' | 'agronomy-hub' | 'markets' | 'finance-ops' | 'intelligence';
 
@@ -119,9 +121,9 @@ export default function PlatformShowcase() {
   const domains: { id: DomainKey; label: string; icon: any; items: TabKey[] }[] = [
     {
       id: 'field',
-      label: isTe ? '1. పొలం & GIS మ్యాప్' : '1. Field, GIS & Plotter',
+      label: isTe ? '1. పొలం & GIS మ్యాప్' : '1. Field, GIS & Google Maps',
       icon: Globe,
-      items: ['gis', 'inputs-plotter', 'ops', 'telemetry'],
+      items: ['gis', 'gmaps', 'inputs-plotter', 'ops', 'telemetry'],
     },
     {
       id: 'agronomy-hub',
@@ -151,6 +153,7 @@ export default function PlatformShowcase() {
 
   const tabs: { id: TabKey; domain: DomainKey; label: string; icon: any; url: string }[] = [
     { id: 'gis', domain: 'field', label: isTe ? 'పలమనేరు & ఇండియా GIS' : 'India GIS Map', icon: Globe, url: 'india-command' },
+    { id: 'gmaps', domain: 'field', label: isTe ? 'గూగుల్ మ్యాప్స్ & రూట్స్' : 'Google Maps & Routes', icon: MapPin, url: 'google-maps-logistics' },
     { id: 'inputs-plotter', domain: 'field', label: isTe ? 'మందులు, సేంద్రీయ & ఫీల్డ్ ప్లాటర్' : 'Field Plotter & Pesticides/Organic', icon: Beaker, url: 'inputs-plotter' },
     { id: 'ops', domain: 'field', label: isTe ? 'స్ప్రే, ఆకు పరీక్ష & కోల్డ్' : 'Spray, Leaf AI & Cold Store', icon: CloudRain, url: 'field-ops' },
     { id: 'telemetry', domain: 'field', label: isTe ? 'NDVI, డ్రిప్ & e-NAM' : 'NDVI, Smart Drip & e-NAM', icon: Satellite, url: 'ndvi-drip-assay' },
@@ -423,6 +426,7 @@ export default function PlatformShowcase() {
             {activeTab === 'inputs-plotter' && <PesticidesOrganicPlottingSuite />}
             {activeTab === 'references' && <AgriReferencesSuite />}
             {activeTab === 'rural-utils' && <RuralUtilitiesSuite />}
+            {activeTab === 'gmaps' && <GoogleMapsAgriSuite />}
           </div>
 
           {/* Live Telemetry & Provenance Status Strip */}
