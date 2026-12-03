@@ -62,6 +62,30 @@ export default function FieldOpsSuite({ sharedPlot }: { sharedPlot?: SharedPlotC
   const [slots, setSlots] = useState<SpraySlot[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
 
+  const [googleWeather, setGoogleWeather] = useState<{
+    current?: {
+      condition: string;
+      tempC: number;
+      dewPointC: number;
+      relativeHumidity: number;
+      uvIndex: number;
+      windKmh: number;
+      windGustKmh: number;
+      rainProbPct: number;
+      vpdKpa: number;
+      dewSpreadC: number;
+    };
+    forecast5d?: {
+      date: string;
+      condition: string;
+      tempMaxC: number;
+      tempMinC: number;
+      rainProbPct: number;
+      rainMm: number;
+      gddBase10: number;
+    }[];
+  } | null>(null);
+
   const [leafPreview, setLeafPreview] = useState<string | null>(null);
   const [leafType, setLeafType] = useState('tomato-spots');
   const [aiLeafDiag, setAiLeafDiag] = useState<{
@@ -81,9 +105,16 @@ export default function FieldOpsSuite({ sharedPlot }: { sharedPlot?: SharedPlotC
   const loadSprayWindow = async (lat: number, lon: number) => {
     setLoadingSlots(true);
     try {
-      const res = await fetch(`/api/spray-window?lat=${lat}&lon=${lon}`);
-      const data = await res.json();
+      const [sprayRes, gWeatherRes] = await Promise.all([
+        fetch(`/api/spray-window?lat=${lat}&lon=${lon}`),
+        fetch(`/api/google-maps/weather?lat=${lat}&lon=${lon}`),
+      ]);
+      const data = await sprayRes.json();
       if (Array.isArray(data.slots)) setSlots(data.slots.slice(0, 12));
+      if (gWeatherRes.ok) {
+        const gw = await gWeatherRes.json();
+        if (gw?.current) setGoogleWeather(gw);
+      }
     } finally {
       setLoadingSlots(false);
     }
@@ -170,6 +201,81 @@ export default function FieldOpsSuite({ sharedPlot }: { sharedPlot?: SharedPlotC
 
   return (
     <div className="space-y-6 bg-white p-5 sm:p-6">
+      {/* Live Google Maps Weather API + Agronomic VPD / Dew-Point Telemetry */}
+      {googleWeather?.current && (
+        <div className="rounded-xl border border-emerald-200 bg-[#FAF8F2] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/60 pb-2.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#0A3B1E]">
+              <span>Google Maps Weather API · Live Microclimate</span>
+              <span className="rounded bg-white px-2 py-0.5 font-mono text-[10px] text-slate-700">
+                {googleWeather.current.condition}
+              </span>
+            </div>
+            <span className="font-mono text-[11px] font-semibold text-emerald-900">
+              {googleWeather.current.dewSpreadC <= 3.5 || googleWeather.current.relativeHumidity >= 82
+                ? 'High Blight Dew Risk'
+                : googleWeather.current.vpdKpa > 1.6
+                  ? 'High VPD · Drip Recommended'
+                  : 'Optimal Transpiration Window'}
+            </span>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-6">
+            <div>
+              <div className="text-[10px] font-medium uppercase tracking-wider text-slate-500">Temp / Feels</div>
+              <div className="font-mono text-sm font-semibold text-slate-950 tabular-nums">
+                {googleWeather.current.tempC}°C
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] font-medium uppercase tracking-wider text-slate-500">Humidity</div>
+              <div className="font-mono text-sm font-semibold text-slate-950 tabular-nums">
+                {googleWeather.current.relativeHumidity}%
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] font-medium uppercase tracking-wider text-slate-500">Dew Pt / Spread</div>
+              <div className="font-mono text-sm font-semibold text-slate-950 tabular-nums">
+                {googleWeather.current.dewPointC}°C ({googleWeather.current.dewSpreadC}°)
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] font-medium uppercase tracking-wider text-slate-500">Canopy VPD</div>
+              <div className="font-mono text-sm font-semibold text-sky-800 tabular-nums">
+                {googleWeather.current.vpdKpa} kPa
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] font-medium uppercase tracking-wider text-slate-500">Wind / Gust</div>
+              <div className="font-mono text-sm font-semibold text-slate-950 tabular-nums">
+                {googleWeather.current.windKmh} / {googleWeather.current.windGustKmh} km/h
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] font-medium uppercase tracking-wider text-slate-500">UV / Rain Prob</div>
+              <div className="font-mono text-sm font-semibold text-amber-800 tabular-nums">
+                UV {googleWeather.current.uvIndex} · {googleWeather.current.rainProbPct}%
+              </div>
+            </div>
+          </div>
+
+          {Array.isArray(googleWeather.forecast5d) && googleWeather.forecast5d.length > 0 && (
+            <div className="mt-3 grid gap-2 border-t border-amber-200/60 pt-3 sm:grid-cols-5">
+              {googleWeather.forecast5d.map((d) => (
+                <div key={d.date} className="rounded-lg border border-slate-200 bg-white p-2 text-[11px] tabular-nums">
+                  <div className="font-mono text-[10px] font-semibold text-slate-500">{d.date.slice(5)}</div>
+                  <div className="truncate font-semibold text-slate-900">{d.condition}</div>
+                  <div className="mt-0.5 font-mono text-slate-700">
+                    {d.tempMinC}°–{d.tempMaxC}°C · {d.rainMm}mm
+                  </div>
+                  <div className="font-mono text-[10px] text-emerald-700">GDD +{d.gddBase10}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* 1. 24-Hour Spray & Irrigation Weather Window */}
       <div className="rounded-xl border border-slate-200 p-5">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">

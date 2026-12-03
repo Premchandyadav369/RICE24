@@ -490,9 +490,10 @@ export function RiceOsProvider({ children }: { children: ReactNode }) {
       const target = overridePlot ?? activePlot;
       setTelemetry((prev) => ({ ...prev, syncing: true }));
       try {
-        const [soilRes, weatherRes] = await Promise.all([
+        const [soilRes, weatherRes, gWeatherRes] = await Promise.all([
           fetch(`/api/elevation-soil?lat=${target.lat}&lon=${target.lon}`),
           fetch('/api/india-weather'),
+          fetch(`/api/google-maps/weather?lat=${target.lat}&lon=${target.lon}`),
         ]);
 
         let nextPh = target.soilPh;
@@ -533,6 +534,18 @@ export function RiceOsProvider({ children }: { children: ReactNode }) {
             nextTemp = matched.weather.temperatureC ?? nextTemp;
             nextHum = matched.weather.humidityPct ?? nextHum;
             nextMoist = matched.weather.soilMoisturePct ?? nextMoist;
+          }
+        }
+
+        if (gWeatherRes.ok) {
+          const gw = await gWeatherRes.json();
+          if (gw?.current) {
+            nextTemp = gw.current.tempC ?? nextTemp;
+            nextHum = gw.current.relativeHumidity ?? nextHum;
+            if (typeof gw.totalRain5dMm === 'number' && gw.totalRain5dMm > 0) {
+              nextRain = gw.totalRain5dMm;
+            }
+            nextWeatherSrc = `Google Weather API + ${nextWeatherSrc}`;
           }
         }
 

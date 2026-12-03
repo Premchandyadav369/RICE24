@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { APIProvider, Map, AdvancedMarker, Pin, useMap } from '@vis.gl/react-google-maps';
-import { MapPin, Navigation, Search, KeyRound, ExternalLink, Layers, Truck } from 'lucide-react';
+import { MapPin, Navigation, Search, KeyRound, ExternalLink, Layers, Truck, CloudSun } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
 
 interface PlaceResult {
@@ -62,6 +62,33 @@ export default function GoogleMapsAgriSuite() {
     null
   );
   const [routingBusy, setRoutingBusy] = useState<boolean>(false);
+  const [liveWeather, setLiveWeather] = useState<{
+    condition: string;
+    tempC: number;
+    relativeHumidity: number;
+    vpdKpa: number;
+    windKmh: number;
+    rainProbPct: number;
+    totalRain5dMm?: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!activeKey) return;
+    let cancelled = false;
+    fetch(`/api/google-maps/weather?lat=${activePlot.lat}&lon=${activePlot.lon}`, {
+      headers: sessionKey.trim() ? { 'x-demo-maps-key': sessionKey.trim() } : {},
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!cancelled && d?.current) {
+          setLiveWeather({ ...d.current, totalRain5dMm: d.totalRain5dMm });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activePlot.lat, activePlot.lon, activeKey, sessionKey]);
 
   const runPlacesSearch = async (queryOverride?: string) => {
     const q = (queryOverride ?? searchQuery).trim();
@@ -277,6 +304,22 @@ export default function GoogleMapsAgriSuite() {
           {errorMsg && (
             <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
               {errorMsg}
+            </div>
+          )}
+
+          {liveWeather && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-[#FAF8F2] px-4 py-2.5 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0A3B1E]">
+                <CloudSun className="h-4 w-4 text-amber-600" />
+                Google Weather ({activePlot.hubName}): {liveWeather.condition}
+              </span>
+              <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-700 tabular-nums">
+                <span>{liveWeather.tempC}°C</span>
+                <span>RH {liveWeather.relativeHumidity}%</span>
+                <span>VPD {liveWeather.vpdKpa} kPa</span>
+                <span>Wind {liveWeather.windKmh} km/h</span>
+                <span>5d Rain {liveWeather.totalRain5dMm ?? 0} mm ({liveWeather.rainProbPct}%)</span>
+              </div>
             </div>
           )}
 
