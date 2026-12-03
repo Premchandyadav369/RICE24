@@ -4,7 +4,12 @@ import { useState, useMemo } from 'react';
 import { BookOpen, ExternalLink, Compass, ShieldCheck, FlaskConical, Landmark } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
 
-type RefCategory = 'All' | 'Universities & ICAR' | 'Satellite & Soil Science' | 'Market, MRL & Policy';
+type RefCategory =
+  | 'All'
+  | 'Peer-Reviewed (PubMed)'
+  | 'Universities & ICAR'
+  | 'Satellite & Soil Science'
+  | 'Market, MRL & Policy';
 
 interface AgriReferenceItem {
   id: string;
@@ -19,6 +24,45 @@ interface AgriReferenceItem {
 }
 
 const AGRI_REFERENCES: AgriReferenceItem[] = [
+  {
+    id: 'pubmed-awd',
+    category: 'Peer-Reviewed (PubMed)',
+    institution: 'PubMed PMID: 39572721 & 37932575',
+    titleEn: 'Alternate Wetting & Drying (AWD) Water Productivity & P-Solubilization',
+    titleTe: 'వరిలో AWD నీటి ఆదా విధానం & భాస్వరం (P) సమతుల్యత',
+    formulaOrSpec: 'AWD Paddy: ↑ Water Productivity | Pair with PSB due to ↓ P availability under AWD (PMID 37932575)',
+    summaryEn:
+      'Peer-reviewed trials confirm AWD boosts rice water productivity while highlighting reduced soil P mobility—validating RICE’s Soil NPK Lab pairing of AWD with Phosphate Solubilizing Bacteria (PSB).',
+    summaryTe:
+      'వరిలో ఆల్టర్నేట్ వెట్టింగ్ & డ్రైయింగ్ (AWD) నీటి సామర్థ్యాన్ని పెంచుతుందని మరియు PSB జీవ ఎరువుతో కలపడం అవసరమని శాస్త్రీయ పరిశోధనలు నిరూపిస్తున్నాయి.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/39572721/',
+  },
+  {
+    id: 'pubmed-fertigation',
+    category: 'Peer-Reviewed (PubMed)',
+    institution: 'PubMed PMID: 32564361 & 30500748',
+    titleEn: 'Organic + Soluble Drip Fertigation Improves Tomato Yield & Cuts N Leaching',
+    titleTe: 'డ్రిప్ ఫెర్టిగేషన్ (సేంద్రీయ + NPK) ద్వారా టమాటా దిగుబడి పెరుగుదల & నత్రజని ఆదా',
+    formulaOrSpec: 'Soluble NPK + Organic Fertigation -> ↑ N-Use Efficiency & ↓ N Leaching (PMID 32564361 / 30500748)',
+    summaryEn:
+      'Demonstrates that blending soluble mineral fertilizers with organic extracts through drip irrigation raises Nitrogen Use Efficiency (NUE), boosts tomato fruit quality, and prevents groundwater nitrate leaching.',
+    summaryTe:
+      'డ్రిప్ ద్వారా సేంద్రీయ మరియు నీటిలో కరిగే ఎరువులను కలిపి ఇవ్వడం వల్ల నత్రజని వృథా తగ్గి టమాటా నాణ్యత మరియు దిగుబడి గణనీయంగా పెరుగుతాయి.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/32564361/',
+  },
+  {
+    id: 'pubmed-biocontrol',
+    category: 'Peer-Reviewed (PubMed)',
+    institution: 'PubMed PMID: 40005513 & 41522496',
+    titleEn: 'Trichoderma spp. Against Phytophthora & Rhizosphere Biofertilizers in Onion',
+    titleTe: 'ఫైటోఫ్తోరాపై ట్రైకోడెర్మా నియంత్రణ & ఉల్లిగడ్డలో సూక్ష్మజీవ ఎరువుల ప్రభావం',
+    formulaOrSpec: 'Trichoderma Biocontrol vs Phytophthora | Microbial Rhizosphere Allies (PMID 40005513 / 41522496)',
+    summaryEn:
+      'Grounds RICE’s Phytophthora Quick Wilt Trichoderma protocols for Kerala/Karnataka pepper and rhizobacteria/AMF biofertilizer recommendations for Nashik/Kurnool onion clusters.',
+    summaryTe:
+      'మిరియాలలో క్విక్ విల్ట్ నియంత్రణకు ట్రైకోడెర్మా మరియు ఉల్లి సాగులో జీవ ఎరువుల ప్రాముఖ్యతను ఈ పరిశోధనలు నిర్ధారిస్తున్నాయి.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/40005513/',
+  },
   {
     id: 'angrau',
     category: 'Universities & ICAR',
@@ -130,7 +174,15 @@ export default function AgriReferencesSuite() {
         </div>
 
         <div className="inline-flex flex-wrap gap-1 rounded-lg border border-amber-200/80 bg-white p-1">
-          {(['All', 'Universities & ICAR', 'Satellite & Soil Science', 'Market, MRL & Policy'] as RefCategory[]).map(
+          {(
+            [
+              'All',
+              'Peer-Reviewed (PubMed)',
+              'Universities & ICAR',
+              'Satellite & Soil Science',
+              'Market, MRL & Policy',
+            ] as RefCategory[]
+          ).map(
             (cat) => (
               <button
                 key={cat}
