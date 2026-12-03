@@ -2,6 +2,7 @@ import HeroSection from '@/components/sections/hero-section';
 import PlatformShowcase from '@/components/sections/platform-showcase';
 import DesignPhilosophySection from '@/components/sections/design-philosophy-section';
 import OrganicAnalyticsSection from '@/components/sections/organic-analytics-section';
+import SystemArchitectureTreesSection from '@/components/sections/system-architecture-trees';
 import TeamSection from '@/components/sections/team-section';
 import {
   HowItWorksSection,
@@ -24,10 +25,11 @@ export default function HomePage() {
       {/* 2. Core Operating System (17 Live Interconnected Workspaces + Telemetry Mesh) */}
       <PlatformShowcase />
 
-      {/* 3. System Flow: How Seed-to-Settlement Works End-to-End */}
+      {/* 3. System Flow & Interactive Architecture / Decision Trees */}
       <HowItWorksSection />
+      <SystemArchitectureTreesSection />
 
-      {/* 4. Engineering Design Philosophy & Interactive 14-Hub / 13-Crop Matrix */}
+      {/* 4. Engineering Design Philosophy & Interactive 24-Hub Matrix */}
       <DesignPhilosophySection />
 
       {/* 5. Live Regional & Crop Analytics */}

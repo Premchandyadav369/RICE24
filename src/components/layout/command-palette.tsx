@@ -83,6 +83,16 @@ export default function CommandPalette() {
         },
       },
       {
+        id: 'page-system-trees',
+        label: 'System Lineage Tree & Value-Chain Flow',
+        category: 'Section' as const,
+        detail: 'Interactive 4-tier OS architecture tree, decision tree & rupee waterfall',
+        action: () => {
+          document.getElementById('system-trees')?.scrollIntoView({ behavior: 'smooth' });
+          setOpen(false);
+        },
+      },
+      {
         id: 'page-team',
         label: 'Founding Team & Leadership',
         category: 'Section' as const,
