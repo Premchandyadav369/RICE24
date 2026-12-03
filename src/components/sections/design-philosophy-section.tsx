@@ -1,6 +1,7 @@
 'use client';
 
 import { Compass, Cpu, ShieldCheck, Globe2, ArrowUpRight } from 'lucide-react';
+import { ALL_PLOT_HUBS } from '@/context/rice-os-context';
 
 const DESIGN_PILLARS = [
   {
@@ -23,23 +24,6 @@ const DESIGN_PILLARS = [
   },
 ];
 
-const REGIONAL_CROPS_MATRIX = [
-  { hubId: 'palamaner', hub: 'Palamaner, AP', crop: 'Tomato', soil: 'Red Sandy Loam', tag: 'Proving Ground' },
-  { hubId: 'madanapalle', hub: 'Madanapalle, AP', crop: 'Tomato', soil: 'Red Sandy Loam', tag: 'Asia Tomato Hub' },
-  { hubId: 'chittoor', hub: 'Chittoor, AP', crop: 'Mango', soil: 'Red Loam', tag: 'Export Pulp' },
-  { hubId: 'guntur', hub: 'Guntur, AP', crop: 'Red Chilli', soil: 'Black Vertisol', tag: 'Spice Corridor' },
-  { hubId: 'nizamabad', hub: 'Nizamabad, TG', crop: 'Turmeric', soil: 'Red Loam', tag: 'GI Curcumin' },
-  { hubId: 'warangal', hub: 'Warangal, TG', crop: 'Cotton', soil: 'Deep Black Soil', tag: 'FPO Cluster' },
-  { hubId: 'thanjavur', hub: 'Thanjavur, TN', crop: 'Paddy', soil: 'Cauvery Alluvial', tag: 'Delta Rice Bowl' },
-  { hubId: 'erode', hub: 'Erode, TN', crop: 'Banana', soil: 'Calcareous Loam', tag: 'Cold-Chain' },
-  { hubId: 'pollachi', hub: 'Pollachi, TN', crop: 'Coconut', soil: 'Sandy Red Loam', tag: 'Tender & Copra' },
-  { hubId: 'kolar', hub: 'Kolar, KA', crop: 'Potato', soil: 'Lateritic Loam', tag: 'Processing Grade' },
-  { hubId: 'chikmagalur', hub: 'Chikmagalur, KA', crop: 'Arabica Coffee', soil: 'Forest Humus', tag: 'Shade-Grown' },
-  { hubId: 'wayanad', hub: 'Wayanad, KL', crop: 'Black Pepper', soil: 'Forest Laterite', tag: 'High-Value Spice' },
-  { hubId: 'nashik', hub: 'Nashik, MH', crop: 'Onion', soil: 'Basaltic Black', tag: 'Storage Arbitrage' },
-  { hubId: 'ludhiana', hub: 'Ludhiana, PB', crop: 'Wheat', soil: 'Alluvial Loam', tag: 'AWD / Zero-Till' },
-];
-
 export default function DesignPhilosophySection() {
   const jumpToHub = (hubId: string) => {
     window.dispatchEvent(new CustomEvent('rice:switch-plot', { detail: hubId }));
@@ -58,7 +42,7 @@ export default function DesignPhilosophySection() {
             Engineered like Palantir. Grounded in Indian soil.
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            Every surface in RICE is built around three non-negotiable engineering principles and calibrated across 14 agro-climatic hubs and 12+ major crops.
+            Every surface in RICE is built around three non-negotiable engineering principles and calibrated across 24 agro-climatic hubs, 18 OS workspaces, and unrestricted custom PIN/parcel plotting across India.
           </p>
         </div>
 
@@ -84,24 +68,24 @@ export default function DesignPhilosophySection() {
           })}
         </div>
 
-        {/* Interactive 14-Hub / 12-Crop Quick Switcher Grid */}
+        {/* Interactive 24-Hub Pan-India Quick Switcher Grid */}
         <div className="mt-10 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
             <div>
               <h3 className="text-sm font-semibold text-slate-950">
-                Click any Hub &amp; Crop to load it live across all 15 OS Workspaces
+                Click any Hub &amp; Crop to load it live across all 18 OS Workspaces
               </h3>
               <p className="mt-0.5 text-xs text-slate-500">
-                Deep South India coverage (AP, TG, TN, KA, KL) + Pan-India corridors (MH, PB)
+                Deep South India (AP, TG, TN, KA, KL) + West, North, Central, East &amp; North-East India
               </p>
             </div>
             <span className="rounded bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-medium text-slate-700">
-              14 Hubs · 12+ Crops Live
+              {ALL_PLOT_HUBS.length} Hubs · All-India PIN Plotting
             </span>
           </div>
 
           <div className="mt-4 grid gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            {REGIONAL_CROPS_MATRIX.map((item) => (
+            {ALL_PLOT_HUBS.map((item) => (
               <button
                 key={item.hubId}
                 type="button"
@@ -109,9 +93,9 @@ export default function DesignPhilosophySection() {
                 className="group flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-left transition-colors hover:border-emerald-400 hover:bg-emerald-50/60"
               >
                 <div>
-                  <div className="text-xs font-semibold text-slate-900">{item.hub}</div>
+                  <div className="text-xs font-semibold text-slate-900">{item.hubName}</div>
                   <div className="mt-0.5 text-[11px] text-slate-600">
-                    <span className="font-medium text-emerald-800">{item.crop}</span> · {item.soil}
+                    <span className="font-medium text-emerald-800">{item.crop}</span> · {item.soilType}
                   </div>
                 </div>
                 <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-colors group-hover:text-emerald-700" />

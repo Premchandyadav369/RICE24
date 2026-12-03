@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { Search, Command, ArrowRight, MapPin, Layers } from 'lucide-react';
+import { ALL_PLOT_HUBS } from '@/context/rice-os-context';
 
 interface CommandItem {
   id: string;
@@ -29,24 +30,14 @@ const WORKSPACE_ITEMS: { id: string; label: string; detail: string }[] = [
   { id: 'soil-arbitrage', label: 'Soil NPK & Arbitrage', detail: 'Soil Health Card dosing & cross-mandi net price' },
   { id: 'warroom', label: 'Palantir Foundry & YC', detail: 'Digital Twin scenario simulator & YC unit economics' },
   { id: 'farming', label: 'Nursery, Rotation & Fertigation', detail: 'Crop calendar, EC/pH tank doser, pro-tray spacing & symptom triage' },
+  { id: 'inputs-plotter', label: 'Pesticides, Organic & Plotting', detail: 'CIBRC & NPOP Organic directory + Unrestricted custom field plotter' },
 ];
 
-const PLOT_ITEMS: { hubId: string; label: string; detail: string }[] = [
-  { hubId: 'palamaner', label: 'Palamaner, AP · Tomato (2.4 ac)', detail: 'Red Sandy Loam · pH 6.3' },
-  { hubId: 'madanapalle', label: 'Madanapalle, AP · Tomato (3.5 ac)', detail: 'Madanapalle APMC · ₹2,450/q' },
-  { hubId: 'chittoor', label: 'Chittoor, AP · Mango (5.2 ac)', detail: 'Chittoor Mango Mandi · ₹4,200/q' },
-  { hubId: 'guntur', label: 'Guntur, AP · Red Chilli (3.0 ac)', detail: 'Guntur Mirchi Yard · ₹16,800/q' },
-  { hubId: 'nizamabad', label: 'Nizamabad, TG · Turmeric (2.8 ac)', detail: 'Nizamabad Turmeric Mandi · ₹13,400/q' },
-  { hubId: 'warangal', label: 'Warangal, TG · Cotton (4.5 ac)', detail: 'Enumamula Cotton Market · ₹7,521/q' },
-  { hubId: 'thanjavur', label: 'Thanjavur, TN · Paddy (4.0 ac)', detail: 'Cauvery Alluvial Clay · ₹2,369/q' },
-  { hubId: 'erode', label: 'Erode, TN · Banana (2.2 ac)', detail: 'Erode Banana Complex · ₹1,850/q' },
-  { hubId: 'pollachi', label: 'Pollachi, TN · Coconut (6.0 ac)', detail: 'Pollachi Copra Market · ₹3,100/q' },
-  { hubId: 'kolar', label: 'Kolar, KA · Potato (2.6 ac)', detail: 'Kolar APMC · ₹1,950/q' },
-  { hubId: 'chikmagalur', label: 'Chikmagalur, KA · Arabica Coffee (4.0 ac)', detail: 'Coffee Exchange · ₹28,400/q' },
-  { hubId: 'wayanad', label: 'Wayanad, KL · Black Pepper (1.5 ac)', detail: 'Forest Laterite · ₹58,500/q' },
-  { hubId: 'nashik', label: 'Nashik, MH · Onion (3.2 ac)', detail: 'Lasalgaon APMC · ₹2,650/q' },
-  { hubId: 'ludhiana', label: 'Ludhiana, PB · Wheat (6.5 ac)', detail: 'Khanna Grain Mandi · ₹2,425/q' },
-];
+const PLOT_ITEMS = ALL_PLOT_HUBS.map((h) => ({
+  hubId: h.hubId,
+  label: `${h.hubName} · ${h.crop} (${h.acres} ac)`,
+  detail: `${h.mandiName} · ₹${h.modalPricePerQ.toLocaleString('en-IN')}/q`,
+}));
 
 export default function CommandPalette() {
   const [open, setOpen] = useState(false);
