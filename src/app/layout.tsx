@@ -12,9 +12,12 @@ export const metadata: Metadata = {
     'RICE turns live satellite, weather, and mandi data into profitable field decisions, micro-storage, and instant B2B payouts for smallholders.',
   manifest: '/manifest.json',
   icons: {
-    icon: '/icon.svg',
-    shortcut: '/icon.svg',
-    apple: '/icon.svg',
+    icon: [
+      { url: '/favicon.ico?v=3', sizes: 'any' },
+      { url: '/icon-192.png?v=3', type: 'image/png', sizes: '192x192' },
+    ],
+    shortcut: '/favicon.ico?v=3',
+    apple: '/icon-192.png?v=3',
   },
 };
 
