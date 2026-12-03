@@ -24,6 +24,7 @@ import {
   Satellite,
   FlaskConical,
   Cpu,
+  Sun,
 } from 'lucide-react';
 import AgronomyWorkbench from './agronomy-workbench';
 import MarketplaceDashboardSection from './marketplace-dashboard-section';
@@ -43,6 +44,7 @@ import PalantirYcWarRoom from './palantir-yc-warroom';
 import TopFarmingSuite from './top-farming-suite';
 import PesticidesOrganicPlottingSuite from './pesticides-organic-plotting-suite';
 import AgriReferencesSuite from './agri-references-suite';
+import RuralUtilitiesSuite from './rural-utilities-suite';
 import InterconnectCommandBar from './interconnect-command-bar';
 import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
 import type { SharedPlotContext } from '@/types/rice-context';
@@ -75,7 +77,10 @@ type TabKey =
   | 'warroom'
   | 'farming'
   | 'inputs-plotter'
-  | 'references';
+  | 'references'
+  | 'rural-utils';
+
+type DomainKey = 'field' | 'agronomy-hub' | 'markets' | 'finance-ops' | 'intelligence';
 
 const GUIDED_DEMO_STEPS: { tab: TabKey; title: string; summary: string }[] = [
   {
@@ -111,27 +116,68 @@ export default function PlatformShowcase() {
   const isTe = lang === 'te';
   const [demoStep, setDemoStep] = useState<number | null>(null);
 
-  const tabs: { id: TabKey; label: string; icon: any; url: string; shortcut: string }[] = [
-    { id: 'gis', label: isTe ? 'పలమనేరు & ఇండియా GIS' : 'Palamaner & India GIS', icon: Globe, url: 'india-command', shortcut: '1' },
-    { id: 'ontology', label: isTe ? 'పాలంటిర్ & NASA డేటా' : 'Palantir Ontology & NASA', icon: Network, url: 'ontology-nasa', shortcut: '2' },
-    { id: 'intel', label: isTe ? 'GDD & MSP ధరలు' : 'All-India GDD & MSP', icon: Radar, url: 'regional-intel', shortcut: '3' },
-    { id: 'agronomy', label: isTe ? 's4ag భూసార వర్క్‌బెంచ్' : 's4ag Workbench', icon: Beaker, url: 's4ag-workbench', shortcut: '4' },
-    { id: 'modern', label: isTe ? 'ఆధునిక సాగు & ఖర్చు' : 'Modern Farming & Cost', icon: Sparkles, url: 'modern-farming', shortcut: '5' },
-    { id: 'ops', label: isTe ? 'స్ప్రే, ఆకు పరీక్ష & కోల్డ్' : 'Spray, Leaf & Cold Store', icon: CloudRain, url: 'field-ops', shortcut: '6' },
-    { id: 'mandi', label: isTe ? 'మండి నికర ధర' : 'Mandi Realization', icon: TrendingUp, url: 'mandi-index', shortcut: '7' },
-    { id: 'voice', label: isTe ? 'తెలుగు వాయిస్ & పాస్‌పోర్ట్' : 'Voice, WhatsApp & Passport', icon: Languages, url: 'vernacular-passport', shortcut: '8' },
-    { id: 'planner', label: isTe ? 'AI పంట సలహాదారు' : 'Crop Advisor', icon: Sprout, url: 'crop-advisor', shortcut: '9' },
-    { id: 'schemes', label: isTe ? 'పథకాలు & పంట బీమా' : 'Schemes & Insurance', icon: ShieldCheck, url: 'schemes-pmfby', shortcut: '0' },
-    { id: 'khata', label: isTe ? 'ఖాతా, ట్యాంక్-మిక్స్ & డెయిరీ' : 'Khata, Tank-Mix & Dairy', icon: BookOpen, url: 'khata-ops', shortcut: '-' },
-    { id: 'b2b', label: isTe ? 'B2B, యంత్రాలు & రుణం' : 'B2B, Rentals & Credit', icon: Handshake, url: 'b2b-credit', shortcut: '=' },
-    { id: 'enterprise', label: isTe ? 'FPO, QR ట్రేసింగ్ & కార్బన్' : 'FPO, Traceability & Carbon', icon: Layers, url: 'enterprise-agrios', shortcut: '' },
-    { id: 'telemetry', label: isTe ? 'NDVI, డ్రిప్ & e-NAM' : 'NDVI, Drip & e-NAM Assay', icon: Satellite, url: 'ndvi-drip-assay', shortcut: '' },
-    { id: 'soil-arbitrage', label: isTe ? 'మట్టి NPK & మండి ఆర్బిట్రేజ్' : 'Soil NPK & Arbitrage', icon: FlaskConical, url: 'soil-arbitrage', shortcut: '' },
-    { id: 'warroom', label: isTe ? 'పాలంటిర్ & YC వార్ రూమ్' : 'Palantir Foundry & YC', icon: Cpu, url: 'foundry-yc-warroom', shortcut: '' },
-    { id: 'farming', label: isTe ? 'నర్సరీ, పంట మార్పిడి & డ్రిప్' : 'Nursery, Rotation & Fertigation', icon: Sprout, url: 'precision-farming', shortcut: '' },
-    { id: 'inputs-plotter', label: isTe ? 'మందులు, సేంద్రీయ & ఫీల్డ్ ప్లాటర్' : 'Pesticides, Organic & Plotting', icon: Beaker, url: 'inputs-plotter', shortcut: '' },
-    { id: 'references', label: isTe ? 'ICAR & వ్యవసాయ ప్రమాణాలు' : 'Agri References & ICAR', icon: BookOpen, url: 'agri-references', shortcut: '' },
+  const domains: { id: DomainKey; label: string; icon: any; items: TabKey[] }[] = [
+    {
+      id: 'field',
+      label: isTe ? '1. పొలం & GIS మ్యాప్' : '1. Field, GIS & Plotter',
+      icon: Globe,
+      items: ['gis', 'inputs-plotter', 'ops', 'telemetry'],
+    },
+    {
+      id: 'agronomy-hub',
+      label: isTe ? '2. వ్యవసాయ శాస్త్రం' : '2. Precision Agronomy',
+      icon: Sprout,
+      items: ['agronomy', 'farming', 'soil-arbitrage', 'modern', 'planner'],
+    },
+    {
+      id: 'markets',
+      label: isTe ? '3. మార్కెట్ & B2B' : '3. Markets & Cold-Chain',
+      icon: TrendingUp,
+      items: ['mandi', 'b2b', 'enterprise'],
+    },
+    {
+      id: 'finance-ops',
+      label: isTe ? '4. పథకాలు, ఖాతా & సోలార్' : '4. Schemes, Khata & Solar',
+      icon: ShieldCheck,
+      items: ['schemes', 'khata', 'rural-utils', 'voice'],
+    },
+    {
+      id: 'intelligence',
+      label: isTe ? '5. పాలంటిర్ & ICAR సూచనలు' : '5. Palantir Twin & ICAR',
+      icon: Cpu,
+      items: ['ontology', 'warroom', 'intel', 'references'],
+    },
   ];
+
+  const tabs: { id: TabKey; domain: DomainKey; label: string; icon: any; url: string }[] = [
+    { id: 'gis', domain: 'field', label: isTe ? 'పలమనేరు & ఇండియా GIS' : 'India GIS Map', icon: Globe, url: 'india-command' },
+    { id: 'inputs-plotter', domain: 'field', label: isTe ? 'మందులు, సేంద్రీయ & ఫీల్డ్ ప్లాటర్' : 'Field Plotter & Pesticides/Organic', icon: Beaker, url: 'inputs-plotter' },
+    { id: 'ops', domain: 'field', label: isTe ? 'స్ప్రే, ఆకు పరీక్ష & కోల్డ్' : 'Spray, Leaf AI & Cold Store', icon: CloudRain, url: 'field-ops' },
+    { id: 'telemetry', domain: 'field', label: isTe ? 'NDVI, డ్రిప్ & e-NAM' : 'NDVI, Smart Drip & e-NAM', icon: Satellite, url: 'ndvi-drip-assay' },
+
+    { id: 'agronomy', domain: 'agronomy-hub', label: isTe ? 's4ag భూసార వర్క్‌బెంచ్' : 's4ag Soil Workbench', icon: Beaker, url: 's4ag-workbench' },
+    { id: 'farming', domain: 'agronomy-hub', label: isTe ? 'నర్సరీ, పంట మార్పిడి & డ్రిప్' : 'Rotation, Nursery & Fertigation', icon: Sprout, url: 'precision-farming' },
+    { id: 'soil-arbitrage', domain: 'agronomy-hub', label: isTe ? 'మట్టి NPK & మండి ఆర్బిట్రేజ్' : 'Soil NPK & Arbitrage', icon: FlaskConical, url: 'soil-arbitrage' },
+    { id: 'modern', domain: 'agronomy-hub', label: isTe ? 'ఆధునిక సాగు & ఖర్చు' : 'Polyhouse, Hydroponics & ROI', icon: Sparkles, url: 'modern-farming' },
+    { id: 'planner', domain: 'agronomy-hub', label: isTe ? 'AI పంట సలహాదారు' : 'AI Crop Advisor', icon: Sprout, url: 'crop-advisor' },
+
+    { id: 'mandi', domain: 'markets', label: isTe ? 'మండి నికర ధర' : 'Mandi Realization', icon: TrendingUp, url: 'mandi-index' },
+    { id: 'b2b', domain: 'markets', label: isTe ? 'B2B, యంత్రాలు & రుణం' : 'B2B RFQs, CHC & Credit', icon: Handshake, url: 'b2b-credit' },
+    { id: 'enterprise', domain: 'markets', label: isTe ? 'FPO, QR ట్రేసింగ్ & కార్బన్' : 'FPO, QR Export & Carbon', icon: Layers, url: 'enterprise-agrios' },
+
+    { id: 'schemes', domain: 'finance-ops', label: isTe ? 'పథకాలు & పంట బీమా' : 'Schemes & PMFBY Insurance', icon: ShieldCheck, url: 'schemes-pmfby' },
+    { id: 'khata', domain: 'finance-ops', label: isTe ? 'ఖాతా, ట్యాంక్-మిక్స్ & డెయిరీ' : 'Khata, Tank-Mix & Dairy', icon: BookOpen, url: 'khata-ops' },
+    { id: 'rural-utils', domain: 'finance-ops', label: isTe ? 'సోలార్ పంప్, జీవామృతం & క్రేట్లు' : 'PM-KUSUM Solar, Bio-Prep & Crates', icon: Sun, url: 'rural-utilities' },
+    { id: 'voice', domain: 'finance-ops', label: isTe ? 'తెలుగు వాయిస్ & పాస్‌పోర్ట్' : 'Voice, WhatsApp & Passport', icon: Languages, url: 'vernacular-passport' },
+
+    { id: 'ontology', domain: 'intelligence', label: isTe ? 'పాలంటిర్ & NASA డేటా' : 'Palantir Ontology & NASA', icon: Network, url: 'ontology-nasa' },
+    { id: 'warroom', domain: 'intelligence', label: isTe ? 'పాలంటిర్ & YC వార్ రూమ్' : 'Foundry Twin & YC War Room', icon: Cpu, url: 'foundry-yc-warroom' },
+    { id: 'intel', domain: 'intelligence', label: isTe ? 'GDD & MSP ధరలు' : 'All-India GDD & MSP', icon: Radar, url: 'regional-intel' },
+    { id: 'references', domain: 'intelligence', label: isTe ? 'ICAR & వ్యవసాయ ప్రమాణాలు' : 'Agri References & ICAR', icon: BookOpen, url: 'agri-references' },
+  ];
+
+  const activeDomain: DomainKey = tabs.find((t) => t.id === activeTab)?.domain ?? 'field';
+  const domainSubTabs = tabs.filter((t) => t.domain === activeDomain);
 
   const handleContextChange = useCallback(
     (ctx: SharedPlotContext) => {
@@ -140,14 +186,14 @@ export default function PlatformShowcase() {
     [setSharedPlot]
   );
 
-  // Keyboard shortcuts 1-6 when not typing in an input
+  // Keyboard shortcuts 1-5 switch between the 5 clean Domain Hubs
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       const idx = Number(e.key) - 1;
-      if (idx >= 0 && idx < tabs.length) {
-        setActiveTab(tabs[idx].id);
+      if (idx >= 0 && idx < domains.length) {
+        setActiveTab(domains[idx].items[0]);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -243,25 +289,57 @@ export default function PlatformShowcase() {
           </div>
         )}
 
-        {/* Tab Bar */}
+        {/* Uncrowded 5-Domain Navigation Bar */}
         <div
           role="tablist"
-          aria-label="RICE Platform Workspaces"
-          className="mt-5 inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs"
+          aria-label="RICE Platform Domains"
+          className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-5"
         >
-          {tabs.map((tab) => {
+          {domains.map((dom) => {
+            const Icon = dom.icon;
+            const isDomainActive = activeDomain === dom.id;
+            return (
+              <button
+                key={dom.id}
+                type="button"
+                role="tab"
+                aria-selected={isDomainActive}
+                onClick={() => setActiveTab(dom.items[0])}
+                className={`flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                  isDomainActive
+                    ? 'border-[#0A3B1E] bg-[#0A3B1E] text-white shadow-sm'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/40'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <Icon className={`h-4 w-4 shrink-0 ${isDomainActive ? 'text-amber-300' : 'text-[#0A3B1E]'}`} />
+                  <span className="text-xs font-semibold">{dom.label}</span>
+                </div>
+                <span
+                  className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                    isDomainActive ? 'bg-white/15 text-amber-200' : 'bg-slate-100 text-slate-500'
+                  }`}
+                >
+                  {dom.items.length}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Clean Contextual Sub-Module Bar (Only 3-5 Tools Shown at Once) */}
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs">
+          {domainSubTabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
-                role="tab"
-                aria-selected={isActive}
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1 ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                   isActive
-                    ? 'bg-[#0F5132] text-white shadow-xs'
+                    ? 'bg-emerald-100 text-[#0A3B1E] font-semibold ring-1 ring-emerald-300'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
                 }`}
               >
@@ -344,6 +422,7 @@ export default function PlatformShowcase() {
             {activeTab === 'farming' && <TopFarmingSuite />}
             {activeTab === 'inputs-plotter' && <PesticidesOrganicPlottingSuite />}
             {activeTab === 'references' && <AgriReferencesSuite />}
+            {activeTab === 'rural-utils' && <RuralUtilitiesSuite />}
           </div>
 
           {/* Live Telemetry & Provenance Status Strip */}
@@ -366,7 +445,7 @@ export default function PlatformShowcase() {
                 MSP &amp; Mandi Feed: CACP/e-NAM Ref
               </span>
             </div>
-            <div className="hidden text-slate-400 sm:block">Press keys 1–9 or click tabs to switch workspaces</div>
+            <div className="hidden text-slate-400 sm:block">Press keys 1–5 for domains or Cmd+K for all 20 tools</div>
           </div>
         </div>
       </div>

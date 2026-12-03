@@ -32,6 +32,7 @@ const WORKSPACE_ITEMS: { id: string; label: string; detail: string }[] = [
   { id: 'farming', label: 'Nursery, Rotation & Fertigation', detail: 'Crop calendar, EC/pH tank doser, pro-tray spacing & symptom triage' },
   { id: 'inputs-plotter', label: 'Pesticides, Organic & Plotting', detail: 'CIBRC & NPOP Organic directory + Unrestricted custom field plotter' },
   { id: 'references', label: 'Agri References & ICAR (వ్యవసాయ ప్రమాణాలు)', detail: 'ICAR, ANGRAU, TNAU, FAO-56 ET₀, ISRIC & APEDA citations' },
+  { id: 'rural-utils', label: 'PM-KUSUM Solar, Bio-Prep & Crates', detail: 'Solar HP & 60% subsidy, ZBNF recipes, price calendar & crate sizer' },
 ];
 
 const PLOT_ITEMS = ALL_PLOT_HUBS.map((h) => ({
