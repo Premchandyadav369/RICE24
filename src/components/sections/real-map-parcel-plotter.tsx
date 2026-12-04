@@ -1,0 +1,731 @@
+'use client';
+
+import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import {
+  LocateFixed,
+  MapPin,
+  Undo2,
+  Trash2,
+  Download,
+  CheckCircle2,
+  Satellite,
+  Map as MapIcon,
+  Crosshair,
+  Search,
+  AlertCircle,
+} from 'lucide-react';
+import { useRiceOs } from '@/context/rice-os-context';
+import { useToast } from '@/hooks/use-toast';
+
+export type GeoVertex = [number, number]; // [lat, lon]
+
+interface RealMapParcelPlotterProps {
+  cropZonePct: number;
+  pondZonePct: number;
+  coldPadPct: number;
+  onPartitionChange: (cropPct: number) => void;
+}
+
+type MapTileMode = 'satellite' | 'osm' | 'light';
+
+const TILE_MODES: Record<MapTileMode, { label: string; url: string; attribution: string }> = {
+  satellite: {
+    label: 'Satellite Aerial',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Tiles &copy; Esri',
+  },
+  osm: {
+    label: 'Village Roads',
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; OpenStreetMap contributors',
+  },
+  light: {
+    label: 'Survey Clean',
+    url: 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+    attribution: '&copy; CARTO',
+  },
+};
+
+function haversineMeters(a: GeoVertex, b: GeoVertex): number {
+  const R = 6371000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b[0] - a[0]);
+  const dLon = toRad(b[1] - a[1]);
+  const s =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+
+function computePolygonMetrics(vertices: GeoVertex[]) {
+  if (vertices.length < 3) {
+    return { sqMeters: 0, acres: 0, hectares: 0, guntas: 0, cents: 0, perimeterM: 0, centroid: vertices[0] || null };
+  }
+  const avgLatRad = (vertices.reduce((s, p) => s + p[0], 0) / vertices.length) * (Math.PI / 180);
+  const metersPerDegLat = 111132.92;
+  const metersPerDegLon = 111319.49 * Math.cos(avgLatRad);
+
+  let area2 = 0;
+  let perimeter = 0;
+  for (let i = 0; i < vertices.length; i++) {
+    const j = (i + 1) % vertices.length;
+    const x1 = vertices[i][1] * metersPerDegLon;
+    const y1 = vertices[i][0] * metersPerDegLat;
+    const x2 = vertices[j][1] * metersPerDegLon;
+    const y2 = vertices[j][0] * metersPerDegLat;
+    area2 += x1 * y2 - x2 * y1;
+    perimeter += haversineMeters(vertices[i], vertices[j]);
+  }
+  const sqMeters = Math.abs(area2) / 2;
+  const hectares = +(sqMeters / 10000).toFixed(2);
+  const acres = +(sqMeters / 4046.86).toFixed(2);
+  const guntas = +(acres * 40).toFixed(1);
+  const cents = +(acres * 100).toFixed(1);
+  const centroidLat = +(vertices.reduce((s, p) => s + p[0], 0) / vertices.length).toFixed(6);
+  const centroidLon = +(vertices.reduce((s, p) => s + p[1], 0) / vertices.length).toFixed(6);
+
+  return {
+    sqMeters: Math.round(sqMeters),
+    acres,
+    hectares,
+    guntas,
+    cents,
+    perimeterM: Math.round(perimeter),
+    centroid: [centroidLat, centroidLon] as GeoVertex,
+  };
+}
+
+function makePresetRectangle(centerLat: number, centerLon: number, targetAcres: number): GeoVertex[] {
+  const areaM2 = targetAcres * 4046.86;
+  const sideM = Math.sqrt(areaM2);
+  const halfLat = (sideM / 2) / 111132.92;
+  const halfLon = (sideM / 2) / (111319.49 * Math.cos((centerLat * Math.PI) / 180));
+  return [
+    [+(centerLat + halfLat).toFixed(6), +(centerLon - halfLon).toFixed(6)],
+    [+(centerLat + halfLat).toFixed(6), +(centerLon + halfLon).toFixed(6)],
+    [+(centerLat - halfLat).toFixed(6), +(centerLon + halfLon).toFixed(6)],
+    [+(centerLat - halfLat).toFixed(6), +(centerLon - halfLon).toFixed(6)],
+  ];
+}
+
+export default function RealMapParcelPlotter({
+  cropZonePct,
+  pondZonePct,
+  coldPadPct,
+  onPartitionChange,
+}: RealMapParcelPlotterProps) {
+  const { activePlot, updatePlotFields, syncLivePlotTelemetry } = useRiceOs();
+  const { toast } = useToast();
+
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<any>(null);
+  const tileRef = useRef<any>(null);
+  const polygonLayerRef = useRef<any>(null);
+  const gpsLayerRef = useRef<any>(null);
+
+  const [tileMode, setTileMode] = useState<MapTileMode>('satellite');
+  const [geoQuery, setGeoQuery] = useState<string>(activePlot.hubName);
+  const [searchBusy, setSearchBusy] = useState<boolean>(false);
+  const [gpsBusy, setGpsBusy] = useState<boolean>(false);
+  const [gpsError, setGpsError] = useState<string>('');
+
+  const [anchorCenter, setAnchorCenter] = useState<GeoVertex>([activePlot.lat, activePlot.lon]);
+  const [gpsCoords, setGpsCoords] = useState<{ lat: number; lon: number; accuracyM: number } | null>(null);
+  const [identifiedLocation, setIdentifiedLocation] = useState<{
+    label: string;
+    state: string;
+    district: string;
+    postcode: string;
+    icarZone: string;
+    recommendedCrop: string;
+    soilOrder: string;
+  }>({
+    label: activePlot.hubName,
+    state: activePlot.state,
+    district: '',
+    postcode: '',
+    icarZone: 'Southern Plateau & Hills',
+    recommendedCrop: activePlot.crop,
+    soilOrder: activePlot.soilType,
+  });
+
+  const [vertices, setVertices] = useState<GeoVertex[]>(() =>
+    makePresetRectangle(activePlot.lat, activePlot.lon, Math.max(0.5, activePlot.acres || 2.5))
+  );
+  const [syncMessage, setSyncMessage] = useState<string>('');
+
+  const metrics = useMemo(() => computePolygonMetrics(vertices), [vertices]);
+
+  // Reverse-geocode or search-geocode via /api/india-geocode
+  const identifyCoordinate = useCallback(async (lat: number, lon: number, labelOverride?: string) => {
+    try {
+      const res = await fetch(`/api/india-geocode?lat=${lat}&lon=${lon}`);
+      if (!res.ok) return null;
+      const data = await res.json();
+      const label =
+        labelOverride ||
+        data.locationLabel ||
+        data.displayName?.split(',').slice(0, 3).join(', ') ||
+        `${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E`;
+      const info = {
+        label,
+        state: data.state || 'India',
+        district: data.district || '',
+        postcode: data.postcode || '',
+        icarZone: data.icar?.zone || 'Indian Agro-Climatic Zone',
+        recommendedCrop: data.icar?.kharif?.[0] || 'Tomato',
+        soilOrder: data.icar?.soilOrder || 'Regional Soil',
+      };
+      setIdentifiedLocation(info);
+      setGeoQuery(label);
+      return info;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  // Initialize real Leaflet map centered on active farm at zoom 17
+  useEffect(() => {
+    if (!mapContainerRef.current || mapRef.current) return;
+    let cancelled = false;
+    let resizeObs: ResizeObserver | null = null;
+
+    (async () => {
+      const L = (await import('leaflet')).default;
+      if (cancelled || !mapContainerRef.current) return;
+
+      const map = L.map(mapContainerRef.current, {
+        center: anchorCenter,
+        zoom: 17,
+        maxZoom: 19,
+        zoomControl: true,
+      });
+
+      const cfg = TILE_MODES.satellite;
+      const tile = L.tileLayer(cfg.url, {
+        attribution: cfg.attribution,
+        maxZoom: 19,
+      }).addTo(map);
+
+      tileRef.current = tile;
+      polygonLayerRef.current = L.layerGroup().addTo(map);
+      gpsLayerRef.current = L.layerGroup().addTo(map);
+      mapRef.current = map;
+
+      // Click map to add a real lat/lon farm corner vertex
+      map.on('click', (e: any) => {
+        const pt: GeoVertex = [+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)];
+        setVertices((prev) => [...prev, pt]);
+        setSyncMessage('');
+      });
+
+      setTimeout(() => map.invalidateSize(), 200);
+      resizeObs = new ResizeObserver(() => map.invalidateSize());
+      resizeObs.observe(mapContainerRef.current);
+    })();
+
+    return () => {
+      cancelled = true;
+      if (resizeObs) resizeObs.disconnect();
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Switch tile layers cleanly
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    (async () => {
+      const L = (await import('leaflet')).default;
+      if (tileRef.current) map.removeLayer(tileRef.current);
+      const cfg = TILE_MODES[tileMode];
+      tileRef.current = L.tileLayer(cfg.url, {
+        attribution: cfg.attribution,
+        maxZoom: 19,
+      }).addTo(map);
+      tileRef.current.bringToBack();
+    })();
+  }, [tileMode]);
+
+  // Draw GPS Beacon + Accuracy Radius
+  useEffect(() => {
+    const group = gpsLayerRef.current;
+    if (!group) return;
+    (async () => {
+      const L = (await import('leaflet')).default;
+      group.clearLayers();
+      if (!gpsCoords) return;
+
+      L.circle([gpsCoords.lat, gpsCoords.lon], {
+        radius: Math.max(12, Math.min(gpsCoords.accuracyM, 150)),
+        color: '#38BDF8',
+        weight: 1.5,
+        fillColor: '#0EA5E9',
+        fillOpacity: 0.16,
+      }).addTo(group);
+
+      L.circleMarker([gpsCoords.lat, gpsCoords.lon], {
+        radius: 7,
+        color: '#FFFFFF',
+        weight: 2.5,
+        fillColor: '#0284C7',
+        fillOpacity: 1,
+      })
+        .bindTooltip(`Live GPS Lock (±${Math.round(gpsCoords.accuracyM)}m)`, { direction: 'top' })
+        .addTo(group);
+    })();
+  }, [gpsCoords]);
+
+  // Draw Polygon + Draggable Vertex Pins + Live Edge Lengths in Meters
+  useEffect(() => {
+    const group = polygonLayerRef.current;
+    if (!group) return;
+
+    (async () => {
+      const L = (await import('leaflet')).default;
+      group.clearLayers();
+      if (vertices.length === 0) return;
+
+      if (vertices.length >= 3) {
+        L.polygon(vertices, {
+          color: '#F59E0B',
+          weight: 2.5,
+          fillColor: '#10B981',
+          fillOpacity: 0.25,
+        }).addTo(group);
+      } else if (vertices.length === 2) {
+        L.polyline(vertices, { color: '#F59E0B', weight: 2.5, dashArray: '5 5' }).addTo(group);
+      }
+
+      // Segment lengths in meters
+      if (vertices.length >= 2) {
+        vertices.forEach((pt, i) => {
+          if (vertices.length === 2 && i === 1) return;
+          const next = vertices[(i + 1) % vertices.length];
+          const midLat = (pt[0] + next[0]) / 2;
+          const midLon = (pt[1] + next[1]) / 2;
+          const lenM = Math.round(haversineMeters(pt, next));
+          L.marker([midLat, midLon], {
+            interactive: false,
+            icon: L.divIcon({
+              className: 'rice-edge-label',
+              html: `<div style="background:rgba(4,13,9,0.86);color:#7DD3FC;border:1px solid rgba(125,211,252,0.45);padding:1px 5px;border-radius:4px;font-family:monospace;font-size:10px;font-weight:600;white-space:nowrap;">${lenM}m</div>`,
+              iconSize: [0, 0],
+            }),
+          }).addTo(group);
+        });
+      }
+
+      // Draggable corner pins
+      vertices.forEach((pt, idx) => {
+        const marker = L.marker(pt, {
+          draggable: true,
+          title: `Corner P${idx + 1} — Drag to move, double-click to delete`,
+          icon: L.divIcon({
+            className: 'rice-vertex-pin',
+            html: `<div style="transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;background:#DF9F26;border:2px solid #FFFFFF;color:#091912;font-family:monospace;font-size:10px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,0.45);cursor:grab;">P${idx + 1}</div>`,
+            iconSize: [0, 0],
+          }),
+        }).addTo(group);
+
+        marker.on('dragend', (ev: any) => {
+          const ll = ev.target.getLatLng();
+          setVertices((prev) =>
+            prev.map((item, i) => (i === idx ? [+ll.lat.toFixed(6), +ll.lng.toFixed(6)] : item))
+          );
+          setSyncMessage('');
+        });
+
+        marker.on('dblclick', (ev: any) => {
+          if (ev.originalEvent) ev.originalEvent.stopPropagation();
+          setVertices((prev) => prev.filter((_, i) => i !== idx));
+          setSyncMessage('');
+        });
+      });
+    })();
+  }, [vertices]);
+
+  // Allow Browser Location -> Fly Map -> Identify Village/District/State -> Place starter plot
+  const handleAllowGpsLocation = () => {
+    setGpsError('');
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGpsError('Geolocation is not supported in this browser. Search your village or PIN instead.');
+      return;
+    }
+
+    setGpsBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = +pos.coords.latitude.toFixed(6);
+        const lon = +pos.coords.longitude.toFixed(6);
+        const accuracyM = pos.coords.accuracy || 20;
+
+        setGpsCoords({ lat, lon, accuracyM });
+        setAnchorCenter([lat, lon]);
+
+        // Replace sample plot with a starter parcel right on their live GPS field so they can stretch corners immediately
+        const starterRect = makePresetRectangle(lat, lon, Math.max(1.0, activePlot.acres || 2.0));
+        setVertices(starterRect);
+
+        if (mapRef.current) {
+          mapRef.current.flyTo([lat, lon], 18, { duration: 1.1 });
+        }
+
+        const info = await identifyCoordinate(lat, lon);
+        if (info) {
+          void updatePlotFields({
+            hubName: info.label,
+            state: info.state,
+            lat,
+            lon,
+            soilType: info.soilOrder,
+          });
+          toast({
+            title: `GPS Locked: ${info.label}`,
+            description: `${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E (±${Math.round(accuracyM)}m) · ${info.icarZone}`,
+          });
+        }
+        setGpsBusy(false);
+      },
+      (err) => {
+        setGpsBusy(false);
+        const msg =
+          err.code === 1
+            ? 'Location permission denied. Click the lock/site icon in your browser bar to allow location, or search your PIN code below.'
+            : 'Unable to acquire GPS signal right now. Try searching your village or PIN code.';
+        setGpsError(msg);
+        toast({ title: 'GPS Access Blocked', description: msg, variant: 'destructive' });
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
+  };
+
+  const handleSearchPlace = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!geoQuery.trim()) return;
+    setSearchBusy(true);
+    setGpsError('');
+    try {
+      const res = await fetch(`/api/india-geocode?q=${encodeURIComponent(geoQuery.trim())}`);
+      if (res.ok) {
+        const data = await res.json();
+        const lat = Number(data.lat);
+        const lon = Number(data.lon);
+        const label = data.locationLabel || data.displayName?.split(',').slice(0, 3).join(', ') || geoQuery.trim();
+        setAnchorCenter([lat, lon]);
+        setVertices(makePresetRectangle(lat, lon, Math.max(1.0, activePlot.acres || 2.0)));
+        setIdentifiedLocation({
+          label,
+          state: data.state || 'India',
+          district: data.district || '',
+          postcode: data.postcode || '',
+          icarZone: data.icar?.zone || 'Indian Agro-Climatic Zone',
+          recommendedCrop: data.icar?.kharif?.[0] || activePlot.crop,
+          soilOrder: data.icar?.soilOrder || activePlot.soilType,
+        });
+        if (mapRef.current) {
+          mapRef.current.flyTo([lat, lon], 17, { duration: 1.0 });
+        }
+      }
+    } finally {
+      setSearchBusy(false);
+    }
+  };
+
+  const dropCornerAtLiveGps = () => {
+    if (!gpsCoords) {
+      handleAllowGpsLocation();
+      return;
+    }
+    setVertices((prev) => [...prev, [gpsCoords.lat, gpsCoords.lon]]);
+    setSyncMessage('');
+  };
+
+  const syncPlotEverywhere = async () => {
+    if (metrics.acres <= 0 || !metrics.centroid) return;
+    const cLat = metrics.centroid[0];
+    const cLon = metrics.centroid[1];
+    const resolved = await identifyCoordinate(cLat, cLon);
+    const updatedPlot = {
+      ...activePlot,
+      hubName: resolved?.label || identifiedLocation.label || geoQuery.trim(),
+      state: resolved?.state || identifiedLocation.state || activePlot.state,
+      lat: cLat,
+      lon: cLon,
+      acres: metrics.acres,
+      soilType: resolved?.soilOrder || identifiedLocation.soilOrder || activePlot.soilType,
+    };
+    updatePlotFields(updatedPlot);
+    void syncLivePlotTelemetry(updatedPlot);
+    setSyncMessage(
+      `Synced ${metrics.acres} ac (${metrics.guntas} guntas) at ${updatedPlot.hubName} to all 21 RICE workspaces, Live Weather, SoilGrids & Digital Twin.`
+    );
+    toast({
+      title: 'Farm Plot Synced Across RICE OS',
+      description: `${metrics.acres} acres locked at ${updatedPlot.hubName} (${cLat.toFixed(4)}°N, ${cLon.toFixed(4)}°E).`,
+    });
+  };
+
+  const exportGeoJson = () => {
+    if (vertices.length < 3) return;
+    const coords = vertices.map(([lat, lon]) => [lon, lat]);
+    coords.push(coords[0]);
+    const geojson = {
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          properties: {
+            location: identifiedLocation.label,
+            state: identifiedLocation.state,
+            icarZone: identifiedLocation.icarZone,
+            acres: metrics.acres,
+            hectares: metrics.hectares,
+            perimeterM: metrics.perimeterM,
+            partition: { cropZonePct, pondZonePct, coldPadPct },
+          },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [coords],
+          },
+        },
+      ],
+    };
+    const blob = new Blob([JSON.stringify(geojson, null, 2)], { type: 'application/geo+json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `RICE-FARM-${metrics.acres}ac.geojson`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="rice-panel-enter mt-5 space-y-4">
+      {/* Top Bar: Allow Live GPS + Unrestricted Village/PIN Search + Tile Switcher */}
+      <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <button
+            type="button"
+            onClick={handleAllowGpsLocation}
+            disabled={gpsBusy}
+            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-sky-700 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-sky-800 disabled:opacity-60"
+          >
+            <LocateFixed className={`h-4 w-4 ${gpsBusy ? 'animate-spin' : ''}`} />
+            <span>{gpsBusy ? 'Locking Live GPS...' : 'Allow Location & Map My Farm'}</span>
+          </button>
+
+          <form onSubmit={handleSearchPlace} className="flex flex-1 gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+              <input
+                type="text"
+                value={geoQuery}
+                onChange={(e) => setGeoQuery(e.target.value)}
+                placeholder="Or search ANY village, taluk, district or PIN code (e.g. Palamaner, 517408, Guntur)..."
+                className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={searchBusy}
+              className="shrink-0 cursor-pointer rounded-lg bg-[#0A3B1E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#082d17] disabled:opacity-60"
+            >
+              {searchBusy ? 'Finding...' : 'Locate Map'}
+            </button>
+          </form>
+
+          <div className="inline-flex shrink-0 rounded-lg border border-slate-200 bg-white p-1">
+            {(Object.keys(TILE_MODES) as MapTileMode[]).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setTileMode(mode)}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  tileMode === mode ? 'bg-[#0A3B1E] text-white' : 'text-slate-600 hover:text-slate-950'
+                }`}
+              >
+                {mode === 'satellite' ? <Satellite className="h-3 w-3" /> : <MapIcon className="h-3 w-3" />}
+                <span>{TILE_MODES[mode].label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Exact Identified Location Ribbon */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-slate-800">
+            <MapPin className="h-3.5 w-3.5 text-emerald-700" />
+            <span className="font-semibold">{identifiedLocation.label}</span>
+            {identifiedLocation.postcode && (
+              <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-600 ring-1 ring-slate-200">
+                PIN {identifiedLocation.postcode}
+              </span>
+            )}
+            <span className="font-mono text-[11px] text-emerald-800">
+              · {identifiedLocation.icarZone} · {identifiedLocation.soilOrder}
+            </span>
+          </div>
+          {gpsCoords && (
+            <span className="font-mono text-[11px] font-semibold text-sky-700 tabular-nums">
+              GPS Lock: {gpsCoords.lat.toFixed(5)}°N, {gpsCoords.lon.toFixed(5)}°E (±{Math.round(gpsCoords.accuracyM)}m)
+            </span>
+          )}
+        </div>
+
+        {gpsError && (
+          <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{gpsError}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Interactive Satellite Map + Live Area & Sync Panel */}
+      <div className="grid gap-5 lg:grid-cols-3">
+        <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#07130E] lg:col-span-2">
+          {/* Map Plot Controls Header */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5 text-white">
+            <div>
+              <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                Click Map to Add Corners · Drag Gold Pins · Double-Click Pin to Remove
+              </div>
+              <div className="text-[11px] text-slate-300">
+                {vertices.length} mapped GPS corners · Real Haversine &amp; Satellite projection
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={dropCornerAtLiveGps}
+                className="inline-flex cursor-pointer items-center gap-1 rounded border border-sky-400/40 bg-sky-500/20 px-2.5 py-1 font-mono text-[10px] font-semibold text-sky-200 hover:bg-sky-500/35"
+              >
+                <Crosshair className="h-3 w-3" />
+                <span>Drop @ GPS</span>
+              </button>
+              {[1, 2.5, 5].map((ac) => (
+                <button
+                  key={ac}
+                  type="button"
+                  onClick={() => {
+                    const center = metrics.centroid || anchorCenter;
+                    setVertices(makePresetRectangle(center[0], center[1], ac));
+                    mapRef.current?.flyTo(center, ac >= 4 ? 16 : 17, { duration: 0.8 });
+                  }}
+                  className="cursor-pointer rounded border border-emerald-400/30 bg-emerald-500/15 px-2 py-1 font-mono text-[10px] text-emerald-200 hover:bg-emerald-500/30"
+                >
+                  {ac} Ac Box
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setVertices((prev) => prev.slice(0, -1))}
+                className="inline-flex cursor-pointer items-center gap-1 rounded border border-white/15 bg-white/10 px-2 py-1 text-[11px] text-white hover:bg-white/20"
+              >
+                <Undo2 className="h-3 w-3" />
+                Undo
+              </button>
+              <button
+                type="button"
+                onClick={() => setVertices([])}
+                className="inline-flex cursor-pointer items-center gap-1 rounded border border-rose-400/30 bg-rose-500/15 px-2 py-1 text-[11px] text-rose-200 hover:bg-rose-500/25"
+              >
+                <Trash2 className="h-3 w-3" />
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div ref={mapContainerRef} className="h-[420px] w-full" />
+        </div>
+
+        {/* Geodesic Measurements & Cross-Platform Sync */}
+        <div className="flex flex-col justify-between space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+          <div>
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              Measured GPS Parcel Area
+            </div>
+            <div className="mt-1 font-mono text-3xl font-semibold text-slate-950 tabular-nums">
+              {metrics.acres} Acres
+            </div>
+            <div className="mt-1 font-mono text-xs text-slate-600 tabular-nums">
+              {metrics.hectares} ha · {metrics.guntas} guntas · {metrics.cents} cents ·{' '}
+              {metrics.sqMeters.toLocaleString('en-IN')} m²
+            </div>
+
+            <div className="mt-3 space-y-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-[11px] text-slate-700 tabular-nums">
+              <div>Fence / Drip Perimeter: {metrics.perimeterM} m</div>
+              {metrics.centroid && (
+                <div>
+                  Centroid: {metrics.centroid[0].toFixed(5)}°N, {metrics.centroid[1].toFixed(5)}°E
+                </div>
+              )}
+              <div className="text-emerald-800">
+                Spray Tank Volume (200L/ac): {Math.round(metrics.acres * 200).toLocaleString('en-IN')} L (
+                {Math.max(1, Math.ceil((metrics.acres * 200) / 16))} × 16L tanks)
+              </div>
+            </div>
+
+            {/* Land Partitioning */}
+            <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 text-xs">
+              <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                Plot Sub-Zone Allocation (100%)
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Main Crop Bed ({cropZonePct}%)</span>
+                <span className="font-mono font-semibold tabular-nums">
+                  {((metrics.acres * cropZonePct) / 100).toFixed(2)} ac
+                </span>
+              </div>
+              <input
+                type="range"
+                min={65}
+                max={92}
+                value={cropZonePct}
+                onChange={(e) => onPartitionChange(Number(e.target.value))}
+                className="w-full accent-[#0A3B1E]"
+              />
+              <div className="flex justify-between text-[11px] text-slate-600 tabular-nums">
+                <span>Farm Pond ({pondZonePct}%)</span>
+                <span>Micro-Cold / Solar Pad ({coldPadPct}%)</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => void syncPlotEverywhere()}
+              disabled={metrics.acres <= 0}
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#0A3B1E] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#082d17] disabled:opacity-50"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>Sync Map Plot &amp; Location to RICE OS</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={exportGeoJson}
+              disabled={vertices.length < 3}
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5 text-emerald-700" />
+              <span>Export Real GPS GeoJSON</span>
+            </button>
+
+            {syncMessage && (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-[11px] text-emerald-950">
+                {syncMessage}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

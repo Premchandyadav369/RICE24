@@ -66,20 +66,50 @@ export async function GET(req: NextRequest) {
   let lat = latParam ? Number(latParam) : 13.2008;
   let lon = lonParam ? Number(lonParam) : 78.7458;
   let displayName = 'Palamaner, Chittoor District, Andhra Pradesh, 517408, India';
+  let locality = 'Palamaner';
+  let district = 'Chittoor';
+  let state = 'Andhra Pradesh';
+  let postcode = '517408';
 
   try {
     if (latParam && lonParam) {
-      const revUrl = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`;
+      const revUrl = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=jsonv2&addressdetails=1&zoom=18`;
       const revRes = await fetch(revUrl, {
         headers: { 'User-Agent': 'RICE-AgriTech-Platform/1.0 (contact@ricebharat.in)' },
-        signal: AbortSignal.timeout(6000),
-      });
-      if (revRes.ok) {
+        signal: AbortSignal.timeout(7000),
+      }).catch(() => null);
+
+      if (revRes && revRes.ok) {
         const revData = await revRes.json();
-        displayName = revData.display_name || `${lat.toFixed(4)}° N, ${lon.toFixed(4)}° E`;
+        const addr = revData?.address || {};
+        locality =
+          addr.village ||
+          addr.hamlet ||
+          addr.suburb ||
+          addr.town ||
+          addr.city ||
+          addr.county ||
+          locality;
+        district = addr.state_district || addr.county || addr.city || district;
+        state = addr.state || state;
+        postcode = addr.postcode || '';
+        displayName =
+          revData.display_name ||
+          [locality, district, state, postcode].filter(Boolean).join(', ');
+      } else {
+        // Redundant zero-key fallback if Nominatim throttles
+        const bdcUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`;
+        const bdcRes = await fetch(bdcUrl, { signal: AbortSignal.timeout(6000) }).catch(() => null);
+        if (bdcRes && bdcRes.ok) {
+          const bdc = await bdcRes.json();
+          locality = bdc.locality || bdc.city || locality;
+          state = bdc.principalSubdivision || state;
+          district = bdc.localityInfo?.administrative?.[2]?.name || locality;
+          displayName = [locality, district, state, 'India'].filter(Boolean).join(', ');
+        }
       }
     } else {
-      const geoUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&countrycodes=in&format=json&limit=1`;
+      const geoUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&countrycodes=in&format=jsonv2&addressdetails=1&limit=1`;
       const geoRes = await fetch(geoUrl, {
         headers: { 'User-Agent': 'RICE-AgriTech-Platform/1.0 (contact@ricebharat.in)' },
         signal: AbortSignal.timeout(7000),
@@ -87,15 +117,25 @@ export async function GET(req: NextRequest) {
       if (geoRes.ok) {
         const geoData = await geoRes.json();
         if (Array.isArray(geoData) && geoData.length > 0) {
-          lat = Number(geoData[0].lat);
-          lon = Number(geoData[0].lon);
-          displayName = geoData[0].display_name || displayName;
+          const hit = geoData[0];
+          const addr = hit?.address || {};
+          lat = Number(hit.lat);
+          lon = Number(hit.lon);
+          locality = addr.village || addr.town || addr.city || addr.suburb || q;
+          district = addr.state_district || addr.county || locality;
+          state = addr.state || 'India';
+          postcode = addr.postcode || '';
+          displayName = hit.display_name || displayName;
         }
       }
     }
   } catch {
     // Fallback to coordinates or Palamaner
   }
+
+  const locationLabel = [locality, district !== locality ? district : '', state]
+    .filter(Boolean)
+    .join(', ');
 
   const icar = classifyIcarZone(lat, lon);
 
@@ -142,6 +182,11 @@ export async function GET(req: NextRequest) {
       source: 'OSM Nominatim + Open-Meteo 7d',
       query: q,
       displayName,
+      locationLabel,
+      locality,
+      district,
+      state,
+      postcode,
       lat,
       lon,
       icar,

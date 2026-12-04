@@ -617,22 +617,43 @@ export default function IndiaPalantirMap({
     setGpsLoading(true);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        const lat = pos.coords.latitude;
-        const lon = pos.coords.longitude;
+        const lat = +pos.coords.latitude.toFixed(6);
+        const lon = +pos.coords.longitude.toFixed(6);
+        const accuracyM = Math.round(pos.coords.accuracy || 20);
         try {
           const res = await fetch(`/api/india-geocode?lat=${lat}&lon=${lon}`);
           const data = await res.json();
-          if (mapInstanceRef.current) {
-            mapInstanceRef.current.flyTo([lat, lon], 13, { duration: 1.0 });
+          const locationName =
+            data.locationLabel ||
+            data.displayName?.split(',').slice(0, 3).join(', ') ||
+            'My GPS Farm';
+          const stateName = data.state || 'India';
+
+          // Drop starter 4-corner plot on live GPS farmland so user can immediately map or refine corners
+          if (plotPoints.length < 3) {
+            const dLat = 0.00045;
+            const dLon = 0.00055;
+            setPlotPoints([
+              [lat + dLat, lon - dLon],
+              [lat + dLat, lon + dLon],
+              [lat - dLat, lon + dLon],
+              [lat - dLat, lon - dLon],
+            ]);
           }
+
+          setBaseLayer('satellite');
+          if (mapInstanceRef.current) {
+            mapInstanceRef.current.flyTo([lat, lon], 17, { duration: 1.0 });
+          }
+
           if (onContextChange) {
             onContextChange({
               hubId: 'gps-live',
-              hubName: data.displayName?.split(',').slice(0, 2).join(', ') || 'My GPS Farm',
-              state: 'Live GPS',
+              hubName: locationName,
+              state: stateName,
               lat,
               lon,
-              acres: plotMetrics.acres > 0 ? plotMetrics.acres : 2.0,
+              acres: plotMetrics.acres > 0 ? plotMetrics.acres : 1.9,
               soilType: data.icar?.soilOrder || 'Regional Soil',
               soilPh: 6.7,
               crop: data.icar?.kharif?.[0] || 'Tomato',
@@ -642,17 +663,20 @@ export default function IndiaPalantirMap({
               et0MmDay: data.current?.avgEt0 ?? 4.1,
             });
           }
-          scanOsmOverpass(lat, lon, 'Your GPS Location');
-          toast({ title: 'GPS Location Locked', description: `${lat.toFixed(4)}° N, ${lon.toFixed(4)}° E` });
+          scanOsmOverpass(lat, lon, locationName);
+          toast({
+            title: `GPS Mapped: ${locationName}`,
+            description: `${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E (±${accuracyM}m) · ${data.icar?.zone || stateName}`,
+          });
         } finally {
           setGpsLoading(false);
         }
       },
       () => {
         setGpsLoading(false);
-        toast({ title: 'Location Permission Denied', description: 'Allow location access or search your PIN code.', variant: 'destructive' });
+        toast({ title: 'Location Permission Denied', description: 'Allow location access or search your village/PIN code.', variant: 'destructive' });
       },
-      { enableHighAccuracy: true, timeout: 8000 }
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
     );
   };
 
@@ -664,14 +688,18 @@ export default function IndiaPalantirMap({
       const res = await fetch(`/api/india-geocode?q=${encodeURIComponent(pinQuery)}`);
       const data = await res.json();
       if (typeof data.lat === 'number' && typeof data.lon === 'number') {
+        const locationName =
+          data.locationLabel ||
+          data.displayName?.split(',').slice(0, 3).join(', ') ||
+          pinQuery.trim();
         if (mapInstanceRef.current) {
-          mapInstanceRef.current.flyTo([data.lat, data.lon], 11, { duration: 1.0 });
+          mapInstanceRef.current.flyTo([data.lat, data.lon], 14, { duration: 1.0 });
         }
         if (onContextChange) {
           onContextChange({
             hubId: `custom-${pinQuery}`,
-            hubName: data.displayName.split(',').slice(0, 2).join(', '),
-            state: 'India (Geocoded)',
+            hubName: locationName,
+            state: data.state || 'India',
             lat: data.lat,
             lon: data.lon,
             acres: plotMetrics.acres > 0 ? plotMetrics.acres : 2.4,
@@ -684,7 +712,7 @@ export default function IndiaPalantirMap({
             et0MmDay: data.current?.avgEt0 ?? 4.1,
           });
         }
-        scanOsmOverpass(data.lat, data.lon, pinQuery);
+        scanOsmOverpass(data.lat, data.lon, locationName);
       }
     } finally {
       setPinLoading(false);
