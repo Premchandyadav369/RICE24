@@ -4,6 +4,7 @@ import {
   matchPathologyEntry,
   type PathologyEntry,
 } from '@/lib/plant-pathology-catalog';
+import { getEnvKey } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,7 @@ interface WeatherSnapshot {
 }
 
 async function fetchWeatherSnapshot(lat?: number, lon?: number): Promise<WeatherSnapshot | null> {
-  const owmKey = process.env.OPENWEATHER_API_KEY;
+  const owmKey = getEnvKey('OPENWEATHER_API_KEY');
   if (!owmKey || typeof lat !== 'number' || typeof lon !== 'number') return null;
 
   try {
@@ -144,7 +145,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 2. Optional Google Gemini Vision when an image is uploaded and a valid GEMINI_API_KEY is present
-    const gemKey = process.env.GEMINI_API_KEY;
+    const gemKey = getEnvKey('GEMINI_API_KEY');
     if (imageBase64 && gemKey) {
       const m = String(imageBase64).match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
       if (m) {
@@ -191,7 +192,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Live Groq LPU Pathology & Pest Reasoning (supports ANY crop + ANY free-text symptom)
-    const groqKey = process.env.GROQ_API_KEY;
+    const groqKey = getEnvKey('GROQ_API_KEY');
     if (groqKey) {
       for (const model of ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b']) {
         try {
@@ -200,21 +201,15 @@ export async function POST(req: NextRequest) {
               ? 'Write all field guidance strings in natural Telugu script (తెలుగు), keeping botanical names/CIBRC active ingredients clear.'
               : 'Write all field guidance concisely in crisp actionable English.';
 
-          const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${groqKey}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              model,
-              temperature: 0.2,
-              max_tokens: 550,
-              response_format: { type: 'json_object' },
-              messages: [
-                {
-                  role: 'user',
-                  content: `You are RICE Agri-OS Chief Indian Plant Pathologist & Entomologist (ICAR / ANGRAU / CIBRC / NPOP).
+          const reqPayload: Record<string, unknown> = {
+            model,
+            temperature: 0.2,
+            max_tokens: 1600,
+            response_format: { type: 'json_object' },
+            messages: [
+              {
+                role: 'user',
+                content: `You are RICE Agri-OS Chief Indian Plant Pathologist & Entomologist (ICAR / ANGRAU / CIBRC / NPOP).
 Crop: "${crop}"
 Observed Symptom or Pest Query: "${queryDesc}"
 Farm Size: ${safeAcres} acres
@@ -230,9 +225,20 @@ Reply ONLY as valid JSON with keys:
 - chemicalFallback (string: Level 3 CIBRC safe targeted molecule + dose per L)
 - phiDays (number: Pre-Harvest Interval safety days)
 - lookAlikeConfusion (string: nutrient deficiency or look-alike pest distinction)`,
-                },
-              ],
-            }),
+              },
+            ],
+          };
+          if (model.startsWith('openai/gpt-oss')) {
+            reqPayload.reasoning_effort = 'low';
+          }
+
+          const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${groqKey}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(reqPayload),
             signal: AbortSignal.timeout(10000),
           });
           if (res.ok) {

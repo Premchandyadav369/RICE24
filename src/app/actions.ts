@@ -2,6 +2,7 @@
 
 import { cropPlanner, type CropPlannerInput, type CropPlannerOutput } from '@/ai/flows/crop-planner';
 import { z } from 'zod';
+import { getEnvKey } from '@/lib/env';
 
 const CropPlannerServerInputSchema = z.object({
   location: z.string().min(3, 'Location must be at least 3 characters long.'),
@@ -159,7 +160,7 @@ const GROQ_CANDIDATE_MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'opena
 async function tryGroqCropAdvisor(
   input: CropPlannerInput & { preferredModel?: string }
 ): Promise<{ output: CropPlannerOutput; modelUsed: string; latencyMs: number } | null> {
-  const groqKey = process.env.GROQ_API_KEY;
+  const groqKey = getEnvKey('GROQ_API_KEY');
   if (!groqKey) return null;
 
   const preferred =
@@ -197,19 +198,24 @@ Provide 2 to 3 realistic suggestedCrops. demandIndicator must be one of "High","
   for (const model of modelsToTry) {
     const t0 = Date.now();
     try {
+      const payload: Record<string, unknown> = {
+        model,
+        temperature: 0.25,
+        max_tokens: 1800,
+        response_format: { type: 'json_object' },
+        messages: [{ role: 'user', content: prompt }],
+      };
+      if (model.startsWith('openai/gpt-oss')) {
+        payload.reasoning_effort = 'low';
+      }
+
       const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${groqKey}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          model,
-          temperature: 0.25,
-          max_tokens: 900,
-          response_format: { type: 'json_object' },
-          messages: [{ role: 'user', content: prompt }],
-        }),
+        body: JSON.stringify(payload),
         signal: AbortSignal.timeout(12000),
       });
 

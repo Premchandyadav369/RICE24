@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getEnvKey } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,8 +9,8 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET() {
   const apiKey =
-    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ||
-    process.env.GOOGLE_MAPS_API_KEY ||
+    getEnvKey('NEXT_PUBLIC_GOOGLE_MAPS_API_KEY') ||
+    getEnvKey('GOOGLE_MAPS_API_KEY') ||
     '';
 
   return NextResponse.json({

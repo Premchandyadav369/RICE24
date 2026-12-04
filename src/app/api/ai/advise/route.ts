@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getEnvKey } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
 
 const ALLOWED_GROQ_MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'] as const;
 
 async function fetchQuickWeatherNote(lat?: number, lon?: number): Promise<string> {
-  const owmKey = process.env.OPENWEATHER_API_KEY;
+  const owmKey = getEnvKey('OPENWEATHER_API_KEY');
   if (!owmKey || typeof lat !== 'number' || typeof lon !== 'number') return '';
   try {
     const res = await fetch(
@@ -58,9 +59,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Please enter an agronomy question.' }, { status: 400 });
     }
 
-    const groqKey = process.env.GROQ_API_KEY;
+    const groqKey = getEnvKey('GROQ_API_KEY');
     if (!groqKey) {
-      return NextResponse.json({ error: 'GROQ_API_KEY is not configured.' }, { status: 500 });
+      return NextResponse.json(
+        { error: 'GROQ_API_KEY is missing from environment variables.' },
+        { status: 500 }
+      );
     }
 
     const selectedModel = ALLOWED_GROQ_MODELS.includes(model as (typeof ALLOWED_GROQ_MODELS)[number])
@@ -80,29 +84,37 @@ export async function POST(req: NextRequest) {
         : 'Respond concisely in crisp English using exact numbers, ICAR/s4ag protocols, PHI safety days, and actionable next steps.';
 
     const t0 = Date.now();
+    let lastErr = '';
+
     for (const candidateModel of modelsToTry) {
       try {
+        const isReasoningModel = candidateModel.startsWith('openai/gpt-oss');
+        const payload: Record<string, unknown> = {
+          model: candidateModel,
+          temperature: 0.25,
+          max_tokens: 1600,
+          messages: [
+            {
+              role: 'system',
+              content: `You are RICE Agri-OS Chief Agronomist for Indian smallholder farmers. ${langInstruction}`,
+            },
+            {
+              role: 'user',
+              content: `${plotSummary}\n\nFarmer Question: ${question.trim()}`,
+            },
+          ],
+        };
+        if (isReasoningModel) {
+          payload.reasoning_effort = 'low';
+        }
+
         const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${groqKey}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({
-            model: candidateModel,
-            temperature: 0.25,
-            max_tokens: 650,
-            messages: [
-              {
-                role: 'system',
-                content: `You are RICE Agri-OS Chief Agronomist for Indian smallholder farmers. ${langInstruction}`,
-              },
-              {
-                role: 'user',
-                content: `${plotSummary}\n\nFarmer Question: ${question.trim()}`,
-              },
-            ],
-          }),
+          body: JSON.stringify(payload),
           signal: AbortSignal.timeout(15000),
         });
 
@@ -119,13 +131,16 @@ export async function POST(req: NextRequest) {
               answer,
             });
           }
+          lastErr = `${candidateModel} returned empty content`;
+        } else {
+          lastErr = `${candidateModel} HTTP ${res.status}`;
         }
-      } catch {
-        // Try next candidate model
+      } catch (e) {
+        lastErr = e instanceof Error ? e.message : 'Request timed out';
       }
     }
 
-    return NextResponse.json({ error: 'All Groq models timed out or failed.' }, { status: 502 });
+    return NextResponse.json({ error: `Groq unavailable (${lastErr}). Check GROQ_API_KEY.` }, { status: 502 });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Unexpected AI error' },

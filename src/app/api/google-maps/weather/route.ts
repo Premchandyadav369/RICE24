@@ -1,64 +1,66 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getEnvKey } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
 
+async function fetchOpenWeatherFallback(lat: number, lon: number) {
+  const owmKey = getEnvKey('OPENWEATHER_API_KEY');
+  if (!owmKey) return null;
+  try {
+    const res = await fetch(
+      `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${encodeURIComponent(owmKey)}`,
+      { signal: AbortSignal.timeout(7000) }
+    );
+    if (!res.ok) return null;
+    const cur = await res.json();
+    const t = Number(cur?.main?.temp ?? 27);
+    const rh = Number(cur?.main?.humidity ?? 62);
+    const svp = 0.6108 * Math.exp((17.27 * t) / (t + 237.3));
+    const vpdKpa = Number((svp * (1 - rh / 100)).toFixed(2));
+    return {
+      status: 'live-openweather-fallback',
+      provider: 'OpenWeatherMap Fallback',
+      lat,
+      lon,
+      current: {
+        condition: cur?.weather?.[0]?.description || cur?.weather?.[0]?.main || 'Clear',
+        tempC: Number(t.toFixed(1)),
+        feelsLikeC: Number((cur?.main?.feels_like ?? t).toFixed(1)),
+        dewPointC: Number((t - (100 - rh) / 5).toFixed(1)),
+        relativeHumidity: rh,
+        uvIndex: 5,
+        cloudCoverPct: Number(cur?.clouds?.all ?? 20),
+        windKmh: Number((Number(cur?.wind?.speed ?? 2.5) * 3.6).toFixed(1)),
+        windGustKmh: Number((Number(cur?.wind?.gust ?? 4) * 3.6).toFixed(1)),
+        rainProbPct: Number(cur?.clouds?.all ?? 20),
+        vpdKpa,
+        dewSpreadC: Number(((100 - rh) / 5).toFixed(1)),
+      },
+      totalRain5dMm: 0,
+      forecast5d: [],
+    };
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Server-side proxy for Google Maps Platform Weather API (currentConditions + 5-day forecast).
- * Docs: https://developers.google.com/maps/documentation/weather/current-conditions?utm_campaign=gmp_git_agentskills_v1
+ * Server-side proxy for Google Maps Platform Weather API with automatic OpenWeatherMap fallback.
  */
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const lat = Number(searchParams.get('lat') || '13.2008');
   const lon = Number(searchParams.get('lon') || '78.7458');
-  const demoKey = req.headers.get('x-demo-maps-key') || '';
+  const demoKey = (req.headers.get('x-demo-maps-key') || '').trim();
 
   const apiKey =
-    process.env.GOOGLE_MAPS_API_KEY ||
-    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ||
+    getEnvKey('GOOGLE_MAPS_API_KEY') ||
+    getEnvKey('NEXT_PUBLIC_GOOGLE_MAPS_API_KEY') ||
     demoKey;
 
   if (!apiKey) {
-    // Seamless OpenWeather fallback when Google Maps key is absent
-    const owmKey = process.env.OPENWEATHER_API_KEY || '';
-    if (owmKey) {
-      try {
-        const res = await fetch(
-          `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${encodeURIComponent(owmKey)}`,
-          { signal: AbortSignal.timeout(8000) }
-        );
-        if (res.ok) {
-          const cur = await res.json();
-          const t = Number(cur?.main?.temp ?? 27);
-          const rh = Number(cur?.main?.humidity ?? 62);
-          const svp = 0.6108 * Math.exp((17.27 * t) / (t + 237.3));
-          const vpdKpa = Number((svp * (1 - rh / 100)).toFixed(2));
-          return NextResponse.json({
-            status: 'live-openweather-fallback',
-            provider: 'OpenWeatherMap Fallback',
-            lat,
-            lon,
-            current: {
-              condition: cur?.weather?.[0]?.description || cur?.weather?.[0]?.main || 'Clear',
-              tempC: Number(t.toFixed(1)),
-              feelsLikeC: Number((cur?.main?.feels_like ?? t).toFixed(1)),
-              dewPointC: Number((t - (100 - rh) / 5).toFixed(1)),
-              relativeHumidity: rh,
-              uvIndex: 5,
-              cloudCoverPct: Number(cur?.clouds?.all ?? 20),
-              windKmh: Number(((Number(cur?.wind?.speed ?? 2.5)) * 3.6).toFixed(1)),
-              windGustKmh: Number(((Number(cur?.wind?.gust ?? 4)) * 3.6).toFixed(1)),
-              rainProbPct: Number(cur?.clouds?.all ?? 20),
-              vpdKpa,
-              dewSpreadC: Number(((100 - rh) / 5).toFixed(1)),
-            },
-            totalRain5dMm: 0,
-            forecast5d: [],
-          });
-        }
-      } catch {
-        // continue to 400 below
-      }
-    }
+    const fb = await fetchOpenWeatherFallback(lat, lon);
+    if (fb) return NextResponse.json(fb);
     return NextResponse.json({ error: 'Weather API key is not configured.' }, { status: 400 });
   }
 
@@ -83,6 +85,8 @@ export async function GET(req: NextRequest) {
     ]);
 
     if (!curRes.ok) {
+      const fb = await fetchOpenWeatherFallback(lat, lon);
+      if (fb) return NextResponse.json(fb);
       const errBody = await curRes.text();
       return NextResponse.json(
         { error: `Google Weather API ${curRes.status}`, details: errBody },
@@ -141,19 +145,18 @@ export async function GET(req: NextRequest) {
         cloudCoverPct: Number(cur?.cloudCover ?? 0),
         windKmh: Number(cur?.wind?.speed?.value ?? 0),
         windGustKmh: Number(cur?.wind?.gust?.value ?? 0),
-        windDirection: cur?.wind?.direction?.cardinal || 'CALM',
         rainProbPct: Number(cur?.precipitation?.probability?.percent ?? 0),
-        rainQpfMm: Number(cur?.precipitation?.qpf?.quantity ?? 0),
-        thunderstormProbPct: Number(cur?.thunderstormProbability ?? 0),
         vpdKpa,
         dewSpreadC,
       },
-      forecast5d: days,
       totalRain5dMm,
+      forecast5d: days,
     });
   } catch (err) {
+    const fb = await fetchOpenWeatherFallback(lat, lon);
+    if (fb) return NextResponse.json(fb);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Weather proxy failed' },
+      { error: err instanceof Error ? err.message : 'Unexpected Weather API error' },
       { status: 500 }
     );
   }

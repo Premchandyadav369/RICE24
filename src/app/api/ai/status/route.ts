@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getEnvKey } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
 
@@ -6,15 +7,16 @@ export const dynamic = 'force-dynamic';
  * Checks configured AI backends and live Groq model availability without exposing secret keys.
  */
 export async function GET() {
-  const hasGroq = Boolean(process.env.GROQ_API_KEY);
-  const hasGemini = Boolean(process.env.GEMINI_API_KEY);
+  const groqKey = getEnvKey('GROQ_API_KEY');
+  const hasGroq = Boolean(groqKey);
+  const hasGemini = Boolean(getEnvKey('GEMINI_API_KEY'));
   const vllmUrl = process.env.VLLM_BASE_URL || 'http://localhost:8000/v1';
 
   let groqModels: string[] = [];
   if (hasGroq) {
     try {
       const res = await fetch('https://api.groq.com/openai/v1/models', {
-        headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+        headers: { Authorization: `Bearer ${groqKey}` },
         signal: AbortSignal.timeout(5000),
       });
       if (res.ok) {

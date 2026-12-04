@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getEnvKey } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
 
@@ -6,7 +7,7 @@ export const dynamic = 'force-dynamic';
  * Live Bilingual Voice-to-Text (EN / తెలుగు) powered by Groq whisper-large-v3-turbo.
  */
 export async function POST(req: NextRequest) {
-  const groqKey = process.env.GROQ_API_KEY;
+  const groqKey = getEnvKey('GROQ_API_KEY');
   if (!groqKey) {
     return NextResponse.json({ error: 'GROQ_API_KEY is not configured.' }, { status: 500 });
   }
