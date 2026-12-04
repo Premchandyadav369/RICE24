@@ -5,9 +5,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { CloudRain, Upload, Warehouse, CheckCircle2, ShieldAlert, RefreshCw } from 'lucide-react';
+import { CloudRain, Warehouse, CheckCircle2, RefreshCw } from 'lucide-react';
 import type { SharedPlotContext } from '@/types/rice-context';
 import AnimatedWeatherDashboard from './animated-weather-dashboard';
+import LeafPestTriagePanel from './leaf-pest-triage-panel';
 
 interface SpraySlot {
   time: string;
@@ -26,30 +27,6 @@ const DISTRICTS = [
   { name: 'Ludhiana, PB', lat: 30.901, lon: 75.8573 },
   { name: 'Indore, MP', lat: 22.7196, lon: 75.8577 },
 ];
-
-const LEAF_DIAGNOSES: Record<
-  string,
-  { pathogen: string; biological: string; organic: string; threshold: string }
-> = {
-  'tomato-spots': {
-    pathogen: 'Alternaria solani (Early Blight)',
-    biological: 'Foliar spray Bacillus subtilis or Trichoderma viride (5 g/L) at 10-day intervals.',
-    organic: 'Copper oxychloride (2.5 g/L) or Neem oil 1500 ppm (3 ml/L) on lower canopy.',
-    threshold: 'Escalate to Azoxystrobin (1 ml/L) only if >15% lower foliage is necrotic.',
-  },
-  'paddy-blast': {
-    pathogen: 'Magnaporthe oryzae (Leaf Blast)',
-    biological: 'Pseudomonas fluorescens (10 g/L) foliar + root-zone application.',
-    organic: 'Rice hull silica ash + Panchagavya 3% to strengthen leaf epidermis.',
-    threshold: 'Tricyclazole 75% WP (0.6 g/L) if lesions approach panicle neck.',
-  },
-  'chilli-curl': {
-    pathogen: 'Scirtothrips dorsalis / Mite Complex',
-    biological: 'Release Amblyseius swirskii mites or spray Lecanicillium lecanii (5 g/L).',
-    organic: 'Neem Seed Kernel Extract (NSKE 5%) alternating with Pongamia oil.',
-    threshold: 'Spinosad 45% SC (0.3 ml/L) if >2 thrips per terminal shoot.',
-  },
-};
 
 const COLD_ROOMS = [
   { id: 'cr1', name: 'Madanapalle Solar Cold Room', temp: '4°C–8°C', freeMt: 1250, rate: 55 },
@@ -87,17 +64,6 @@ export default function FieldOpsSuite({ sharedPlot }: { sharedPlot?: SharedPlotC
     }[];
   } | null>(null);
 
-  const [leafPreview, setLeafPreview] = useState<string | null>(null);
-  const [leafType, setLeafType] = useState('tomato-spots');
-  const [aiLeafDiag, setAiLeafDiag] = useState<{
-    pathogen: string;
-    biological: string;
-    organic: string;
-    threshold: string;
-    model?: string;
-  } | null>(null);
-  const [analyzingLeaf, setAnalyzingLeaf] = useState(false);
-
   const [selectedColdRoom, setSelectedColdRoom] = useState(COLD_ROOMS[0].id);
   const [bookingQuintals, setBookingQuintals] = useState(30);
   const [bookingReceipt, setBookingReceipt] = useState<string | null>(null);
@@ -129,35 +95,6 @@ export default function FieldOpsSuite({ sharedPlot }: { sharedPlot?: SharedPlotC
       loadSprayWindow(d.lat, d.lon);
     }
   }, [districtIdx, sharedPlot?.lat, sharedPlot?.lon]);
-
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const base64 = String(reader.result);
-      setLeafPreview(base64);
-      setAnalyzingLeaf(true);
-      try {
-        const res = await fetch('/api/leaf-diagnose', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            imageBase64: base64,
-            crop: sharedPlot?.crop || 'Tomato',
-            symptomKey: leafType,
-          }),
-        });
-        const data = await res.json();
-        if (data.diagnosis) {
-          setAiLeafDiag({ ...data.diagnosis, model: data.model });
-        }
-      } finally {
-        setAnalyzingLeaf(false);
-      }
-    };
-    reader.readAsDataURL(file);
-  };
 
   const handleBookColdStorage = async () => {
     const room = COLD_ROOMS.find((r) => r.id === selectedColdRoom) ?? COLD_ROOMS[0];
@@ -197,8 +134,6 @@ export default function FieldOpsSuite({ sharedPlot }: { sharedPlot?: SharedPlotC
       if (saved) setBookingReceipt(saved);
     } catch {}
   }, []);
-
-  const diag = aiLeafDiag ?? LEAF_DIAGNOSES[leafType] ?? LEAF_DIAGNOSES['tomato-spots'];
 
   return (
     <div className="space-y-6 bg-white p-5 sm:p-6">
@@ -350,56 +285,11 @@ export default function FieldOpsSuite({ sharedPlot }: { sharedPlot?: SharedPlotC
         </div>
       </div>
 
-      {/* 2. Leaf Disease Triage + 3. Cold Storage Booking */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Leaf Triage */}
-        <div className="rounded-xl border border-slate-200 p-5">
-          <div className="text-xs font-semibold text-[#0F5132]">Leaf &amp; Crop Visual Triage (s4ag IPM)</div>
-          <h3 className="mt-1 text-base font-semibold text-slate-900">Upload field photo &amp; inspect protocol</h3>
+      {/* 2. Comprehensive Leaf Disease & Pest Triage (16 Protocols + Live Groq AI) */}
+      <LeafPestTriagePanel sharedPlot={sharedPlot} />
 
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-            <label className="flex h-28 w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-500 hover:bg-slate-100 sm:w-40 shrink-0 overflow-hidden">
-              {leafPreview ? (
-                <img src={leafPreview} alt="Uploaded leaf" className="h-full w-full object-cover" />
-              ) : (
-                <>
-                  <Upload className="mb-1.5 h-5 w-5 text-slate-400" />
-                  <span>Upload leaf photo</span>
-                </>
-              )}
-              <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
-            </label>
-
-            <div className="flex-1 space-y-2.5 text-xs">
-              <Select value={leafType} onValueChange={setLeafType}>
-                <SelectTrigger className="text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="tomato-spots">Tomato — Concentric brown spots</SelectItem>
-                  <SelectItem value="paddy-blast">Paddy — Diamond grey leaf lesions</SelectItem>
-                  <SelectItem value="chilli-curl">Chilli — Upward curl &amp; silvery streaks</SelectItem>
-                </SelectContent>
-              </Select>
-              <div className="rounded-lg bg-slate-50 p-3 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-900">{analyzingLeaf ? 'Analyzing with Gemma 4 31B...' : diag.pathogen}</span>
-                  {aiLeafDiag?.model && (
-                    <span className="rounded bg-sky-100 px-1.5 py-0.5 font-mono text-[10px] text-sky-800">
-                      {aiLeafDiag.model}
-                    </span>
-                  )}
-                </div>
-                <div className="text-slate-600"><strong>Biological:</strong> {diag.biological}</div>
-                <div className="text-slate-600"><strong>Organic:</strong> {diag.organic}</div>
-                <div className="flex items-start gap-1 text-amber-800">
-                  <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  <span>{diag.threshold}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      {/* 3. Cold Storage Booking */}
+      <div className="grid gap-6">
 
         {/* Cold Storage Slot Booking */}
         <div className="flex flex-col justify-between rounded-xl border border-slate-200 p-5">
