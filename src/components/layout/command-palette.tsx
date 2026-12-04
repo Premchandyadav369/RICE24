@@ -93,6 +93,35 @@ export default function CommandPalette() {
         },
       },
       {
+        id: 'page-weather-dashboard',
+        label: 'Live Animated OpenWeather & ET₀ Station',
+        category: 'Section' as const,
+        detail: '24h temperature pulse, spray wind drift verdict & 5-day forecast',
+        action: () => {
+          document.getElementById('weather-dashboard')?.scrollIntoView({ behavior: 'smooth' });
+          setOpen(false);
+        },
+      },
+      {
+        id: 'page-marketplace',
+        label: 'All-Crop India AGMARKNET Mandi Engine',
+        category: 'Section' as const,
+        detail: 'Live pan-India crop arrivals, CACP MSP spread & Groq strategy',
+        action: () => {
+          jumpToPlatform('mandi');
+        },
+      },
+      {
+        id: 'page-positioning',
+        label: 'Competitive Battle Cards & Category Matrix',
+        category: 'Section' as const,
+        detail: 'Empty-column comparison vs. Advisory, Inputs, Aggregators & Sat SaaS',
+        action: () => {
+          document.getElementById('positioning')?.scrollIntoView({ behavior: 'smooth' });
+          setOpen(false);
+        },
+      },
+      {
         id: 'page-team',
         label: 'Founding Team & Leadership',
         category: 'Section' as const,

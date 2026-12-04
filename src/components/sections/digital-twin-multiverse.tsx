@@ -84,14 +84,21 @@ export default function DigitalTwinMultiverse() {
     return () => clearInterval(timer);
   }, [autoCycle]);
 
-  // Compute all 6 parallel seasonal realities for this exact farmland
+  // Compute all 6 parallel seasonal realities for ANY Indian crop (calibrated by crop family)
   const realities: RealityBranch[] = useMemo(() => {
-    const baseQPerAcre =
-      plot.crop === 'Black Pepper' || plot.crop === 'Arabica Coffee'
-        ? 8
-        : plot.crop === 'Red Chilli' || plot.crop === 'Turmeric'
-          ? 18
-          : 44;
+    const cropLower = plot.crop.toLowerCase();
+    let baseQPerAcre = 28;
+    if (/pepper|coffee|cardamom|tea/.test(cropLower)) {
+      baseQPerAcre = 8;
+    } else if (/chilli|chili|turmeric|ginger|garlic|coriander|cumin/.test(cropLower)) {
+      baseQPerAcre = 18;
+    } else if (/cotton|kapas|groundnut|soy|mustard|gram|tur|arhar|moong|urad|sesam|sunflower/.test(cropLower)) {
+      baseQPerAcre = 13;
+    } else if (/tomato|potato|onion|banana|cabbage|cauliflower|brinjal|carrot|mango|papaya|watermelon/.test(cropLower)) {
+      baseQPerAcre = 75;
+    } else if (/paddy|rice|wheat|maize|jowar|bajra|ragi/.test(cropLower)) {
+      baseQPerAcre = 32;
+    }
     const baseYieldQ = Math.round(acres * baseQPerAcre);
     const basePrice = plot.modalPricePerQ;
     const baseCostPerAcre =
@@ -386,10 +393,10 @@ export default function DigitalTwinMultiverse() {
       </div>
 
       {/* Farmland Twin Parameter Bar */}
-      <div className="mt-6 grid gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2 lg:grid-cols-5">
         <div>
           <label className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-            Select Hub &amp; Crop
+            Select Hub (or GPS Plot)
           </label>
           <select
             value={plot.hubId}
@@ -401,7 +408,25 @@ export default function DigitalTwinMultiverse() {
                 {h.hubName} · {h.crop} (₹{h.modalPricePerQ}/q)
               </option>
             ))}
+            {!ALL_PLOT_HUBS.some((h) => h.hubId === plot.hubId) && (
+              <option value={plot.hubId}>
+                {plot.hubName} · {plot.crop} ({plot.acres} ac)
+              </option>
+            )}
           </select>
+        </div>
+
+        <div>
+          <label className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            Active Crop (Any Crop)
+          </label>
+          <input
+            type="text"
+            value={plot.crop}
+            onChange={(e) => updatePlotFields({ crop: e.target.value })}
+            placeholder="e.g. Maize, Onion, Paddy"
+            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-emerald-600 focus:outline-none"
+          />
         </div>
 
         <div>

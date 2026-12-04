@@ -4,8 +4,28 @@ export const dynamic = 'force-dynamic';
 
 const ALLOWED_GROQ_MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'] as const;
 
+async function fetchQuickWeatherNote(lat?: number, lon?: number): Promise<string> {
+  const owmKey = process.env.OPENWEATHER_API_KEY;
+  if (!owmKey || typeof lat !== 'number' || typeof lon !== 'number') return '';
+  try {
+    const res = await fetch(
+      `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${encodeURIComponent(owmKey)}`,
+      { signal: AbortSignal.timeout(3000) }
+    );
+    if (!res.ok) return '';
+    const d = await res.json();
+    const t = d?.main?.temp;
+    const rh = d?.main?.humidity;
+    const wKmh = typeof d?.wind?.speed === 'number' ? +(d.wind.speed * 3.6).toFixed(1) : null;
+    const desc = d?.weather?.[0]?.description;
+    return `Live OpenWeather Station (${d?.name || 'Plot'}): ${t}°C, RH ${rh}%, Wind ${wKmh} km/h, Sky=${desc}.`;
+  } catch {
+    return '';
+  }
+}
+
 /**
- * Live Bilingual (EN / TE) AI Agronomist Advisory endpoint backed by Groq (with Gemini fallback).
+ * Live Bilingual (EN / TE) AI Agronomist Advisory endpoint backed by Groq LPU + Live OpenWeather context.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -22,6 +42,8 @@ export async function POST(req: NextRequest) {
       plot?: {
         hubName?: string;
         state?: string;
+        lat?: number;
+        lon?: number;
         crop?: string;
         acres?: number;
         soilType?: string;
@@ -46,9 +68,11 @@ export async function POST(req: NextRequest) {
       : 'openai/gpt-oss-120b';
 
     const modelsToTry = [selectedModel, ...ALLOWED_GROQ_MODELS.filter((m) => m !== selectedModel)];
+    const liveWeatherNote = await fetchQuickWeatherNote(plot?.lat, plot?.lon);
+
     const plotSummary = plot
-      ? `Plot Context: Hub=${plot.hubName}, State=${plot.state}, Crop=${plot.crop}, Acres=${plot.acres}, Soil=${plot.soilType} (pH ${plot.soilPh}), Mandi Modal Price=₹${plot.modalPricePerQ}/q, ET0=${plot.et0MmDay} mm/day, 5d Rain=${plot.rain5dMm} mm.`
-      : 'General Indian smallholder farm.';
+      ? `Plot Context: Hub=${plot.hubName}, State=${plot.state}, Crop=${plot.crop}, Acres=${plot.acres}, Soil=${plot.soilType} (pH ${plot.soilPh}), Mandi Modal Price=₹${plot.modalPricePerQ}/q, ET0=${plot.et0MmDay} mm/day, 5d Rain=${plot.rain5dMm} mm. ${liveWeatherNote}`
+      : `General Indian smallholder farm. ${liveWeatherNote}`;
 
     const langInstruction =
       lang === 'te'
@@ -91,6 +115,7 @@ export async function POST(req: NextRequest) {
               provider: 'Groq Cloud LPU',
               modelUsed: data?.model || candidateModel,
               latencyMs: Date.now() - t0,
+              weatherGrounded: Boolean(liveWeatherNote),
               answer,
             });
           }

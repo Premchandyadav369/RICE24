@@ -86,6 +86,7 @@ export default function MarketplaceDashboardSection() {
   const [syncedRowId, setSyncedRowId] = useState<string | null>(null);
 
   const [aiAdvice, setAiAdvice] = useState<string>('');
+  const [aiModelLabel, setAiModelLabel] = useState<string>('openai/gpt-oss-120b');
   const [aiLoading, setAiLoading] = useState<boolean>(false);
 
   const fetchLiveMandis = useCallback(async (stateParam = 'All', commodityParam = 'All') => {
@@ -177,7 +178,7 @@ export default function MarketplaceDashboardSection() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           question,
-          model: 'llama-3.3-70b-versatile',
+          model: 'openai/gpt-oss-120b',
           lang,
           plot: activePlot,
         }),
@@ -185,6 +186,7 @@ export default function MarketplaceDashboardSection() {
       if (res.ok) {
         const json = await res.json();
         setAiAdvice(json.answer || 'No recommendation returned.');
+        if (json.modelUsed) setAiModelLabel(json.modelUsed);
       } else {
         setAiAdvice('Unable to reach Groq recommendation engine right now.');
       }
@@ -254,7 +256,7 @@ export default function MarketplaceDashboardSection() {
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 font-mono text-xs font-semibold text-white transition-colors hover:bg-emerald-800 disabled:opacity-60"
             >
               <Sparkles className={`h-3.5 w-3.5 text-emerald-400 ${aiLoading ? 'animate-pulse' : ''}`} />
-              <span>{aiLoading ? 'Running Groq Llama 3.3...' : 'Groq AI Sell/Hold Plan'}</span>
+              <span>{aiLoading ? 'Running Groq AI...' : 'Groq AI Sell/Hold Plan'}</span>
             </button>
           </div>
         </div>
@@ -446,7 +448,7 @@ export default function MarketplaceDashboardSection() {
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-emerald-400">
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>Groq Llama 3.3 70B · Live Mandi Selling Strategy ({activePlot.crop})</span>
+                <span>Groq {aiModelLabel} · Live Mandi Selling Strategy ({activePlot.crop})</span>
               </div>
               <button
                 type="button"

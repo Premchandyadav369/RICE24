@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -26,6 +26,8 @@ import {
   Cpu,
   MessageSquare,
   RefreshCw,
+  Mic,
+  Square,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
@@ -58,11 +60,15 @@ export default function CropPlannerSection() {
   );
   const [error, setError] = useState<string | null>(null);
 
-  // Instant Bilingual Agronomist Q&A (Groq)
+  // Instant Bilingual Agronomist Q&A (Groq + Whisper Voice Input)
   const [askInput, setAskInput] = useState('');
   const [askBusy, setAskBusy] = useState(false);
   const [askReply, setAskReply] = useState<{ answer: string; modelUsed: string; latencyMs: number } | null>(null);
   const [askError, setAskError] = useState('');
+  const [recordingVoice, setRecordingVoice] = useState(false);
+  const [transcribingVoice, setTranscribingVoice] = useState(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -155,6 +161,60 @@ export default function CropPlannerSection() {
       setAskError('Network error reaching Groq AI endpoint');
     } finally {
       setAskBusy(false);
+    }
+  };
+
+  const toggleVoiceRecording = async () => {
+    setAskError('');
+    if (recordingVoice && mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+      setRecordingVoice(false);
+      return;
+    }
+
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setAskError('Microphone recording is not supported in this browser.');
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      audioChunksRef.current = [];
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
+      };
+
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        if (blob.size < 200) return;
+        setTranscribingVoice(true);
+        try {
+          const fd = new FormData();
+          fd.append('audio', blob, 'voice.webm');
+          fd.append('lang', lang);
+          const trRes = await fetch('/api/ai/transcribe', { method: 'POST', body: fd });
+          const trData = await trRes.json();
+          if (trRes.ok && trData?.text) {
+            setAskInput(trData.text);
+            void askQuickQuestion(trData.text);
+          } else {
+            setAskError(trData?.error || 'Could not transcribe audio.');
+          }
+        } catch {
+          setAskError('Voice transcription failed. Please type your question.');
+        } finally {
+          setTranscribingVoice(false);
+        }
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecordingVoice(true);
+    } catch {
+      setAskError('Microphone permission denied. Allow mic access or type below.');
     }
   };
 
@@ -348,13 +408,47 @@ export default function CropPlannerSection() {
                 <Input
                   value={askInput}
                   onChange={(e) => setAskInput(e.target.value)}
-                  placeholder={isTe ? 'మీ పంట సందేహాన్ని ఇక్కడ అడగండి...' : 'Ask anything about your field, pests, or mandi...'}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void askQuickQuestion();
+                    }
+                  }}
+                  placeholder={
+                    transcribingVoice
+                      ? isTe
+                        ? 'మీ వాయిస్ టెక్స్ట్‌గా మారుతోంది...'
+                        : 'Transcribing your voice via Groq Whisper...'
+                      : isTe
+                        ? 'మీ పంట సందేహాన్ని ఇక్కడ టైప్ చేయండి లేదా మైక్ నొక్కండి...'
+                        : 'Type or tap Mic to speak in English / తెలుగు...'
+                  }
                   className="text-xs"
                 />
                 <Button
                   type="button"
+                  variant="outline"
+                  onClick={() => void toggleVoiceRecording()}
+                  disabled={transcribingVoice || askBusy}
+                  title={recordingVoice ? 'Stop Recording & Ask AI' : 'Speak in Telugu or English (Groq Whisper)'}
+                  className={`shrink-0 cursor-pointer px-2.5 ${
+                    recordingVoice
+                      ? 'border-rose-500 bg-rose-50 text-rose-700 animate-pulse'
+                      : 'border-slate-300 bg-white text-slate-700 hover:bg-emerald-50 hover:text-[#0A3B1E]'
+                  }`}
+                >
+                  {transcribingVoice ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : recordingVoice ? (
+                    <Square className="h-3.5 w-3.5 fill-current" />
+                  ) : (
+                    <Mic className="h-4 w-4" />
+                  )}
+                </Button>
+                <Button
+                  type="button"
                   onClick={() => void askQuickQuestion()}
-                  disabled={askBusy}
+                  disabled={askBusy || transcribingVoice}
                   className="shrink-0 cursor-pointer bg-[#DF9F26] text-xs font-semibold text-slate-950 hover:bg-amber-400"
                 >
                   {askBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : isTe ? 'అడగండి' : 'Ask AI'}
