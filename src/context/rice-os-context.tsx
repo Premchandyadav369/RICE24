@@ -575,18 +575,24 @@ export function RiceOsProvider({ children }: { children: ReactNode }) {
     [activePlot, persistPlot, telemetry.elevationM, telemetry.humidityPct, telemetry.socGkg, telemetry.soilMoisturePct, telemetry.soilSource, telemetry.temperatureC, telemetry.weatherSource]
   );
 
-  // Interconnected derived cross-module numbers
+  // Interconnected derived cross-module numbers (adaptive for any crop family)
   const derived = useMemo(() => {
     const netEtc = Math.max(0.5, activePlot.et0MmDay * 0.95 - (activePlot.rain5dMm / 5) * 0.75);
     const dailyDripLiters = Math.round(((netEtc * 4046.86) / 0.9) * activePlot.acres);
-    const estYieldQ = Math.round(
-      activePlot.acres *
-        (activePlot.crop === 'Black Pepper' || activePlot.crop === 'Arabica Coffee'
-          ? 8
-          : activePlot.crop === 'Red Chilli' || activePlot.crop === 'Turmeric'
-            ? 18
-            : 44)
-    );
+    const cropLower = activePlot.crop.toLowerCase();
+    let yieldPerAcre = 28;
+    if (/pepper|coffee|cardamom|tea/.test(cropLower)) {
+      yieldPerAcre = 8;
+    } else if (/chilli|chili|turmeric|ginger|garlic|coriander|cumin/.test(cropLower)) {
+      yieldPerAcre = 18;
+    } else if (/cotton|kapas|groundnut|soy|mustard|gram|tur|arhar|moong|urad|sesam|sunflower/.test(cropLower)) {
+      yieldPerAcre = 13;
+    } else if (/tomato|potato|onion|banana|cabbage|cauliflower|brinjal|carrot|mango|papaya|watermelon/.test(cropLower)) {
+      yieldPerAcre = 75;
+    } else if (/paddy|rice|wheat|maize|jowar|bajra|ragi/.test(cropLower)) {
+      yieldPerAcre = 32;
+    }
+    const estYieldQ = Math.round(activePlot.acres * yieldPerAcre);
     const coldBufferQuintals = Math.round(estYieldQ * 0.75);
     const whrUnlockedInr = Math.round(coldBufferQuintals * activePlot.modalPricePerQ * 1.18 * 0.7);
     const carbonAnnualInr = Math.round(activePlot.acres * 3.05 * 18 * 84.5);

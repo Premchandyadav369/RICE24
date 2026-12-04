@@ -1,11 +1,50 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { RefreshCw, Droplets, Warehouse, Leaf, GitBranch, Mountain } from 'lucide-react';
+import { RefreshCw, Droplets, Warehouse, Leaf, GitBranch, Mountain, Sprout } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
 
+const SUGGESTED_ANY_CROPS = [
+  'Paddy',
+  'Maize',
+  'Wheat',
+  'Tomato',
+  'Onion',
+  'Potato',
+  'Groundnut',
+  'Red Chilli',
+  'Cotton',
+  'Turmeric',
+  'Soyabean',
+  'Banana',
+  'Mustard',
+  'Bengal Gram',
+  'Sugarcane',
+  'Mango',
+  'Black Pepper',
+  'Brinjal',
+  'Cauliflower',
+  'Bajra',
+];
+
 export default function InterconnectCommandBar() {
-  const { activePlot, telemetry, syncLivePlotTelemetry, derived } = useRiceOs();
+  const { activePlot, updatePlotFields, telemetry, syncLivePlotTelemetry, derived } = useRiceOs();
+  const [customCropInput, setCustomCropInput] = useState(activePlot.crop);
+  const [customSaved, setCustomSaved] = useState(false);
+
+  useEffect(() => {
+    setCustomCropInput(activePlot.crop);
+  }, [activePlot.crop]);
+
+  const handleApplyAnyCrop = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = customCropInput.trim();
+    if (!cleaned) return;
+    updatePlotFields({ crop: cleaned });
+    setCustomSaved(true);
+    setTimeout(() => setCustomSaved(false), 1800);
+  };
 
   return (
     <div className="mt-4 rounded-xl border border-slate-200 bg-slate-950 p-3.5 text-white shadow-sm">
@@ -43,8 +82,34 @@ export default function InterconnectCommandBar() {
           </div>
         </div>
 
-        {/* Live API Sync + Send Plot to Multiverse */}
+        {/* Custom Any-Crop Switcher + Live API Sync + Send Plot to Multiverse */}
         <div className="flex flex-wrap items-center gap-2">
+          <form onSubmit={handleApplyAnyCrop} className="flex items-center gap-1.5">
+            <div className="relative flex items-center">
+              <Sprout className="pointer-events-none absolute left-2 h-3 w-3 text-emerald-400" />
+              <input
+                type="text"
+                list="rice-any-crop-list"
+                value={customCropInput}
+                onChange={(e) => setCustomCropInput(e.target.value)}
+                placeholder="Any Crop..."
+                aria-label="Set any custom crop"
+                className="h-7 w-32 rounded-md border border-white/15 bg-white/10 pl-6 pr-2 font-mono text-[11px] text-white placeholder:text-slate-400 focus:border-emerald-400 focus:outline-none"
+              />
+              <datalist id="rice-any-crop-list">
+                {SUGGESTED_ANY_CROPS.map((crop) => (
+                  <option key={crop} value={crop} />
+                ))}
+              </datalist>
+            </div>
+            <button
+              type="submit"
+              className="h-7 cursor-pointer rounded-md border border-emerald-400/40 bg-emerald-500/20 px-2 font-mono text-[10px] font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/35"
+            >
+              {customSaved ? 'Set ✓' : 'Set Crop'}
+            </button>
+          </form>
+
           <button
             type="button"
             onClick={() => void syncLivePlotTelemetry()}
@@ -73,6 +138,8 @@ export default function InterconnectCommandBar() {
 
       {/* Live Source Provenance Row */}
       <div className="mt-2.5 flex flex-wrap items-center gap-3 border-t border-white/10 pt-2 font-mono text-[10px] text-slate-400">
+        <span>Active Crop: <strong className="text-emerald-300">{activePlot.crop}</strong></span>
+        <span>·</span>
         <span>Soil Feed: {telemetry.soilSource}</span>
         <span>·</span>
         <span>Weather Feed: {telemetry.weatherSource}</span>
