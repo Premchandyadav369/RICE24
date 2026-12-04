@@ -48,8 +48,8 @@ export default function DesignPhilosophySection() {
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
             {isTe
-              ? '24 వ్యవసాయ వాతావరణ కేంద్రాలు, 19 OS విభాగాలు మరియు భారతదేశంలోని ఏ పిన్ కోడ్‌లోనైనా ప్లాటింగ్ సౌకర్యంతో రూపొందించబడింది.'
-              : 'Every surface in RICE is built around three non-negotiable engineering principles and calibrated across 24 agro-climatic hubs, 19 OS workspaces, and unrestricted custom PIN/parcel plotting across India.'}
+              ? '24 వ్యవసాయ వాతావరణ కేంద్రాలు, 21 OS విభాగాలు మరియు భారతదేశంలోని ఏ గ్రామంలోనైనా శాటిలైట్ ప్లాటింగ్ సౌకర్యంతో రూపొందించబడింది.'
+              : 'Every surface in RICE is built around three non-negotiable engineering principles and calibrated across 24 agro-climatic hubs, 21 OS workspaces, and unrestricted live satellite/PIN parcel plotting across India.'}
           </p>
         </div>
 
@@ -80,7 +80,7 @@ export default function DesignPhilosophySection() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
             <div>
               <h3 className="text-sm font-semibold text-slate-950">
-                Click any Hub &amp; Crop to load it live across all 18 OS Workspaces
+                Click any Hub &amp; Crop to load it live across all 21 OS Workspaces
               </h3>
               <p className="mt-0.5 text-xs text-slate-500">
                 Deep South India (AP, TG, TN, KA, KL) + West, North, Central, East &amp; North-East India

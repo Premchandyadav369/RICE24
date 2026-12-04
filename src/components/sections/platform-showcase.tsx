@@ -249,27 +249,52 @@ export default function PlatformShowcase() {
             </h2>
           </div>
 
-          <button
-            type="button"
-            onClick={demoStep === null ? startDemo : () => setDemoStep(null)}
-            className={`inline-flex cursor-pointer items-center gap-2 self-start rounded-lg px-4 py-2 text-xs font-semibold transition-colors sm:self-auto ${
-              demoStep === null
-                ? 'bg-[#0A3B1E] text-white shadow-sm hover:bg-[#082d17]'
-                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            {demoStep === null ? (
-              <>
-                <Play className="h-3.5 w-3.5 fill-current" />
-                <span>{isTe ? 'గైడెడ్ డెమో చూడండి' : 'Run Guided Demo'}</span>
-              </>
-            ) : (
-              <>
-                <X className="h-3.5 w-3.5" />
-                <span>{isTe ? 'డెమో ముగించండి' : 'Exit Guided Demo'}</span>
-              </>
-            )}
-          </button>
+          {/* Flagship Shortcuts + Guided Demo Trigger */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'inputs-plotter', label: isTe ? 'శాటిలైట్ ప్లాటర్' : 'Satellite Plotter' },
+                { id: 'ops', label: isTe ? 'ఆకు/పురుగుల AI' : 'Leaf & Pest AI' },
+                { id: 'mandi', label: isTe ? 'ఆల్-క్రాప్ మండి' : 'All-Crop Mandi' },
+                { id: 'planner', label: isTe ? 'వాయిస్ AI సలహా' : 'Voice AI Advisor' },
+              ] as const
+            ).map((shortcut) => (
+              <button
+                key={shortcut.id}
+                type="button"
+                onClick={() => setActiveTab(shortcut.id)}
+                className={`cursor-pointer rounded-lg border px-2.5 py-2 font-mono text-[11px] font-medium transition-colors ${
+                  activeTab === shortcut.id
+                    ? 'border-emerald-600 bg-emerald-50 text-[#0A3B1E]'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/40'
+                }`}
+              >
+                {shortcut.label}
+              </button>
+            ))}
+
+            <button
+              type="button"
+              onClick={demoStep === null ? startDemo : () => setDemoStep(null)}
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+                demoStep === null
+                  ? 'bg-[#0A3B1E] text-white shadow-sm hover:bg-[#082d17]'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              {demoStep === null ? (
+                <>
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  <span>{isTe ? 'గైడెడ్ డెమో చూడండి' : 'Run Guided Demo'}</span>
+                </>
+              ) : (
+                <>
+                  <X className="h-3.5 w-3.5" />
+                  <span>{isTe ? 'డెమో ముగించండి' : 'Exit Guided Demo'}</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Guided Demo Banner */}
@@ -434,22 +459,22 @@ export default function PlatformShowcase() {
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-                NASA POWER &amp; Open-Meteo: Live
+                OpenWeather, NASA POWER &amp; Open-Meteo: Live
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-sky-600" />
-                ISRIC SoilGrids &amp; DEM: Connected
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-sky-600" />
-                Nominatim &amp; OSRM: Live
+                Google Maps, OSRM &amp; SoilGrids: Connected
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                MSP &amp; Mandi Feed: CACP/e-NAM Ref
+                data.gov.in AGMARKNET &amp; CACP MSP: Live
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                Groq LPU &amp; Whisper: Active
               </span>
             </div>
-            <div className="hidden text-slate-400 sm:block">Press keys 1–5 for domains or Cmd+K for all 20 tools</div>
+            <div className="hidden text-slate-400 sm:block">Press keys 1–5 for domains or Cmd+K for all 21 workspaces</div>
           </div>
         </div>
       </div>

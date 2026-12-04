@@ -410,7 +410,7 @@ export function TrustAndRoadmapSection() {
               <Cpu className="h-4 w-4 text-sky-400" />
               <div className="mt-2 text-sm font-semibold">Grounded AI</div>
               <p className="mt-1 text-xs text-zinc-400">
-                Gemma 4 31B &amp; s4ag rules retrieve real soil/weather telemetry before advising.
+                Groq LPU (gpt-oss-120b / qwen3.8), Whisper &amp; s4ag rules retrieve live weather/soil before advising.
               </p>
             </div>
             <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">

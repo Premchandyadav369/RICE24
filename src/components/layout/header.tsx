@@ -102,6 +102,20 @@ export default function Header() {
                   </Link>
                 ))}
                 <Link
+                  href="/#weather-dashboard"
+                  onClick={() => setOpen(false)}
+                  className="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  {isTe ? 'లైవ్ ఓపెన్‌వెదర్ స్టేషన్' : 'Live Weather Station'}
+                </Link>
+                <Link
+                  href="/#positioning"
+                  onClick={() => setOpen(false)}
+                  className="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  {isTe ? 'పోటీ వ్యత్యాసం' : 'Competitive Matrix'}
+                </Link>
+                <Link
                   href="/#pilot"
                   onClick={() => setOpen(false)}
                   className="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
