@@ -16,6 +16,8 @@ const PERSONA_MODES: Record<
     icon: typeof Sprout;
     headlineEn: string;
     headlineTe: string;
+    kickerEn: string;
+    kickerTe: string;
     subtextEn: string;
     subtextTe: string;
     primaryCtaEn: string;
@@ -26,12 +28,14 @@ const PERSONA_MODES: Record<
     labelEn: 'Farmer & FPO',
     labelTe: 'రైతు & FPO',
     icon: Sprout,
-    headlineEn: 'The operating system for Indian smallholder agriculture.',
-    headlineTe: 'భారతీయ చిన్న రైతుల వ్యవసాయానికి పూర్తి ఆపరేటింగ్ సిస్టమ్.',
+    headlineEn: 'Stop gambling with your harvest. Own every drop to final rupee.',
+    headlineTe: 'వాతావరణం, మండి ధరలతో జూదం ఆపండి — ప్రతి ఎకరా లాభం మీ చేతిలో.',
+    kickerEn: 'Grow smarter. Cool within 10 km. Never dump at farmgate prices again.',
+    kickerTe: 'సరైన సాగు · 10 కి.మీ. శీతల నిల్వ · దళారుల కోత లేని మండి విక్రయం.',
     subtextEn:
-      'RICE turns live satellite, weather, and mandi data into profitable field decisions, local micro-storage, and direct T+0 B2B payouts.',
+      'Live satellite ET₀ irrigation, AI leaf & pest doctor, micro cold storage, and pan-India net-after-freight mandi prices—united in one English & Telugu OS.',
     subtextTe:
-      'ఉపగ్రహ, వాతావరణ మరియు మండి ధరల సమాచారాన్ని లాభదాయక పంట నిర్ణయాలు, శీతల నిల్వ మరియు T+0 నేరుగా UPI చెల్లింపులుగా మారుస్తుంది.',
+      'ఉపగ్రహ ET₀ నీటిపారుదల, AI ఆకు & పురుగుల వైద్యం, గ్రామ శీతల నిల్వ మరియు రవాణా పోను నికర మండి ధరలు అన్నీ ఒక్క తెలుగు & English వేదికలో.',
     primaryCtaEn: 'Explore Live Platform',
     primaryCtaTe: 'లైవ్ ప్లాట్‌ఫామ్ చూడండి',
   },
@@ -39,12 +43,14 @@ const PERSONA_MODES: Record<
     labelEn: 'B2B & Export Buyer',
     labelTe: 'B2B & ఎగుమతి కొనుగోలుదారు',
     icon: Building2,
-    headlineEn: 'Traceable Grade-A procurement direct from FPO clusters.',
-    headlineTe: 'FPO క్లస్టర్ల నుండి నేరుగా QR ధృవీకరించబడిన గ్రేడ్-A కొనుగోళ్లు.',
+    headlineEn: 'Farm-fresh Grade-A lots. Zero blind spots from soil to port.',
+    headlineTe: 'పొలం నుండి ఎగుమతి వరకు 100% నమ్మకం — నేరుగా FPOల నుండి గ్రేడ్-A పంట.',
+    kickerEn: 'Audit every spray, chill curve, and route kilometer before the truck leaves.',
+    kickerTe: 'ప్రతి స్ప్రే చరిత్ర, కోల్డ్-చైన్ మరియు OSRM రవాణా వివరాలతో ఖచ్చితమైన సేకరణ.',
     subtextEn:
-      'Source APEDA & GlobalG.A.P.-aligned lots with QR provenance, cold-chain telemetry, and OSRM-verified haulage across South & Pan-India.',
+      'Source APEDA & GlobalG.A.P.-aligned Tomato, Chilli, Mango, Cotton & Paddy directly from FPO clusters with QR Farm Passports and live haulage telemetry.',
     subtextTe:
-      'APEDA & GlobalG.A.P. ప్రమాణాలు, శీతల గది టెలిమెట్రీ మరియు OSRM రవాణాతో దక్షిణ భారతదేశం నుండి నేరుగా నాణ్యమైన పంటను సేకరించండి.',
+      'APEDA & GlobalG.A.P. ప్రమాణాలు, శీతల గది టెలిమెట్రీ మరియు QR పాస్‌పోర్ట్‌తో FPO క్లస్టర్ల నుండి నేరుగా నాణ్యమైన పంటను సేకరించండి.',
     primaryCtaEn: 'Open B2B & Traceability Desk',
     primaryCtaTe: 'B2B & ట్రేసబిలిటీ తెరవండి',
   },
@@ -52,12 +58,14 @@ const PERSONA_MODES: Record<
     labelEn: 'NBFC & Insurer',
     labelTe: 'NBFC & పంట బీమా',
     icon: Landmark,
-    headlineEn: 'Underwrite rural credit with live agronomy & WHR telemetry.',
-    headlineTe: 'లైవ్ వ్యవసాయ డేటా & WHR టెలిమెట్రీతో సురక్షిత గ్రామీణ రుణాలు.',
+    headlineEn: 'Underwrite live crops & stored crates, not dusty guesswork.',
+    headlineTe: 'అంచనాలతో కాదు — లైవ్ మట్టి, పంట మరియు కోల్డ్-స్టోర్ ఆధారంగా రుణాలు.',
+    kickerEn: 'Turn invisible rural plots into verifiable, bank-grade balance sheets.',
+    kickerTe: 'చిన్న రైతుల పొలాలను బ్యాంకు ఆధారిత డిజిటల్ ఫార్మ్ పాస్‌పోర్ట్‌లుగా మార్చండి.',
     subtextEn:
-      'Verify KCC & 70% Warehouse Receipt eligibility, PMFBY loss triggers, and multi-season soil/NDVI performance in one Farm Passport.',
+      'Verify KCC & 70% Warehouse Receipt (WHR) collateral, PMFBY stress triggers, and multi-season soil/NDVI history inside one live dossier.',
     subtextTe:
-      'KCC మరియు 70% వేర్‌హౌస్ రసీదు రుణ అర్హత, PMFBY బీమా మరియు మట్టి/NDVI చరిత్రను ఒకే ఫార్మ్ పాస్‌పోర్ట్‌లో ధృవీకరించండి.',
+      'KCC & 70% వేర్‌హౌస్ రసీదు (WHR) అర్హత, PMFBY వాతావరణ హెచ్చరికలు మరియు మట్టి/NDVI చరిత్రను క్షణాల్లో ధృవీకరించండి.',
     primaryCtaEn: 'Inspect Farm Passport & Credit',
     primaryCtaTe: 'ఫార్మ్ పాస్‌పోర్ట్ పరిశీలించండి',
   },
@@ -85,8 +93,8 @@ export default function HeroSection() {
           <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
           <span>
             {isTe
-              ? 'పలమనేరు & దక్షిణ భారతదేశ ప్రధాన కేంద్రం · 24 ఆల్-ఇండియా హబ్‌లు'
-              : 'Palamaner & South India Proving Ground · 24 Pan-India Hubs Live'}
+              ? 'పలమనేరు నుండి ఆల్-ఇండియా వరకు · రైతు చేతికే అసలైన మండి బలం'
+              : 'Built in Palamaner for Bharat · Every Crop. Any Village. Zero Middleman Blindness.'}
           </span>
         </div>
 
@@ -120,11 +128,15 @@ export default function HeroSection() {
           })}
         </div>
 
-        <h1 className="mt-6 text-3xl font-semibold tracking-tight text-white drop-shadow-sm sm:text-6xl sm:leading-[1.1]">
+        <h1 className="mt-6 text-3xl font-semibold tracking-tight text-white drop-shadow-sm sm:text-6xl sm:leading-[1.08]">
           {isTe ? active.headlineTe : active.headlineEn}
         </h1>
 
-        <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-amber-50/90 sm:text-lg">
+        <p className="mx-auto mt-3 font-mono text-xs font-semibold tracking-wide text-amber-300 sm:text-sm">
+          {isTe ? active.kickerTe : active.kickerEn}
+        </p>
+
+        <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-amber-50/90 sm:text-lg">
           {isTe ? active.subtextTe : active.subtextEn}
         </p>
 
