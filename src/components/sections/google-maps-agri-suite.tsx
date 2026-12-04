@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { APIProvider, Map, AdvancedMarker, Pin, useMap } from '@vis.gl/react-google-maps';
-import { MapPin, Navigation, Search, KeyRound, ExternalLink, Layers, Truck, CloudSun } from 'lucide-react';
+import { MapPin, Navigation, Search, ExternalLink, Layers, Truck, CloudSun } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
 
 interface PlaceResult {
@@ -42,14 +42,15 @@ function RoutePolylineOverlay({ coordinates }: RouteOverlayProps) {
   return null;
 }
 
-const ENV_MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '';
+const BUILD_ENV_MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '';
 
 export default function GoogleMapsAgriSuite() {
   const { lang, activePlot } = useRiceOs();
   const isTe = lang === 'te';
 
-  const [sessionKey, setSessionKey] = useState<string>('');
-  const activeKey = ENV_MAPS_KEY || sessionKey.trim();
+  const [runtimeKey, setRuntimeKey] = useState<string>(BUILD_ENV_MAPS_KEY);
+  const [resolvingKey, setResolvingKey] = useState<boolean>(!BUILD_ENV_MAPS_KEY);
+  const activeKey = runtimeKey.trim();
 
   const [mapType, setMapType] = useState<'hybrid' | 'roadmap' | 'terrain'>('hybrid');
   const [searchQuery, setSearchQuery] = useState<string>(`APMC Mandi Cold Storage near ${activePlot.hubName}`);
@@ -72,12 +73,34 @@ export default function GoogleMapsAgriSuite() {
     totalRain5dMm?: number;
   } | null>(null);
 
+  // Sync default query text when activePlot changes
   useEffect(() => {
-    if (!activeKey) return;
+    setSearchQuery(`APMC Mandi Cold Storage near ${activePlot.hubName}`);
+  }, [activePlot.hubName]);
+
+  // Always resolve runtime key directly from server /api/google-maps/config so Vercel env vars work without prompting
+  useEffect(() => {
     let cancelled = false;
-    fetch(`/api/google-maps/weather?lat=${activePlot.lat}&lon=${activePlot.lon}`, {
-      headers: sessionKey.trim() ? { 'x-demo-maps-key': sessionKey.trim() } : {},
-    })
+    fetch('/api/google-maps/config')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!cancelled && d?.apiKey) {
+          setRuntimeKey(d.apiKey);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setResolvingKey(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Load live weather (Google Weather with automatic OpenWeather fallback) for activePlot
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/google-maps/weather?lat=${activePlot.lat}&lon=${activePlot.lon}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!cancelled && d?.current) {
@@ -88,20 +111,17 @@ export default function GoogleMapsAgriSuite() {
     return () => {
       cancelled = true;
     };
-  }, [activePlot.lat, activePlot.lon, activeKey, sessionKey]);
+  }, [activePlot.lat, activePlot.lon]);
 
   const runPlacesSearch = async (queryOverride?: string) => {
     const q = (queryOverride ?? searchQuery).trim();
-    if (!q || !activeKey) return;
+    if (!q) return;
     setSearching(true);
     setErrorMsg('');
     try {
       const res = await fetch('/api/google-maps/places', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(sessionKey.trim() ? { 'x-demo-maps-key': sessionKey.trim() } : {}),
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           textQuery: q,
           lat: activePlot.lat,
@@ -123,17 +143,21 @@ export default function GoogleMapsAgriSuite() {
     }
   };
 
+  // Auto-run nearby search whenever hub changes and key is ready
+  useEffect(() => {
+    if (!activeKey) return;
+    void runPlacesSearch(`Cold Storage & APMC Mandi near ${activePlot.hubName}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeKey, activePlot.hubName]);
+
   const computeRouteToPlace = async (place: PlaceResult) => {
-    if (!place.location || !activeKey) return;
+    if (!place.location) return;
     setRoutingBusy(true);
     setErrorMsg('');
     try {
       const res = await fetch('/api/google-maps/routes', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(sessionKey.trim() ? { 'x-demo-maps-key': sessionKey.trim() } : {}),
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           originLat: activePlot.lat,
           originLng: activePlot.lon,
@@ -209,123 +233,71 @@ export default function GoogleMapsAgriSuite() {
         </div>
       </div>
 
-      {/* API Key Quickstart / Session Prototype Input when env key is absent */}
-      {!activeKey ? (
-        <div className="mt-5 rounded-xl border border-amber-200 bg-[#FAF8F2] p-5">
-          <div className="flex items-start gap-3">
-            <KeyRound className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
-            <div className="flex-1">
-              <h4 className="text-sm font-semibold text-slate-950">
-                Connect a Free Google Maps Demo Key (or Production API Key)
-              </h4>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                To launch interactive Google Maps, live Places API (New) searches for APMC mandis &amp; cold stores, and Routes API truck directions around{' '}
-                <strong>{activePlot.hubName}</strong> without billing setup:
-              </p>
-              <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs text-slate-700">
-                <li>
-                  Open{' '}
-                  <a
-                    href="https://mapsplatform.google.com/maps-demo-key?utm_campaign=gmp_git_agentskills_v1"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold text-[#0A3B1E] underline"
-                  >
-                    Google Maps Demo Key Generator
-                    <ExternalLink className="h-3 w-3" />
-                  </a>{' '}
-                  and sign in with any Google account (free prototyping quota, resets daily).
-                </li>
-                <li>
-                  Paste the key below to preview live immediately, or add{' '}
-                  <code className="rounded bg-white px-1 py-0.5 font-mono text-[11px]">
-                    NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
-                  </code>{' '}
-                  and{' '}
-                  <code className="rounded bg-white px-1 py-0.5 font-mono text-[11px]">
-                    GOOGLE_MAPS_API_KEY
-                  </code>{' '}
-                  to your <code className="rounded bg-white px-1 py-0.5 font-mono text-[11px]">.env</code>.
-                </li>
-              </ol>
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                <input
-                  type="password"
-                  value={sessionKey}
-                  onChange={(e) => setSessionKey(e.target.value)}
-                  placeholder="Paste Google Maps Demo Key or API Key to activate..."
-                  className="w-full max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
-                />
-              </div>
-            </div>
+      <div className="mt-5 space-y-4">
+        {/* Places API (New) Quick Search Bar */}
+        <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search Cold Storage, APMC Mandi, KVK, Drip Dealer..."
+              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-3 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
+            />
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {['Cold Storage', 'APMC Mandi', 'Krishi Vigyan Kendra'].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => {
+                  const q = `${preset} near ${activePlot.hubName}`;
+                  setSearchQuery(q);
+                  void runPlacesSearch(q);
+                }}
+                className="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-medium text-slate-700 hover:bg-emerald-50 hover:text-[#0A3B1E]"
+              >
+                {preset}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => void runPlacesSearch()}
+              disabled={searching}
+              className="cursor-pointer rounded-lg bg-[#0A3B1E] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#082d17] disabled:opacity-60"
+            >
+              {searching ? 'Searching...' : 'Search Places'}
+            </button>
           </div>
         </div>
-      ) : (
-        <div className="mt-5 space-y-4">
-          {/* Places API (New) Quick Search Bar */}
-          <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:flex-row sm:items-center">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search Cold Storage, APMC Mandi, KVK, Drip Dealer..."
-                className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-8 pr-3 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
-              />
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {['Cold Storage', 'APMC Mandi', 'Krishi Vigyan Kendra'].map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => {
-                    const q = `${preset} near ${activePlot.hubName}`;
-                    setSearchQuery(q);
-                    void runPlacesSearch(q);
-                  }}
-                  className="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-medium text-slate-700 hover:bg-emerald-50 hover:text-[#0A3B1E]"
-                >
-                  {preset}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => void runPlacesSearch()}
-                disabled={searching}
-                className="cursor-pointer rounded-lg bg-[#0A3B1E] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#082d17] disabled:opacity-60"
-              >
-                {searching ? 'Searching...' : 'Search Places'}
-              </button>
+
+        {errorMsg && (
+          <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+            {errorMsg}
+          </div>
+        )}
+
+        {liveWeather && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-[#FAF8F2] px-4 py-2.5 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#0A3B1E]">
+              <CloudSun className="h-4 w-4 text-amber-600" />
+              Live Plot Sky ({activePlot.hubName}): {liveWeather.condition}
+            </span>
+            <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-700 tabular-nums">
+              <span>{liveWeather.tempC}°C</span>
+              <span>RH {liveWeather.relativeHumidity}%</span>
+              <span>VPD {liveWeather.vpdKpa} kPa</span>
+              <span>Wind {liveWeather.windKmh} km/h</span>
+              <span>5d Rain {liveWeather.totalRain5dMm ?? 0} mm ({liveWeather.rainProbPct}%)</span>
             </div>
           </div>
+        )}
 
-          {errorMsg && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-              {errorMsg}
-            </div>
-          )}
-
-          {liveWeather && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-[#FAF8F2] px-4 py-2.5 text-xs">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0A3B1E]">
-                <CloudSun className="h-4 w-4 text-amber-600" />
-                Google Weather ({activePlot.hubName}): {liveWeather.condition}
-              </span>
-              <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-700 tabular-nums">
-                <span>{liveWeather.tempC}°C</span>
-                <span>RH {liveWeather.relativeHumidity}%</span>
-                <span>VPD {liveWeather.vpdKpa} kPa</span>
-                <span>Wind {liveWeather.windKmh} km/h</span>
-                <span>5d Rain {liveWeather.totalRain5dMm ?? 0} mm ({liveWeather.rainProbPct}%)</span>
-              </div>
-            </div>
-          )}
-
-          {/* Interactive Google Map + Results Sidebar */}
-          <div className="grid gap-4 lg:grid-cols-3">
-            <div className="h-[460px] w-full overflow-hidden rounded-xl border border-slate-200 lg:col-span-2">
+        {/* Interactive Google Map + Results Sidebar */}
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div className="h-[460px] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 lg:col-span-2">
+            {activeKey ? (
               <APIProvider
                 apiKey={activeKey}
                 libraries={['marker']}
@@ -341,7 +313,6 @@ export default function GoogleMapsAgriSuite() {
                   gestureHandling="greedy"
                   style={{ width: '100%', height: '100%' }}
                 >
-                  {/* Active Farmland Plot AdvancedMarker */}
                   <AdvancedMarker
                     position={{ lat: activePlot.lat, lng: activePlot.lon }}
                     title={`${activePlot.hubName} (${activePlot.crop})`}
@@ -349,7 +320,6 @@ export default function GoogleMapsAgriSuite() {
                     <Pin background="#0A3B1E" borderColor="#FFFFFF" glyphColor="#DF9F26" />
                   </AdvancedMarker>
 
-                  {/* Live Places API (New) Results */}
                   {places.map((p) =>
                     p.location ? (
                       <AdvancedMarker
@@ -365,74 +335,83 @@ export default function GoogleMapsAgriSuite() {
                   {routeCoords.length >= 2 && <RoutePolylineOverlay coordinates={routeCoords} />}
                 </Map>
               </APIProvider>
+            ) : (
+              <iframe
+                title={`Map preview for ${activePlot.hubName}`}
+                className="h-full w-full border-0"
+                src={`https://www.openstreetmap.org/export/embed.html?bbox=${activePlot.lon - 0.08}%2C${activePlot.lat - 0.06}%2C${activePlot.lon + 0.08}%2C${activePlot.lat + 0.06}&layer=mapnik&marker=${activePlot.lat}%2C${activePlot.lon}`}
+              />
+            )}
+          </div>
+
+          {/* Places & Routes Results Column */}
+          <div className="flex h-[460px] flex-col rounded-xl border border-slate-200 bg-white p-4">
+            <div className="border-b border-slate-100 pb-2.5">
+              <div className="flex items-center justify-between font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                <span>Nearby Agri Logistics ({places.length})</span>
+                {resolvingKey && <span className="text-emerald-700">Connecting...</span>}
+              </div>
+              {routeStats && (
+                <div className="mt-2 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs text-emerald-950">
+                  <span className="inline-flex items-center gap-1.5 font-semibold">
+                    <Truck className="h-3.5 w-3.5 text-emerald-700" />
+                    {routeStats.distanceKm} km · {routeStats.durationMin} mins
+                  </span>
+                  <span className="max-w-[120px] truncate font-mono text-[10px] text-emerald-800">
+                    {routeStats.targetName}
+                  </span>
+                </div>
+              )}
             </div>
 
-            {/* Places & Routes Results Column */}
-            <div className="flex h-[460px] flex-col rounded-xl border border-slate-200 bg-white p-4">
-              <div className="border-b border-slate-100 pb-2.5">
-                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                  Nearby Agri Logistics ({places.length})
+            <div className="mt-3 flex-1 space-y-2.5 overflow-y-auto pr-1">
+              {places.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
+                  {searching
+                    ? 'Querying Places API (New)...'
+                    : 'Click Search Places or choose Cold Storage / APMC Mandi above to query nearby infrastructure.'}
                 </div>
-                {routeStats && (
-                  <div className="mt-2 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs text-emerald-950">
-                    <span className="inline-flex items-center gap-1.5 font-semibold">
-                      <Truck className="h-3.5 w-3.5 text-emerald-700" />
-                      {routeStats.distanceKm} km · {routeStats.durationMin} mins
-                    </span>
-                    <span className="truncate max-w-[120px] font-mono text-[10px] text-emerald-800">
-                      {routeStats.targetName}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <div className="mt-3 flex-1 space-y-2.5 overflow-y-auto pr-1">
-                {places.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
-                    Click <strong>Search Places</strong> or choose <strong>Cold Storage / APMC Mandi</strong> above to query real nearby infrastructure via Places API (New).
-                  </div>
-                ) : (
-                  places.map((place) => (
-                    <div
-                      key={place.id}
-                      className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-xs"
-                    >
-                      <div className="font-semibold text-slate-900">
-                        {place.displayName?.text || 'Verified Place'}
-                      </div>
-                      {place.formattedAddress && (
-                        <div className="mt-0.5 text-[11px] text-slate-600">{place.formattedAddress}</div>
-                      )}
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => void computeRouteToPlace(place)}
-                          disabled={routingBusy || !place.location}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#0A3B1E] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#082d17] disabled:opacity-50"
-                        >
-                          <Navigation className="h-3 w-3" />
-                          <span>Route Freight</span>
-                        </button>
-                        {place.googleMapsUri && (
-                          <a
-                            href={place.googleMapsUri}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-medium text-sky-700 hover:underline"
-                          >
-                            <span>Open Maps</span>
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        )}
-                      </div>
+              ) : (
+                places.map((place) => (
+                  <div
+                    key={place.id}
+                    className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-xs"
+                  >
+                    <div className="font-semibold text-slate-900">
+                      {place.displayName?.text || 'Verified Place'}
                     </div>
-                  ))
-                )}
-              </div>
+                    {place.formattedAddress && (
+                      <div className="mt-0.5 text-[11px] text-slate-600">{place.formattedAddress}</div>
+                    )}
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void computeRouteToPlace(place)}
+                        disabled={routingBusy || !place.location}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#0A3B1E] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#082d17] disabled:opacity-50"
+                      >
+                        <Navigation className="h-3 w-3" />
+                        <span>Route Freight</span>
+                      </button>
+                      {place.googleMapsUri && (
+                        <a
+                          href={place.googleMapsUri}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-sky-700 hover:underline"
+                        >
+                          <span>Open Maps</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

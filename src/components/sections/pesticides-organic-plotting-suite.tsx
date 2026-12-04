@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Leaf,
   FlaskConical,
@@ -201,7 +201,7 @@ const INPUTS_DIRECTORY: AgriInputEntry[] = [
 
 interface GridPoint {
   x: number; // 0..400 meters along East-West
-  y: number; // 0..280 meters along North-South
+  y: number; // 0..260 meters along North-South
 }
 
 const DEFAULT_PARCEL: GridPoint[] = [
@@ -210,6 +210,39 @@ const DEFAULT_PARCEL: GridPoint[] = [
   { x: 310, y: 185 },
   { x: 95, y: 215 },
 ];
+
+const SHAPE_PRESETS: Record<string, { label: string; scale: number; points: GridPoint[] }> = {
+  oneAcre: {
+    label: '1.0 Ac Square',
+    scale: 0.75,
+    points: [
+      { x: 155, y: 85 },
+      { x: 240, y: 85 },
+      { x: 240, y: 170 },
+      { x: 155, y: 170 },
+    ],
+  },
+  twoHalfAcre: {
+    label: '2.5 Ac Rectangle',
+    scale: 1.0,
+    points: [
+      { x: 120, y: 75 },
+      { x: 280, y: 75 },
+      { x: 280, y: 140 },
+      { x: 120, y: 140 },
+    ],
+  },
+  fiveAcre: {
+    label: '5.0 Ac Terrace',
+    scale: 1.25,
+    points: [
+      { x: 85, y: 55 },
+      { x: 310, y: 50 },
+      { x: 330, y: 165 },
+      { x: 95, y: 170 },
+    ],
+  },
+};
 
 export default function PesticidesOrganicPlottingSuite() {
   const { activePlot, updatePlotFields } = useRiceOs();
@@ -226,16 +259,25 @@ export default function PesticidesOrganicPlottingSuite() {
   const [geoResolvedLabel, setGeoResolvedLabel] = useState<string>(
     `${activePlot.hubName} (${activePlot.lat.toFixed(3)}, ${activePlot.lon.toFixed(3)})`
   );
-  const [resolvedLatLon, setResolvedLatLon] = useState<{ lat: number; lon: number }>({
+  const [resolvedLatLon, setResolvedLatLon] = useState<{ lat: number; lon: number; state: string }>({
     lat: activePlot.lat,
     lon: activePlot.lon,
+    state: activePlot.state,
   });
   const [points, setPoints] = useState<GridPoint[]>(DEFAULT_PARCEL);
+  const [draggingIdx, setDraggingIdx] = useState<number | null>(null);
   const [scaleMetersPerPx, setScaleMetersPerPx] = useState<number>(1.0); // scale multiplier
   const [cropZonePct, setCropZonePct] = useState<number>(82);
   const [pondZonePct, setPondZonePct] = useState<number>(10);
   const [coldPadPct, setColdPadPct] = useState<number>(8);
   const [plotAppliedMsg, setPlotAppliedMsg] = useState<string>('');
+
+  // Keep plotter anchored when global activePlot switches
+  useEffect(() => {
+    setGeoQuery(activePlot.hubName);
+    setResolvedLatLon({ lat: activePlot.lat, lon: activePlot.lon, state: activePlot.state });
+    setGeoResolvedLabel(`${activePlot.hubName} (${activePlot.lat.toFixed(3)}, ${activePlot.lon.toFixed(3)})`);
+  }, [activePlot.hubName, activePlot.lat, activePlot.lon, activePlot.state]);
 
   // Directory Filtering
   const filteredInputs = useMemo(() => {
@@ -281,11 +323,24 @@ export default function PesticidesOrganicPlottingSuite() {
     return { sqMeters: Math.round(sqMeters), acres, hectares, guntas, perimeterM: Math.round(perimeter) };
   }, [points, scaleMetersPerPx]);
 
+  const toSvgCoords = (clientX: number, clientY: number, svgEl: SVGSVGElement): GridPoint => {
+    const rect = svgEl.getBoundingClientRect();
+    const x = Math.min(392, Math.max(8, Math.round(((clientX - rect.left) / rect.width) * 400)));
+    const y = Math.min(252, Math.max(8, Math.round(((clientY - rect.top) / rect.height) * 260)));
+    return { x, y };
+  };
+
   const handleCanvasClick = (e: React.MouseEvent<SVGSVGElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = Math.round(((e.clientX - rect.left) / rect.width) * 400);
-    const y = Math.round(((e.clientY - rect.top) / rect.height) * 260);
-    setPoints((prev) => [...prev, { x, y }]);
+    if (draggingIdx !== null) return;
+    const pt = toSvgCoords(e.clientX, e.clientY, e.currentTarget);
+    setPoints((prev) => [...prev, pt]);
+    setPlotAppliedMsg('');
+  };
+
+  const handleSvgPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (draggingIdx === null) return;
+    const pt = toSvgCoords(e.clientX, e.clientY, e.currentTarget);
+    setPoints((prev) => prev.map((item, idx) => (idx === draggingIdx ? pt : item)));
     setPlotAppliedMsg('');
   };
 
@@ -296,7 +351,9 @@ export default function PesticidesOrganicPlottingSuite() {
       const res = await fetch(`/api/india-geocode?q=${encodeURIComponent(geoQuery.trim())}`);
       if (res.ok) {
         const data = await res.json();
-        setResolvedLatLon({ lat: data.lat, lon: data.lon });
+        const parts = String(data.displayName || '').split(',').map((s) => s.trim());
+        const parsedState = parts.length >= 2 ? parts[parts.length - 2] : activePlot.state;
+        setResolvedLatLon({ lat: data.lat, lon: data.lon, state: parsedState || activePlot.state });
         setGeoResolvedLabel(
           `${data.displayName || geoQuery} · ${data.icar?.zone ?? 'All-India Zone'}`
         );
@@ -310,12 +367,13 @@ export default function PesticidesOrganicPlottingSuite() {
     if (plotGeometry.acres <= 0) return;
     updatePlotFields({
       hubName: geoQuery.trim() || activePlot.hubName,
+      state: resolvedLatLon.state || activePlot.state,
       lat: resolvedLatLon.lat,
       lon: resolvedLatLon.lon,
       acres: plotGeometry.acres,
     });
     setPlotAppliedMsg(
-      `Synced ${plotGeometry.acres} ac (${plotGeometry.guntas} guntas) at ${geoQuery || activePlot.hubName} to all 18 workspaces & /digital-twin`
+      `Synced ${plotGeometry.acres} ac (${plotGeometry.guntas} guntas) at ${geoQuery || activePlot.hubName} to all 21 workspaces & /digital-twin`
     );
   };
 
@@ -581,25 +639,49 @@ export default function PesticidesOrganicPlottingSuite() {
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-300">
-                    CLICK ANYWHERE ON PARCEL GRID TO PLOT BOUNDARY VERTICES
+                    CLICK TO PLOT BOUNDARY · DRAG ANY GOLD VERTEX TO RESHAPE
                   </span>
                   <div className="text-xs text-slate-300">
-                    {points.length} vertices plotted · Drag-free click precision
+                    {points.length} vertices plotted · Double-click vertex to remove · Real meters shown
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {Object.entries(SHAPE_PRESETS).map(([key, preset]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => {
+                        setPoints(preset.points);
+                        setScaleMetersPerPx(preset.scale);
+                        setPlotAppliedMsg('');
+                      }}
+                      className="cursor-pointer rounded border border-emerald-500/30 bg-emerald-500/15 px-2 py-1 font-mono text-[10px] text-emerald-200 hover:bg-emerald-500/30"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPoints(DEFAULT_PARCEL);
+                      setScaleMetersPerPx(1.0);
+                    }}
+                    className="cursor-pointer rounded border border-white/15 bg-white/10 px-2 py-1 text-[11px] text-white hover:bg-white/20"
+                  >
+                    Reset
+                  </button>
                   <button
                     type="button"
                     onClick={() => setPoints((p) => p.slice(0, -1))}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] text-white hover:bg-white/20"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded border border-white/15 bg-white/10 px-2 py-1 text-[11px] text-white hover:bg-white/20"
                   >
                     <Undo2 className="h-3 w-3" />
-                    Undo Point
+                    Undo
                   </button>
                   <button
                     type="button"
                     onClick={() => setPoints([])}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded border border-rose-400/30 bg-rose-500/15 px-2.5 py-1 text-[11px] text-rose-200 hover:bg-rose-500/25"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded border border-rose-400/30 bg-rose-500/15 px-2 py-1 text-[11px] text-rose-200 hover:bg-rose-500/25"
                   >
                     <Trash2 className="h-3 w-3" />
                     Clear
@@ -610,7 +692,10 @@ export default function PesticidesOrganicPlottingSuite() {
               <svg
                 viewBox="0 0 400 260"
                 onClick={handleCanvasClick}
-                className="h-72 w-full cursor-crosshair rounded-lg border border-emerald-500/25 bg-[#040D09]"
+                onPointerMove={handleSvgPointerMove}
+                onPointerUp={() => setDraggingIdx(null)}
+                onPointerLeave={() => setDraggingIdx(null)}
+                className="h-72 w-full touch-none cursor-crosshair rounded-lg border border-emerald-500/25 bg-[#040D09]"
                 role="img"
                 aria-label="Interactive field boundary plotting canvas"
               >
@@ -641,15 +726,54 @@ export default function PesticidesOrganicPlottingSuite() {
                     strokeWidth="2"
                   />
                 )}
+
+                {/* Edge Lengths in Real Meters */}
+                {points.length >= 2 &&
+                  points.map((pt, i) => {
+                    const next = points[(i + 1) % points.length];
+                    if (points.length === 2 && i === 1) return null;
+                    const midX = (pt.x + next.x) / 2;
+                    const midY = (pt.y + next.y) / 2;
+                    const meters = Math.round(
+                      Math.hypot((next.x - pt.x) * scaleMetersPerPx, (next.y - pt.y) * scaleMetersPerPx)
+                    );
+                    return (
+                      <text
+                        key={`edge-${i}`}
+                        x={midX}
+                        y={midY - 3}
+                        textAnchor="middle"
+                        fill="#7DD3FC"
+                        fontSize="8.5"
+                        fontFamily="monospace"
+                        className="pointer-events-none select-none"
+                      >
+                        {meters}m
+                      </text>
+                    );
+                  })}
+
                 {points.map((pt, i) => (
-                  <g key={i}>
-                    <circle cx={pt.x} cy={pt.y} r="5" fill="#DF9F26" stroke="#FFFFFF" strokeWidth="1.5" />
+                  <g
+                    key={i}
+                    onPointerDown={(ev) => {
+                      ev.stopPropagation();
+                      setDraggingIdx(i);
+                    }}
+                    onDoubleClick={(ev) => {
+                      ev.stopPropagation();
+                      setPoints((prev) => prev.filter((_, idx) => idx !== i));
+                    }}
+                    className="cursor-grab active:cursor-grabbing"
+                  >
+                    <circle cx={pt.x} cy={pt.y} r="6.5" fill="#DF9F26" stroke="#FFFFFF" strokeWidth="1.6" />
                     <text
-                      x={pt.x + 8}
+                      x={pt.x + 9}
                       y={pt.y - 6}
                       fill="#E2E8F0"
                       fontSize="9"
                       fontFamily="monospace"
+                      className="pointer-events-none select-none"
                     >
                       P{i + 1}
                     </text>
@@ -670,8 +794,11 @@ export default function PesticidesOrganicPlottingSuite() {
                 <div className="mt-1 font-mono text-xs text-slate-600 tabular-nums">
                   {plotGeometry.hectares} ha · {plotGeometry.guntas} guntas · {plotGeometry.sqMeters.toLocaleString('en-IN')} m²
                 </div>
-                <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-[11px] text-slate-700 tabular-nums">
-                  Fencing / Drip Perimeter: {plotGeometry.perimeterM} m
+                <div className="mt-2 space-y-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-[11px] text-slate-700 tabular-nums">
+                  <div>Fencing / Drip Perimeter: {plotGeometry.perimeterM} m</div>
+                  <div className="text-emerald-800">
+                    Spray Mix Tank (200L/ac): {Math.round(plotGeometry.acres * 200).toLocaleString('en-IN')} L ({Math.max(1, Math.ceil((plotGeometry.acres * 200) / 16))} knapsack tanks)
+                  </div>
                 </div>
 
                 {/* Multi-Zone Split */}

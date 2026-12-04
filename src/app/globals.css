@@ -89,6 +89,63 @@
   }
 }
 
+@keyframes rainDropFall {
+  0% {
+    transform: translate3d(0, -18px, 0) rotate(14deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(-18px, 160px, 0) rotate(14deg);
+    opacity: 0;
+  }
+}
+
+@keyframes cloudDriftSlow {
+  0%, 100% {
+    transform: translateX(-8px);
+  }
+  50% {
+    transform: translateX(18px);
+  }
+}
+
+@keyframes sunSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes stormFlash {
+  0%, 88%, 94%, 100% {
+    opacity: 0;
+  }
+  90%, 92% {
+    opacity: 0.25;
+  }
+}
+
+.weather-raindrop {
+  animation: rainDropFall 1.05s linear infinite;
+}
+
+.weather-cloud-drift {
+  animation: cloudDriftSlow 9s ease-in-out infinite;
+}
+
+.weather-sun-spin {
+  animation: sunSpinSlow 24s linear infinite;
+}
+
+.weather-storm-flash {
+  animation: stormFlash 4.8s ease-in-out infinite;
+}
+
 .rice-branch-active {
   stroke-dasharray: 6 6;
   animation: riceBranchFlow 0.9s linear infinite;

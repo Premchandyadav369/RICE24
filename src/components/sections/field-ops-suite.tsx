@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { CloudRain, Upload, Warehouse, CheckCircle2, ShieldAlert, RefreshCw } from 'lucide-react';
 import type { SharedPlotContext } from '@/types/rice-context';
+import AnimatedWeatherDashboard from './animated-weather-dashboard';
 
 interface SpraySlot {
   time: string;
@@ -201,6 +202,8 @@ export default function FieldOpsSuite({ sharedPlot }: { sharedPlot?: SharedPlotC
 
   return (
     <div className="space-y-6 bg-white p-5 sm:p-6">
+      <AnimatedWeatherDashboard compact />
+
       {/* Live Google Maps Weather API + Agronomic VPD / Dew-Point Telemetry */}
       {googleWeather?.current && (
         <div className="rounded-xl border border-emerald-200 bg-[#FAF8F2] p-4">

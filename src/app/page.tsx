@@ -2,6 +2,7 @@ import HeroSection from '@/components/sections/hero-section';
 import PlatformShowcase from '@/components/sections/platform-showcase';
 import DesignPhilosophySection from '@/components/sections/design-philosophy-section';
 import OrganicAnalyticsSection from '@/components/sections/organic-analytics-section';
+import AnimatedWeatherDashboard from '@/components/sections/animated-weather-dashboard';
 import SystemArchitectureTreesSection from '@/components/sections/system-architecture-trees';
 import TeamSection from '@/components/sections/team-section';
 import CompetitivePositioningSection from '@/components/sections/competitive-positioning-section';
@@ -33,8 +34,9 @@ export default function HomePage() {
       {/* 4. Engineering Design Philosophy & Interactive 24-Hub Matrix */}
       <DesignPhilosophySection />
 
-      {/* 5. Live Regional & Crop Analytics */}
+      {/* 5. Live Regional, Crop & Animated Weather Analytics */}
       <OrganicAnalyticsSection />
+      <AnimatedWeatherDashboard />
 
       {/* 6. Mission, Impact Calculators & Compounding Flywheel Moats */}
       <MissionAndImprovementsSection />
