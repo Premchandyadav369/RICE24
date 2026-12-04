@@ -199,7 +199,7 @@ export default function MarketplaceDashboardSection() {
   const uniqueCommodities = payload?.availableCommodities ?? [];
 
   return (
-    <section id="marketplace" className="border-t border-slate-200 bg-white px-6 py-24 lg:py-32">
+    <section id="marketplace" className="border-t border-slate-200 bg-white px-4 py-20 sm:px-6 lg:py-24">
       <div className="mx-auto max-w-6xl">
         {/* Header */}
         <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">

@@ -4,6 +4,7 @@ import DesignPhilosophySection from '@/components/sections/design-philosophy-sec
 import OrganicAnalyticsSection from '@/components/sections/organic-analytics-section';
 import SystemArchitectureTreesSection from '@/components/sections/system-architecture-trees';
 import TeamSection from '@/components/sections/team-section';
+import CompetitivePositioningSection from '@/components/sections/competitive-positioning-section';
 import {
   HowItWorksSection,
   MissionAndImprovementsSection,
@@ -22,7 +23,7 @@ export default function HomePage() {
       {/* 1. Enterprise Gateway & Role Entry */}
       <HeroSection />
 
-      {/* 2. Core Operating System (17 Live Interconnected Workspaces + Telemetry Mesh) */}
+      {/* 2. Core Operating System (21 Live Interconnected Workspaces + Telemetry Mesh) */}
       <PlatformShowcase />
 
       {/* 3. System Flow & Interactive Architecture / Decision Trees */}
@@ -37,6 +38,7 @@ export default function HomePage() {
 
       {/* 6. Mission, Impact Calculators & Compounding Flywheel Moats */}
       <MissionAndImprovementsSection />
+      <CompetitivePositioningSection />
       <ImpactCalculatorsSection />
       <FlywheelAndMoatsSection />
 

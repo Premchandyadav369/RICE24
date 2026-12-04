@@ -26,7 +26,8 @@ export default function Footer() {
               <ul className="mt-3 space-y-2 text-slate-500">
                 <li><Link href="/#platform" className="hover:text-slate-900">Live OS &amp; GIS Map</Link></li>
                 <li><Link href="/digital-twin" className="hover:text-slate-900">6-Reality Digital Twin</Link></li>
-                <li><Link href="/#design-philosophy" className="hover:text-slate-900">14 Hubs &amp; 13 Crops</Link></li>
+                <li><Link href="/#design-philosophy" className="hover:text-slate-900">24 Hubs &amp; All-Crop Engine</Link></li>
+                <li><Link href="/#positioning" className="hover:text-slate-900">Competitive Matrix</Link></li>
               </ul>
             </div>
             <div>
@@ -36,6 +37,7 @@ export default function Footer() {
                 <li><Link href="/#traction" className="hover:text-slate-900">Unit Economics</Link></li>
                 <li><Link href="/#team" className="hover:text-slate-900">Founding Team</Link></li>
                 <li><Link href="/#pilot" className="hover:text-slate-900">Book a Pilot</Link></li>
+                <li><a href="/llms.txt" className="font-mono text-[11px] hover:text-slate-900">llms.txt</a></li>
               </ul>
             </div>
             <div className="col-span-2 sm:col-span-1">
@@ -60,7 +62,7 @@ export default function Footer() {
 
         <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-slate-100 pt-6 text-xs text-slate-400 sm:flex-row">
           <span>&copy; {year} RICE Bharat. All rights reserved.</span>
-          <span>Powered by Open-Meteo, OpenStreetMap &amp; s4ag Agronomy</span>
+          <span>Powered by data.gov.in AGMARKNET, Open-Meteo, Google Maps &amp; s4ag Agronomy</span>
         </div>
       </div>
     </footer>

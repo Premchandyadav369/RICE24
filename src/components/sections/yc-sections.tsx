@@ -166,11 +166,14 @@ export function TractionSection() {
       <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
           <div className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-            Unit Economics
+            Target Unit Economics &amp; Live Coverage
           </div>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
             Built for smallholder profitability from day one.
           </h2>
+          <p className="mt-2 text-xs text-slate-400">
+            Efficiency gains reflect RICE engineering benchmarks under field calibration across our 24 live telemetry hubs.
+          </p>
         </div>
 
         <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">

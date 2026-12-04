@@ -1,0 +1,32 @@
+# RICE Bharat (Revolution In Cultivating Excellence)
+
+> The operating system and rural decision infrastructure for Indian smallholder agriculture — uniting live satellite/soil/weather telemetry, 10 km micro cold-chain & WHR credit readiness, and all-India all-crop net-after-transport mandi routing in English and Telugu.
+
+## Core Identity & Operations HQ
+- Brand: RICE Bharat (`Revolution In Cultivating Excellence`)
+- Operations Proving Ground: Palamaner & Chittoor District, Andhra Pradesh, India (13.20°N, 78.75°E corridor)
+- Founding Team:
+  - V C Premchand Yadav — Founder & CEO (Product, Agri-OS Architecture, Digital Twin)
+  - P R Kiran Kumar Reddy — Co-Founder & COO (Field Operations, FPO Clusters, Cold-Chain Logistics)
+  - Kurapati SriHarshaVardhan — Co-Founder (Market Linkages, B2B Offtake & Institutional Partnerships)
+- Contact: `+91 90308 22369` | `rice140624@gmail.com`
+
+## Live Capabilities (Verified in Production Codebase)
+- [Home & 21-Workspace Agri-OS](/): Unified interactive platform organized across 5 domains (`Field & GIS`, `Agronomy & Inputs`, `Markets & Cold-Chain`, `Credit, Khata & Schemes`, `AI & Palantir Ontology`) with full English (`en`) and Telugu (`te`) switching.
+- [6-Reality Digital Twin](/digital-twin): Scenario simulation comparing Business-as-Usual vs. Precision Cold-Chain vs. Water-Saving vs. Market-Hedge crop outcomes for any selected plot or custom crop.
+- [All-India All-Crop Mandi Intelligence](/#marketplace): Live `data.gov.in` AGMARKNET market arrivals across reporting Indian states and commodities (`Paddy`, `Wheat`, `Maize`, `Tomato`, `Onion`, `Potato`, `Red Chilli`, `Cotton`, `Groundnut`, `Soyabean`, `Mustard`, `Turmeric`, `Banana`, etc.) scored against notified CACP MSP, transport deductions, intra-day spread, and Groq AI Sell/Hold guidance.
+- [Telemetry & Maps Stack](/#platform): Open-Meteo & Google Weather API forecasts, NASA POWER solar/ET0 water budgets, SoilGrids pH & Soil Organic Carbon, OpenStreetMap/OSRM & Google Maps Platform Places/Routes, plus Groq Llama 3.3 / Gemini Genkit agronomy & leaf diagnostics.
+- [50-Farm FPO & District Pilot Onboarding](/#pilot): Pilot intake API (`/api/pilot`) for FPOs, institutional B2B buyers, NBFC/insurer partners, and rural micro-hub franchisees.
+
+## Live API Endpoints
+- `GET /api/india-mandi`: All-India commodity arrivals, CACP MSP comparison, net-after-transport estimates, arbitrage pairs
+- `GET /api/india-weather` & `GET /api/google-maps/weather`: Local forecast & spray window assessment (`/api/spray-window`)
+- `GET /api/nasa-power` & `GET /api/elevation-soil`: Root-zone moisture, solar radiation, DEM elevation, SoilGrids pH/SOC
+- `POST /api/ai/advise` & `POST /api/leaf-diagnose`: Bilingual agronomy, mandi strategy & pathology guidance
+- `POST /api/pilot`: District/FPO pilot onboarding
+
+## Target Modeled Benchmarks (Subject to Cohort Field Audits)
+- Water efficiency target: up to `-45%` irrigation reduction via FAO-56 ET0 & NASA root-zone budgeting
+- Input optimization target: `-28%` chemical input spend via bio-NPK & biological IPM protocols
+- Post-harvest spoilage reduction target: `22% -> 4%` via 10 km solar pre-cooling cold rooms
+- Net price realization target: `+19%` uplift over distress farmgate sale via APMC/B2B routing & 70% LTV WHR credit
