@@ -206,7 +206,7 @@ const INPUTS_DIRECTORY: AgriInputEntry[] = [
 
 export default function PesticidesOrganicPlottingSuite() {
   const { activePlot } = useRiceOs();
-  const [subTab, setSubTab] = useState<SubTab>('directory');
+  const [subTab, setSubTab] = useState<SubTab>('plotter');
 
   // Directory filters
   const [regionFilter, setRegionFilter] = useState<string>('ALL');

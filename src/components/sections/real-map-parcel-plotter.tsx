@@ -13,9 +13,11 @@ import {
   Crosshair,
   Search,
   AlertCircle,
+  SquareDashedBottom,
 } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
 import { useToast } from '@/hooks/use-toast';
+import { resolveBestBrowserLocation } from '@/lib/browser-location';
 
 export type GeoVertex = [number, number]; // [lat, lon]
 
@@ -26,23 +28,32 @@ interface RealMapParcelPlotterProps {
   onPartitionChange: (cropPct: number) => void;
 }
 
-type MapTileMode = 'satellite' | 'osm' | 'light';
+type MapTileMode = 'hybrid' | 'satellite' | 'osm';
 
-const TILE_MODES: Record<MapTileMode, { label: string; url: string; attribution: string }> = {
+const TILE_MODES: Record<
+  MapTileMode,
+  { label: string; url: string; attribution: string; maxNativeZoom: number; maxZoom: number }
+> = {
+  hybrid: {
+    label: 'Google Hybrid',
+    url: 'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+    attribution: '&copy; Google Imagery',
+    maxNativeZoom: 20,
+    maxZoom: 21,
+  },
   satellite: {
-    label: 'Satellite Aerial',
+    label: 'ESRI Aerial',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     attribution: 'Tiles &copy; Esri',
+    maxNativeZoom: 17,
+    maxZoom: 20,
   },
   osm: {
     label: 'Village Roads',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap contributors',
-  },
-  light: {
-    label: 'Survey Clean',
-    url: 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-    attribution: '&copy; CARTO',
+    maxNativeZoom: 19,
+    maxZoom: 20,
   },
 };
 
@@ -59,7 +70,15 @@ function haversineMeters(a: GeoVertex, b: GeoVertex): number {
 
 function computePolygonMetrics(vertices: GeoVertex[]) {
   if (vertices.length < 3) {
-    return { sqMeters: 0, acres: 0, hectares: 0, guntas: 0, cents: 0, perimeterM: 0, centroid: vertices[0] || null };
+    return {
+      sqMeters: 0,
+      acres: 0,
+      hectares: 0,
+      guntas: 0,
+      cents: 0,
+      perimeterM: 0,
+      centroid: vertices[0] || null,
+    };
   }
   const avgLatRad = (vertices.reduce((s, p) => s + p[0], 0) / vertices.length) * (Math.PI / 180);
   const metersPerDegLat = 111132.92;
@@ -98,8 +117,8 @@ function computePolygonMetrics(vertices: GeoVertex[]) {
 function makePresetRectangle(centerLat: number, centerLon: number, targetAcres: number): GeoVertex[] {
   const areaM2 = targetAcres * 4046.86;
   const sideM = Math.sqrt(areaM2);
-  const halfLat = (sideM / 2) / 111132.92;
-  const halfLon = (sideM / 2) / (111319.49 * Math.cos((centerLat * Math.PI) / 180));
+  const halfLat = sideM / 2 / 111132.92;
+  const halfLon = sideM / 2 / (111319.49 * Math.cos((centerLat * Math.PI) / 180));
   return [
     [+(centerLat + halfLat).toFixed(6), +(centerLon - halfLon).toFixed(6)],
     [+(centerLat + halfLat).toFixed(6), +(centerLon + halfLon).toFixed(6)],
@@ -123,14 +142,16 @@ export default function RealMapParcelPlotter({
   const polygonLayerRef = useRef<any>(null);
   const gpsLayerRef = useRef<any>(null);
 
-  const [tileMode, setTileMode] = useState<MapTileMode>('satellite');
+  const [tileMode, setTileMode] = useState<MapTileMode>('hybrid');
   const [geoQuery, setGeoQuery] = useState<string>(activePlot.hubName);
   const [searchBusy, setSearchBusy] = useState<boolean>(false);
   const [gpsBusy, setGpsBusy] = useState<boolean>(false);
-  const [gpsError, setGpsError] = useState<string>('');
+  const [statusNotice, setStatusNotice] = useState<string>('');
 
   const [anchorCenter, setAnchorCenter] = useState<GeoVertex>([activePlot.lat, activePlot.lon]);
-  const [gpsCoords, setGpsCoords] = useState<{ lat: number; lon: number; accuracyM: number } | null>(null);
+  const [gpsCoords, setGpsCoords] = useState<{ lat: number; lon: number; accuracyM: number; mode: string } | null>(
+    null
+  );
   const [identifiedLocation, setIdentifiedLocation] = useState<{
     label: string;
     state: string;
@@ -139,6 +160,7 @@ export default function RealMapParcelPlotter({
     icarZone: string;
     recommendedCrop: string;
     soilOrder: string;
+    source: string;
   }>({
     label: activePlot.hubName,
     state: activePlot.state,
@@ -147,6 +169,7 @@ export default function RealMapParcelPlotter({
     icarZone: 'Southern Plateau & Hills',
     recommendedCrop: activePlot.crop,
     soilOrder: activePlot.soilType,
+    source: 'Hub Preset',
   });
 
   const [vertices, setVertices] = useState<GeoVertex[]>(() =>
@@ -156,7 +179,6 @@ export default function RealMapParcelPlotter({
 
   const metrics = useMemo(() => computePolygonMetrics(vertices), [vertices]);
 
-  // Reverse-geocode or search-geocode via /api/india-geocode
   const identifyCoordinate = useCallback(async (lat: number, lon: number, labelOverride?: string) => {
     try {
       const res = await fetch(`/api/india-geocode?lat=${lat}&lon=${lon}`);
@@ -166,7 +188,7 @@ export default function RealMapParcelPlotter({
         labelOverride ||
         data.locationLabel ||
         data.displayName?.split(',').slice(0, 3).join(', ') ||
-        `${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E`;
+        `Farm (${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E)`;
       const info = {
         label,
         state: data.state || 'India',
@@ -175,6 +197,7 @@ export default function RealMapParcelPlotter({
         icarZone: data.icar?.zone || 'Indian Agro-Climatic Zone',
         recommendedCrop: data.icar?.kharif?.[0] || 'Tomato',
         soilOrder: data.icar?.soilOrder || 'Regional Soil',
+        source: data.source || 'Geocoded',
       };
       setIdentifiedLocation(info);
       setGeoQuery(label);
@@ -184,7 +207,7 @@ export default function RealMapParcelPlotter({
     }
   }, []);
 
-  // Initialize real Leaflet map centered on active farm at zoom 17
+  // Initialize Leaflet map once
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
     let cancelled = false;
@@ -197,14 +220,16 @@ export default function RealMapParcelPlotter({
       const map = L.map(mapContainerRef.current, {
         center: anchorCenter,
         zoom: 17,
-        maxZoom: 19,
+        maxZoom: 21,
+        doubleClickZoom: false, // prevent double-clicking a pin from zooming wildly
         zoomControl: true,
       });
 
-      const cfg = TILE_MODES.satellite;
+      const cfg = TILE_MODES.hybrid;
       const tile = L.tileLayer(cfg.url, {
         attribution: cfg.attribution,
-        maxZoom: 19,
+        maxNativeZoom: cfg.maxNativeZoom,
+        maxZoom: cfg.maxZoom,
       }).addTo(map);
 
       tileRef.current = tile;
@@ -212,14 +237,14 @@ export default function RealMapParcelPlotter({
       gpsLayerRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
 
-      // Click map to add a real lat/lon farm corner vertex
+      // Click anywhere on map to append a corner coordinate
       map.on('click', (e: any) => {
         const pt: GeoVertex = [+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)];
         setVertices((prev) => [...prev, pt]);
         setSyncMessage('');
       });
 
-      setTimeout(() => map.invalidateSize(), 200);
+      setTimeout(() => map.invalidateSize(), 180);
       resizeObs = new ResizeObserver(() => map.invalidateSize());
       resizeObs.observe(mapContainerRef.current);
     })();
@@ -245,7 +270,8 @@ export default function RealMapParcelPlotter({
       const cfg = TILE_MODES[tileMode];
       tileRef.current = L.tileLayer(cfg.url, {
         attribution: cfg.attribution,
-        maxZoom: 19,
+        maxNativeZoom: cfg.maxNativeZoom,
+        maxZoom: cfg.maxZoom,
       }).addTo(map);
       tileRef.current.bringToBack();
     })();
@@ -261,7 +287,8 @@ export default function RealMapParcelPlotter({
       if (!gpsCoords) return;
 
       L.circle([gpsCoords.lat, gpsCoords.lon], {
-        radius: Math.max(12, Math.min(gpsCoords.accuracyM, 150)),
+        radius: Math.max(15, Math.min(gpsCoords.accuracyM, 250)),
+        interactive: false,
         color: '#38BDF8',
         weight: 1.5,
         fillColor: '#0EA5E9',
@@ -270,17 +297,16 @@ export default function RealMapParcelPlotter({
 
       L.circleMarker([gpsCoords.lat, gpsCoords.lon], {
         radius: 7,
+        interactive: false,
         color: '#FFFFFF',
         weight: 2.5,
         fillColor: '#0284C7',
         fillOpacity: 1,
-      })
-        .bindTooltip(`Live GPS Lock (±${Math.round(gpsCoords.accuracyM)}m)`, { direction: 'top' })
-        .addTo(group);
+      }).addTo(group);
     })();
   }, [gpsCoords]);
 
-  // Draw Polygon + Draggable Vertex Pins + Live Edge Lengths in Meters
+  // Draw Polygon + Draggable 24x24px Vertex Pins + Edge Meter Lengths
   useEffect(() => {
     const group = polygonLayerRef.current;
     if (!group) return;
@@ -292,16 +318,21 @@ export default function RealMapParcelPlotter({
 
       if (vertices.length >= 3) {
         L.polygon(vertices, {
+          interactive: false, // keep map clickable inside polygon!
           color: '#F59E0B',
           weight: 2.5,
           fillColor: '#10B981',
-          fillOpacity: 0.25,
+          fillOpacity: 0.24,
         }).addTo(group);
       } else if (vertices.length === 2) {
-        L.polyline(vertices, { color: '#F59E0B', weight: 2.5, dashArray: '5 5' }).addTo(group);
+        L.polyline(vertices, {
+          interactive: false,
+          color: '#F59E0B',
+          weight: 2.5,
+          dashArray: '5 5',
+        }).addTo(group);
       }
 
-      // Segment lengths in meters
       if (vertices.length >= 2) {
         vertices.forEach((pt, i) => {
           if (vertices.length === 2 && i === 1) return;
@@ -313,22 +344,23 @@ export default function RealMapParcelPlotter({
             interactive: false,
             icon: L.divIcon({
               className: 'rice-edge-label',
-              html: `<div style="background:rgba(4,13,9,0.86);color:#7DD3FC;border:1px solid rgba(125,211,252,0.45);padding:1px 5px;border-radius:4px;font-family:monospace;font-size:10px;font-weight:600;white-space:nowrap;">${lenM}m</div>`,
-              iconSize: [0, 0],
+              html: `<div style="transform:translate(-50%,-50%);background:rgba(4,13,9,0.88);color:#7DD3FC;border:1px solid rgba(125,211,252,0.5);padding:1px 6px;border-radius:4px;font-family:monospace;font-size:10px;font-weight:700;white-space:nowrap;">${lenM}m</div>`,
+              iconSize: [44, 18],
+              iconAnchor: [22, 9],
             }),
           }).addTo(group);
         });
       }
 
-      // Draggable corner pins
       vertices.forEach((pt, idx) => {
         const marker = L.marker(pt, {
           draggable: true,
-          title: `Corner P${idx + 1} — Drag to move, double-click to delete`,
+          title: `Corner P${idx + 1} — Drag to reshape, double-click to remove`,
           icon: L.divIcon({
             className: 'rice-vertex-pin',
-            html: `<div style="transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;background:#DF9F26;border:2px solid #FFFFFF;color:#091912;font-family:monospace;font-size:10px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,0.45);cursor:grab;">P${idx + 1}</div>`,
-            iconSize: [0, 0],
+            html: `<div style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:9999px;background:#DF9F26;border:2.5px solid #FFFFFF;color:#091912;font-family:monospace;font-size:10px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,0.55);cursor:grab;">P${idx + 1}</div>`,
+            iconSize: [24, 24],
+            iconAnchor: [12, 12],
           }),
         }).addTo(group);
 
@@ -341,7 +373,7 @@ export default function RealMapParcelPlotter({
         });
 
         marker.on('dblclick', (ev: any) => {
-          if (ev.originalEvent) ev.originalEvent.stopPropagation();
+          L.DomEvent.stopPropagation(ev);
           setVertices((prev) => prev.filter((_, i) => i !== idx));
           setSyncMessage('');
         });
@@ -349,66 +381,49 @@ export default function RealMapParcelPlotter({
     })();
   }, [vertices]);
 
-  // Allow Browser Location -> Fly Map -> Identify Village/District/State -> Place starter plot
-  const handleAllowGpsLocation = () => {
-    setGpsError('');
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setGpsError('Geolocation is not supported in this browser. Search your village or PIN instead.');
-      return;
-    }
-
+  // 3-Tier Reliable Location Lock (GPS High -> Network GPS -> IP/Vercel Geo)
+  const handleAllowGpsLocation = async () => {
+    setStatusNotice('');
     setGpsBusy(true);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = +pos.coords.latitude.toFixed(6);
-        const lon = +pos.coords.longitude.toFixed(6);
-        const accuracyM = pos.coords.accuracy || 20;
+    try {
+      const loc = await resolveBestBrowserLocation();
+      setGpsCoords({ lat: loc.lat, lon: loc.lon, accuracyM: loc.accuracyM, mode: loc.mode });
+      setAnchorCenter([loc.lat, loc.lon]);
+      if (loc.warning) setStatusNotice(loc.warning);
 
-        setGpsCoords({ lat, lon, accuracyM });
-        setAnchorCenter([lat, lon]);
+      const starterRect = makePresetRectangle(loc.lat, loc.lon, Math.max(1.0, activePlot.acres || 2.0));
+      setVertices(starterRect);
 
-        // Replace sample plot with a starter parcel right on their live GPS field so they can stretch corners immediately
-        const starterRect = makePresetRectangle(lat, lon, Math.max(1.0, activePlot.acres || 2.0));
-        setVertices(starterRect);
+      if (mapRef.current) {
+        mapRef.current.flyTo([loc.lat, loc.lon], loc.mode === 'ip-fallback' ? 14 : 18, { duration: 1.0 });
+      }
 
-        if (mapRef.current) {
-          mapRef.current.flyTo([lat, lon], 18, { duration: 1.1 });
-        }
-
-        const info = await identifyCoordinate(lat, lon);
-        if (info) {
-          void updatePlotFields({
-            hubName: info.label,
-            state: info.state,
-            lat,
-            lon,
-            soilType: info.soilOrder,
-          });
-          toast({
-            title: `GPS Locked: ${info.label}`,
-            description: `${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E (±${Math.round(accuracyM)}m) · ${info.icarZone}`,
-          });
-        }
-        setGpsBusy(false);
-      },
-      (err) => {
-        setGpsBusy(false);
-        const msg =
-          err.code === 1
-            ? 'Location permission denied. Click the lock/site icon in your browser bar to allow location, or search your PIN code below.'
-            : 'Unable to acquire GPS signal right now. Try searching your village or PIN code.';
-        setGpsError(msg);
-        toast({ title: 'GPS Access Blocked', description: msg, variant: 'destructive' });
-      },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
-    );
+      const info = await identifyCoordinate(loc.lat, loc.lon);
+      if (info) {
+        updatePlotFields({
+          hubName: info.label,
+          state: info.state,
+          lat: loc.lat,
+          lon: loc.lon,
+          soilType: info.soilOrder,
+        });
+        toast({
+          title: `Location Identified: ${info.label}`,
+          description: `${loc.lat.toFixed(5)}°N, ${loc.lon.toFixed(5)}°E · ${info.icarZone}`,
+        });
+      }
+    } catch {
+      setStatusNotice('Could not reach location service. Search your village or PIN code below.');
+    } finally {
+      setGpsBusy(false);
+    }
   };
 
   const handleSearchPlace = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!geoQuery.trim()) return;
     setSearchBusy(true);
-    setGpsError('');
+    setStatusNotice('');
     try {
       const res = await fetch(`/api/india-geocode?q=${encodeURIComponent(geoQuery.trim())}`);
       if (res.ok) {
@@ -426,9 +441,10 @@ export default function RealMapParcelPlotter({
           icarZone: data.icar?.zone || 'Indian Agro-Climatic Zone',
           recommendedCrop: data.icar?.kharif?.[0] || activePlot.crop,
           soilOrder: data.icar?.soilOrder || activePlot.soilType,
+          source: data.source || 'Geocoded',
         });
         if (mapRef.current) {
-          mapRef.current.flyTo([lat, lon], 17, { duration: 1.0 });
+          mapRef.current.flyTo([lat, lon], 16, { duration: 1.0 });
         }
       }
     } finally {
@@ -436,9 +452,18 @@ export default function RealMapParcelPlotter({
     }
   };
 
+  const dropBoxAtMapCenter = () => {
+    const centerObj = mapRef.current?.getCenter?.();
+    const lat = centerObj ? +centerObj.lat.toFixed(6) : anchorCenter[0];
+    const lon = centerObj ? +centerObj.lng.toFixed(6) : anchorCenter[1];
+    setVertices(makePresetRectangle(lat, lon, Math.max(1.0, activePlot.acres || 2.0)));
+    void identifyCoordinate(lat, lon);
+    setSyncMessage('');
+  };
+
   const dropCornerAtLiveGps = () => {
     if (!gpsCoords) {
-      handleAllowGpsLocation();
+      void handleAllowGpsLocation();
       return;
     }
     setVertices((prev) => [...prev, [gpsCoords.lat, gpsCoords.lon]]);
@@ -462,11 +487,11 @@ export default function RealMapParcelPlotter({
     updatePlotFields(updatedPlot);
     void syncLivePlotTelemetry(updatedPlot);
     setSyncMessage(
-      `Synced ${metrics.acres} ac (${metrics.guntas} guntas) at ${updatedPlot.hubName} to all 21 RICE workspaces, Live Weather, SoilGrids & Digital Twin.`
+      `Synced ${metrics.acres} ac (${metrics.guntas} guntas) at ${updatedPlot.hubName} across all 21 workspaces, Weather, Soil & Digital Twin.`
     );
     toast({
-      title: 'Farm Plot Synced Across RICE OS',
-      description: `${metrics.acres} acres locked at ${updatedPlot.hubName} (${cLat.toFixed(4)}°N, ${cLon.toFixed(4)}°E).`,
+      title: 'Farm Plot Mapped & Synced',
+      description: `${metrics.acres} acres locked at ${updatedPlot.hubName}`,
     });
   };
 
@@ -506,17 +531,17 @@ export default function RealMapParcelPlotter({
 
   return (
     <div className="rice-panel-enter mt-5 space-y-4">
-      {/* Top Bar: Allow Live GPS + Unrestricted Village/PIN Search + Tile Switcher */}
+      {/* Top Bar: Allow Live GPS + Search Any Place/PIN + Map Layer Toggle */}
       <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <button
             type="button"
-            onClick={handleAllowGpsLocation}
+            onClick={() => void handleAllowGpsLocation()}
             disabled={gpsBusy}
             className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-sky-700 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-sky-800 disabled:opacity-60"
           >
             <LocateFixed className={`h-4 w-4 ${gpsBusy ? 'animate-spin' : ''}`} />
-            <span>{gpsBusy ? 'Locking Live GPS...' : 'Allow Location & Map My Farm'}</span>
+            <span>{gpsBusy ? 'Identifying Location...' : 'Allow Location & Map My Farm'}</span>
           </button>
 
           <form onSubmit={handleSearchPlace} className="flex flex-1 gap-2">
@@ -526,7 +551,7 @@ export default function RealMapParcelPlotter({
                 type="text"
                 value={geoQuery}
                 onChange={(e) => setGeoQuery(e.target.value)}
-                placeholder="Or search ANY village, taluk, district or PIN code (e.g. Palamaner, 517408, Guntur)..."
+                placeholder="Search ANY village, mandal, city or PIN code (e.g. Palamaner, 517408, Warangal)..."
                 className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
               />
             </div>
@@ -549,7 +574,7 @@ export default function RealMapParcelPlotter({
                   tileMode === mode ? 'bg-[#0A3B1E] text-white' : 'text-slate-600 hover:text-slate-950'
                 }`}
               >
-                {mode === 'satellite' ? <Satellite className="h-3 w-3" /> : <MapIcon className="h-3 w-3" />}
+                {mode !== 'osm' ? <Satellite className="h-3 w-3" /> : <MapIcon className="h-3 w-3" />}
                 <span>{TILE_MODES[mode].label}</span>
               </button>
             ))}
@@ -572,15 +597,16 @@ export default function RealMapParcelPlotter({
           </div>
           {gpsCoords && (
             <span className="font-mono text-[11px] font-semibold text-sky-700 tabular-nums">
-              GPS Lock: {gpsCoords.lat.toFixed(5)}°N, {gpsCoords.lon.toFixed(5)}°E (±{Math.round(gpsCoords.accuracyM)}m)
+              {gpsCoords.mode === 'ip-fallback' ? 'Approx IP Lock' : 'GPS Lock'}: {gpsCoords.lat.toFixed(5)}°N,{' '}
+              {gpsCoords.lon.toFixed(5)}°E (±{gpsCoords.accuracyM}m)
             </span>
           )}
         </div>
 
-        {gpsError && (
-          <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{gpsError}</span>
+        {statusNotice && (
+          <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <AlertCircle className="h-4 w-4 shrink-0 text-amber-700" />
+            <span>{statusNotice}</span>
           </div>
         )}
       </div>
@@ -588,18 +614,25 @@ export default function RealMapParcelPlotter({
       {/* Interactive Satellite Map + Live Area & Sync Panel */}
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#07130E] lg:col-span-2">
-          {/* Map Plot Controls Header */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5 text-white">
             <div>
               <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
-                Click Map to Add Corners · Drag Gold Pins · Double-Click Pin to Remove
+                Click Map to Add Corners · Drag Gold Pins (P1–P4) · Double-Click Pin to Remove
               </div>
               <div className="text-[11px] text-slate-300">
-                {vertices.length} mapped GPS corners · Real Haversine &amp; Satellite projection
+                {vertices.length} mapped corners · Pan to any field and click &ldquo;Plot Here&rdquo; or drag pins onto bunds
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={dropBoxAtMapCenter}
+                className="inline-flex cursor-pointer items-center gap-1 rounded border border-amber-400/40 bg-amber-500/20 px-2.5 py-1 font-mono text-[10px] font-semibold text-amber-200 hover:bg-amber-500/35"
+              >
+                <SquareDashedBottom className="h-3 w-3" />
+                <span>Plot Here</span>
+              </button>
               <button
                 type="button"
                 onClick={dropCornerAtLiveGps}
@@ -619,7 +652,7 @@ export default function RealMapParcelPlotter({
                   }}
                   className="cursor-pointer rounded border border-emerald-400/30 bg-emerald-500/15 px-2 py-1 font-mono text-[10px] text-emerald-200 hover:bg-emerald-500/30"
                 >
-                  {ac} Ac Box
+                  {ac} Ac
                 </button>
               ))}
               <button
@@ -641,7 +674,7 @@ export default function RealMapParcelPlotter({
             </div>
           </div>
 
-          <div ref={mapContainerRef} className="h-[420px] w-full" />
+          <div ref={mapContainerRef} className="h-[430px] w-full" />
         </div>
 
         {/* Geodesic Measurements & Cross-Platform Sync */}

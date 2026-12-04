@@ -25,6 +25,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
+import { resolveBestBrowserLocation } from '@/lib/browser-location';
 import type { SharedPlotContext } from '@/types/rice-context';
 
 interface HubWeather {
@@ -78,26 +79,30 @@ interface RouteResult {
 
 type BaseLayerKey = 'osm' | 'satellite' | 'voyager' | 'dark';
 
-const TILE_LAYERS: Record<BaseLayerKey, { label: string; url: string; attribution: string }> = {
+const TILE_LAYERS: Record<BaseLayerKey, { label: string; url: string; attribution: string; maxNativeZoom?: number }> = {
   osm: {
     label: 'OpenStreetMap',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap contributors',
+    maxNativeZoom: 19,
   },
   satellite: {
-    label: 'ESRI Satellite',
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    attribution: 'Tiles &copy; Esri',
+    label: 'Google / ESRI Satellite',
+    url: 'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+    attribution: '&copy; Google Imagery',
+    maxNativeZoom: 20,
   },
   voyager: {
     label: 'Clean Light',
     url: 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap &copy; CARTO',
+    maxNativeZoom: 19,
   },
   dark: {
     label: 'Tactical Dark',
     url: 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap &copy; CARTO',
+    maxNativeZoom: 19,
   },
 };
 
@@ -214,6 +219,7 @@ export default function IndiaPalantirMap({
         setHubs(data.hubs);
         setSelectedHub((prev) => {
           if (!prev) return data.hubs[0];
+          if (prev.id === 'gps-live' || prev.id.startsWith('custom-')) return prev;
           return data.hubs.find((h: AgriHub) => h.id === prev.id) || data.hubs[0];
         });
         setWeatherStatus(data.status === 'live' ? 'Open-Meteo Live' : 'Baseline Cache');
@@ -286,6 +292,8 @@ export default function IndiaPalantirMap({
       const map = L.map(mapContainerRef.current, {
         center: [13.28, 78.75],
         zoom: 9,
+        maxZoom: 21,
+        doubleClickZoom: false,
         zoomControl: false,
       });
 
@@ -341,7 +349,8 @@ export default function IndiaPalantirMap({
       const cfg = TILE_LAYERS[baseLayer];
       tileLayerRef.current = L.tileLayer(cfg.url, {
         attribution: cfg.attribution,
-        maxZoom: 18,
+        maxNativeZoom: cfg.maxNativeZoom ?? 19,
+        maxZoom: 21,
       }).addTo(map);
       tileLayerRef.current.bringToBack();
     })();
@@ -460,7 +469,7 @@ export default function IndiaPalantirMap({
     })();
   }, [osmPois]);
 
-  // Drawn Plot Polygon rendering
+  // Drawn Plot Polygon rendering + Draggable Corners
   useEffect(() => {
     const group = drawLayerGroupRef.current;
     if (!group) return;
@@ -470,26 +479,37 @@ export default function IndiaPalantirMap({
       group.clearLayers();
       if (plotPoints.length === 0) return;
 
-      plotPoints.forEach((pt) => {
-        L.circleMarker(pt, {
-          radius: 4,
-          color: '#FFFFFF',
-          weight: 1.5,
-          fillColor: '#F59E0B',
-          fillOpacity: 1,
-        }).addTo(group);
-      });
-
       if (plotPoints.length >= 3) {
         L.polygon(plotPoints, {
+          interactive: false,
           color: '#F59E0B',
           weight: 2.5,
           fillColor: '#10B981',
           fillOpacity: 0.25,
         }).addTo(group);
       } else if (plotPoints.length === 2) {
-        L.polyline(plotPoints, { color: '#F59E0B', weight: 2, dashArray: '4 4' }).addTo(group);
+        L.polyline(plotPoints, { interactive: false, color: '#F59E0B', weight: 2, dashArray: '4 4' }).addTo(group);
       }
+
+      plotPoints.forEach((pt, idx) => {
+        const pin = L.marker(pt, {
+          draggable: true,
+          title: `Corner P${idx + 1} — Drag to reshape`,
+          icon: L.divIcon({
+            className: 'rice-gis-vertex',
+            html: `<div style="display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:9999px;background:#F59E0B;border:2px solid #FFFFFF;color:#091912;font-family:monospace;font-size:9px;font-weight:700;cursor:grab;box-shadow:0 1px 4px rgba(0,0,0,0.5);">P${idx + 1}</div>`,
+            iconSize: [20, 20],
+            iconAnchor: [10, 10],
+          }),
+        }).addTo(group);
+
+        pin.on('dragend', (ev: any) => {
+          const ll = ev.target.getLatLng();
+          setPlotPoints((prev) =>
+            prev.map((item, i) => (i === idx ? [+ll.lat.toFixed(6), +ll.lng.toFixed(6)] : item))
+          );
+        });
+      });
     })();
   }, [plotPoints]);
 
@@ -609,75 +629,89 @@ export default function IndiaPalantirMap({
     }
   };
 
-  const handleUseMyGps = () => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      toast({ title: 'GPS Unavailable', description: 'Geolocation is not supported in this browser.', variant: 'destructive' });
-      return;
-    }
+  const buildCustomHub = (
+    id: string,
+    name: string,
+    state: string,
+    lat: number,
+    lon: number,
+    data: any
+  ): AgriHub => ({
+    id,
+    name,
+    state,
+    zone: data?.icar?.zone || 'All-India Agro Zone',
+    lat,
+    lon,
+    primaryCrops: data?.icar?.kharif || ['Tomato', 'Paddy', 'Groundnut'],
+    mandiName: `APMC near ${name.split(',')[0]}`,
+    commodity: data?.icar?.kharif?.[0] || 'Tomato',
+    modalPricePerQ: 3120,
+    arrivalsTonnes: 180,
+    soilType: data?.icar?.soilOrder || 'Regional Soil',
+    soilPh: 6.7,
+    ndviBaseline: 0.76,
+    activeFpos: 12,
+    coldStorageMt: 2400,
+    live: true,
+    source: data?.source || 'Live GPS + Open-Meteo',
+    fetchedAt: new Date().toISOString(),
+    weather: {
+      temperatureC: data?.current?.tempC ?? 27,
+      humidityPct: data?.current?.humidityPct ?? 64,
+      windKmh: data?.current?.windKmh ?? 10,
+      precipMmNow: 0,
+      et0MmDay: data?.current?.avgEt0 ?? 4.1,
+      rain5dMm: data?.current?.totalRain7d ?? 15,
+      soilMoisturePct: data?.current?.soilMoisturePct ?? 26,
+    },
+  });
+
+  const handleUseMyGps = async () => {
     setGpsLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = +pos.coords.latitude.toFixed(6);
-        const lon = +pos.coords.longitude.toFixed(6);
-        const accuracyM = Math.round(pos.coords.accuracy || 20);
-        try {
-          const res = await fetch(`/api/india-geocode?lat=${lat}&lon=${lon}`);
-          const data = await res.json();
-          const locationName =
-            data.locationLabel ||
-            data.displayName?.split(',').slice(0, 3).join(', ') ||
-            'My GPS Farm';
-          const stateName = data.state || 'India';
+    try {
+      const loc = await resolveBestBrowserLocation();
+      const res = await fetch(`/api/india-geocode?lat=${loc.lat}&lon=${loc.lon}`);
+      const data = await res.json();
+      const locationName =
+        data.locationLabel ||
+        data.displayName?.split(',').slice(0, 3).join(', ') ||
+        `Farm (${loc.lat.toFixed(4)}°N, ${loc.lon.toFixed(4)}°E)`;
+      const stateName = data.state || 'India';
 
-          // Drop starter 4-corner plot on live GPS farmland so user can immediately map or refine corners
-          if (plotPoints.length < 3) {
-            const dLat = 0.00045;
-            const dLon = 0.00055;
-            setPlotPoints([
-              [lat + dLat, lon - dLon],
-              [lat + dLat, lon + dLon],
-              [lat - dLat, lon + dLon],
-              [lat - dLat, lon - dLon],
-            ]);
-          }
+      // Drop starter 4-corner plot right on locked coordinate so user can immediately stretch corners
+      const dLat = 0.00045;
+      const dLon = 0.00055;
+      setPlotPoints([
+        [+(loc.lat + dLat).toFixed(6), +(loc.lon - dLon).toFixed(6)],
+        [+(loc.lat + dLat).toFixed(6), +(loc.lon + dLon).toFixed(6)],
+        [+(loc.lat - dLat).toFixed(6), +(loc.lon + dLon).toFixed(6)],
+        [+(loc.lat - dLat).toFixed(6), +(loc.lon - dLon).toFixed(6)],
+      ]);
 
-          setBaseLayer('satellite');
-          if (mapInstanceRef.current) {
-            mapInstanceRef.current.flyTo([lat, lon], 17, { duration: 1.0 });
-          }
+      setBaseLayer('satellite');
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.flyTo([loc.lat, loc.lon], loc.mode === 'ip-fallback' ? 14 : 17, { duration: 1.0 });
+      }
 
-          if (onContextChange) {
-            onContextChange({
-              hubId: 'gps-live',
-              hubName: locationName,
-              state: stateName,
-              lat,
-              lon,
-              acres: plotMetrics.acres > 0 ? plotMetrics.acres : 1.9,
-              soilType: data.icar?.soilOrder || 'Regional Soil',
-              soilPh: 6.7,
-              crop: data.icar?.kharif?.[0] || 'Tomato',
-              mandiName: 'Nearest APMC Yard',
-              modalPricePerQ: 3120,
-              rain5dMm: data.current?.totalRain7d ?? 15,
-              et0MmDay: data.current?.avgEt0 ?? 4.1,
-            });
-          }
-          scanOsmOverpass(lat, lon, locationName);
-          toast({
-            title: `GPS Mapped: ${locationName}`,
-            description: `${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E (±${accuracyM}m) · ${data.icar?.zone || stateName}`,
-          });
-        } finally {
-          setGpsLoading(false);
-        }
-      },
-      () => {
-        setGpsLoading(false);
-        toast({ title: 'Location Permission Denied', description: 'Allow location access or search your village/PIN code.', variant: 'destructive' });
-      },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
-    );
+      const customHub = buildCustomHub('gps-live', locationName, stateName, loc.lat, loc.lon, data);
+      setSelectedHub(customHub);
+      scanOsmOverpass(loc.lat, loc.lon, locationName);
+      toast({
+        title: `${loc.mode === 'ip-fallback' ? 'Approx IP Mapped' : 'GPS Mapped'}: ${locationName}`,
+        description:
+          loc.warning ||
+          `${loc.lat.toFixed(5)}°N, ${loc.lon.toFixed(5)}°E (±${loc.accuracyM}m) · Drag P1–P4 pins on satellite to mark exact bunds.`,
+      });
+    } catch {
+      toast({
+        title: 'Location Error',
+        description: 'Could not determine location. Search your village or PIN code below.',
+        variant: 'destructive',
+      });
+    } finally {
+      setGpsLoading(false);
+    }
   };
 
   const handlePinLookup = async (e: React.FormEvent) => {
@@ -692,25 +726,26 @@ export default function IndiaPalantirMap({
           data.locationLabel ||
           data.displayName?.split(',').slice(0, 3).join(', ') ||
           pinQuery.trim();
+        const customHub = buildCustomHub(
+          `custom-${pinQuery.trim()}`,
+          locationName,
+          data.state || 'India',
+          data.lat,
+          data.lon,
+          data
+        );
+        setSelectedHub(customHub);
+        setBaseLayer('satellite');
+        const dLat = 0.00045;
+        const dLon = 0.00055;
+        setPlotPoints([
+          [+(data.lat + dLat).toFixed(6), +(data.lon - dLon).toFixed(6)],
+          [+(data.lat + dLat).toFixed(6), +(data.lon + dLon).toFixed(6)],
+          [+(data.lat - dLat).toFixed(6), +(data.lon + dLon).toFixed(6)],
+          [+(data.lat - dLat).toFixed(6), +(data.lon - dLon).toFixed(6)],
+        ]);
         if (mapInstanceRef.current) {
-          mapInstanceRef.current.flyTo([data.lat, data.lon], 14, { duration: 1.0 });
-        }
-        if (onContextChange) {
-          onContextChange({
-            hubId: `custom-${pinQuery}`,
-            hubName: locationName,
-            state: data.state || 'India',
-            lat: data.lat,
-            lon: data.lon,
-            acres: plotMetrics.acres > 0 ? plotMetrics.acres : 2.4,
-            soilType: data.icar?.soilOrder || 'Regional Soil',
-            soilPh: 6.7,
-            crop: data.icar?.kharif?.[0] || 'Tomato',
-            mandiName: 'Nearest APMC Yard',
-            modalPricePerQ: 3120,
-            rain5dMm: data.current?.totalRain7d ?? 18,
-            et0MmDay: data.current?.avgEt0 ?? 4.1,
-          });
+          mapInstanceRef.current.flyTo([data.lat, data.lon], 16, { duration: 1.0 });
         }
         scanOsmOverpass(data.lat, data.lon, locationName);
       }
