@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
+import Link from 'next/link';
 import {
   GitBranch,
   Droplets,
@@ -14,6 +15,7 @@ import {
   Pause,
   ArrowLeftRight,
   RefreshCw,
+  Compass,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -359,6 +361,21 @@ export default function DigitalTwinMultiverse() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/?tab=decision#platform"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-900 transition-colors hover:bg-emerald-100"
+          >
+            <Compass className="h-3.5 w-3.5 text-emerald-700" />
+            <span>{isTe ? 'రైతు నిర్ణయ కేంద్రం' : 'Common Decision Centre'}</span>
+          </Link>
+
+          <Link
+            href="/?tab=inputs-plotter#platform"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2.5 text-xs font-semibold text-sky-900 transition-colors hover:bg-sky-100"
+          >
+            <span>{isTe ? 'పొలం మ్యాప్ ప్లాటర్' : 'Plot Field Boundary'}</span>
+          </Link>
+
           <button
             type="button"
             onClick={() => void syncLivePlotTelemetry()}

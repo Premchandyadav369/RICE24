@@ -190,6 +190,9 @@ export default function IndiaPalantirMap({
   const [selectedHub, setSelectedHub] = useState<AgriHub | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [baseLayer, setBaseLayer] = useState<BaseLayerKey>('osm');
+  const [mapReady, setMapReady] = useState<boolean>(false);
+  const suppressClickUntilRef = useRef<number>(0);
+  const shouldSyncContextRef = useRef<boolean>(false);
   const [showCatchmentRings, setShowCatchmentRings] = useState(true);
   const [showAgroBelts, setShowAgroBelts] = useState(true);
   const [fpoMode, setFpoMode] = useState(false);
@@ -311,14 +314,19 @@ export default function IndiaPalantirMap({
       drawLayerGroupRef.current = L.layerGroup().addTo(map);
       routeLayerGroupRef.current = L.layerGroup().addTo(map);
       mapInstanceRef.current = map;
+      setMapReady(true);
 
       map.on('click', (e: any) => {
         if (!drawModeRef.current) return;
+        if (Date.now() < suppressClickUntilRef.current) return;
         const { lat, lng } = e.latlng;
-        setPlotPoints((prev) => [...prev, [lat, lng]]);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+        shouldSyncContextRef.current = true;
+        setPlotPoints((prev) => [...prev, [+lat.toFixed(6), +lng.toFixed(6)]]);
       });
 
       setTimeout(() => map.invalidateSize(), 250);
+      setTimeout(() => map.invalidateSize(), 600);
 
       resizeObs = new ResizeObserver(() => {
         map.invalidateSize();
@@ -328,10 +336,17 @@ export default function IndiaPalantirMap({
 
     return () => {
       cancelled = true;
+      setMapReady(false);
       if (resizeObs) resizeObs.disconnect();
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
+        tileLayerRef.current = null;
+        beltLayerGroupRef.current = null;
+        hubLayerGroupRef.current = null;
+        osmLayerGroupRef.current = null;
+        drawLayerGroupRef.current = null;
+        routeLayerGroupRef.current = null;
       }
     };
   }, []);
@@ -339,7 +354,7 @@ export default function IndiaPalantirMap({
   // Switch base tile layer
   useEffect(() => {
     const map = mapInstanceRef.current;
-    if (!map) return;
+    if (!map || !mapReady) return;
 
     (async () => {
       const L = (await import('leaflet')).default;
@@ -347,19 +362,25 @@ export default function IndiaPalantirMap({
         map.removeLayer(tileLayerRef.current);
       }
       const cfg = TILE_LAYERS[baseLayer];
-      tileLayerRef.current = L.tileLayer(cfg.url, {
+      const nextTile = L.tileLayer(cfg.url, {
         attribution: cfg.attribution,
         maxNativeZoom: cfg.maxNativeZoom ?? 19,
         maxZoom: 21,
       }).addTo(map);
+      nextTile.on('tileerror', () => {
+        if (baseLayer === 'satellite') {
+          setBaseLayer('osm');
+        }
+      });
+      tileLayerRef.current = nextTile;
       tileLayerRef.current.bringToBack();
     })();
-  }, [baseLayer]);
+  }, [baseLayer, mapReady]);
 
-  // Agro-climatic belts
+  // Agro-climatic belts (non-interactive so plotting clicks always reach the map)
   useEffect(() => {
     const group = beltLayerGroupRef.current;
-    if (!group) return;
+    if (!group || !mapReady) return;
 
     (async () => {
       const L = (await import('leaflet')).default;
@@ -368,23 +389,22 @@ export default function IndiaPalantirMap({
 
       INDIA_AGRO_BELTS.forEach((belt) => {
         L.polygon(belt.coords, {
+          interactive: false,
           color: belt.color,
           weight: 1.5,
           dashArray: '4 4',
           fillColor: belt.color,
           fillOpacity: 0.08,
-        })
-          .bindTooltip(belt.name, { sticky: true })
-          .addTo(group);
+        }).addTo(group);
       });
     })();
-  }, [showAgroBelts]);
+  }, [showAgroBelts, mapReady]);
 
-  // 16 Agri Hubs & Catchment Rings
+  // 24 Agri Hubs & Catchment Rings
   useEffect(() => {
     const map = mapInstanceRef.current;
     const group = hubLayerGroupRef.current;
-    if (!map || !group || hubs.length === 0) return;
+    if (!map || !group || !mapReady || hubs.length === 0) return;
 
     (async () => {
       const L = (await import('leaflet')).default;
@@ -399,6 +419,7 @@ export default function IndiaPalantirMap({
 
         if (showCatchmentRings) {
           L.circle([hub.lat, hub.lon], {
+            interactive: false,
             radius: 55000,
             color,
             weight: isSelected ? 2 : 1,
@@ -424,19 +445,21 @@ export default function IndiaPalantirMap({
           { direction: 'top', offset: [0, -6] }
         );
 
-        marker.on('click', () => {
+        marker.on('click', (ev: any) => {
           if (drawModeRef.current) return;
+          L.DomEvent.stopPropagation(ev);
+          shouldSyncContextRef.current = true;
           setSelectedHub(hub);
           map.flyTo([hub.lat, hub.lon], 9, { duration: 1.0 });
         });
       });
     })();
-  }, [hubs, selectedHub, showCatchmentRings]);
+  }, [hubs, selectedHub, showCatchmentRings, mapReady]);
 
   // OSM Overpass POIs
   useEffect(() => {
     const group = osmLayerGroupRef.current;
-    if (!group) return;
+    if (!group || !mapReady) return;
 
     (async () => {
       const L = (await import('leaflet')).default;
@@ -467,12 +490,12 @@ export default function IndiaPalantirMap({
         );
       });
     })();
-  }, [osmPois]);
+  }, [osmPois, mapReady]);
 
   // Drawn Plot Polygon rendering + Draggable Corners
   useEffect(() => {
     const group = drawLayerGroupRef.current;
-    if (!group) return;
+    if (!group || !mapReady) return;
 
     (async () => {
       const L = (await import('leaflet')).default;
@@ -503,20 +526,39 @@ export default function IndiaPalantirMap({
           }),
         }).addTo(group);
 
+        pin.on('dragstart', () => {
+          suppressClickUntilRef.current = Date.now() + 350;
+        });
+
         pin.on('dragend', (ev: any) => {
+          suppressClickUntilRef.current = Date.now() + 350;
+          shouldSyncContextRef.current = true;
           const ll = ev.target.getLatLng();
           setPlotPoints((prev) =>
             prev.map((item, i) => (i === idx ? [+ll.lat.toFixed(6), +ll.lng.toFixed(6)] : item))
           );
         });
+
+        pin.on('click', (ev: any) => {
+          L.DomEvent.stopPropagation(ev);
+          suppressClickUntilRef.current = Date.now() + 350;
+        });
+
+        pin.on('dblclick contextmenu', (ev: any) => {
+          L.DomEvent.stopPropagation(ev);
+          L.DomEvent.preventDefault(ev);
+          suppressClickUntilRef.current = Date.now() + 450;
+          shouldSyncContextRef.current = true;
+          setPlotPoints((prev) => prev.filter((_, i) => i !== idx));
+        });
       });
     })();
-  }, [plotPoints]);
+  }, [plotPoints, mapReady]);
 
   // OSRM Route Polyline rendering
   useEffect(() => {
     const group = routeLayerGroupRef.current;
-    if (!group) return;
+    if (!group || !mapReady) return;
 
     (async () => {
       const L = (await import('leaflet')).default;
@@ -539,19 +581,20 @@ export default function IndiaPalantirMap({
         .bindTooltip('Farm Pickup Point', { permanent: false })
         .addTo(group);
     })();
-  }, [routeInfo]);
+  }, [routeInfo, mapReady]);
 
   const plotMetrics = useMemo(() => computePolygonMetrics(plotPoints), [plotPoints]);
 
-  // Sync active hub + drawn plot to SharedPlotContext
+  // Sync active hub + drawn plot to SharedPlotContext ONLY on explicit user plot/hub interaction
   useEffect(() => {
-    if (!selectedHub || !onContextChange) return;
+    if (!selectedHub || !onContextChange || !shouldSyncContextRef.current) return;
+    shouldSyncContextRef.current = false;
     onContextChange({
       hubId: selectedHub.id,
       hubName: selectedHub.name,
       state: selectedHub.state,
-      lat: selectedHub.lat,
-      lon: selectedHub.lon,
+      lat: plotPoints.length >= 3 ? plotPoints[0][0] : selectedHub.lat,
+      lon: plotPoints.length >= 3 ? plotPoints[0][1] : selectedHub.lon,
       acres: plotMetrics.acres > 0 ? plotMetrics.acres : 2.4,
       soilType: selectedHub.soilType,
       soilPh: selectedHub.soilPh,
@@ -561,7 +604,7 @@ export default function IndiaPalantirMap({
       rain5dMm: selectedHub.weather.rain5dMm,
       et0MmDay: selectedHub.weather.et0MmDay,
     });
-  }, [selectedHub, plotMetrics.acres, onContextChange]);
+  }, [selectedHub, plotPoints, plotMetrics.acres, onContextChange]);
 
   const filteredHubs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -576,6 +619,7 @@ export default function IndiaPalantirMap({
   }, [hubs, searchQuery]);
 
   const handleSelectHub = (hub: AgriHub) => {
+    shouldSyncContextRef.current = true;
     setSelectedHub(hub);
     if (mapInstanceRef.current) {
       mapInstanceRef.current.flyTo([hub.lat, hub.lon], 9, { duration: 1.0 });
@@ -590,7 +634,10 @@ export default function IndiaPalantirMap({
 
   const handleZoomPalamaner = () => {
     const pal = hubs.find((h) => h.id === 'palamaner') || hubs[0];
-    if (pal) setSelectedHub(pal);
+    if (pal) {
+      shouldSyncContextRef.current = true;
+      setSelectedHub(pal);
+    }
     if (mapInstanceRef.current) {
       mapInstanceRef.current.flyTo([13.2008, 78.7458], 10, { duration: 1.0 });
     }
@@ -716,6 +763,7 @@ export default function IndiaPalantirMap({
       }
 
       const customHub = buildCustomHub('gps-live', locationName, stateName, loc.lat, loc.lon, data);
+      shouldSyncContextRef.current = true;
       setSelectedHub(customHub);
       scanOsmOverpass(loc.lat, loc.lon, locationName);
       toast({
@@ -742,7 +790,9 @@ export default function IndiaPalantirMap({
     try {
       const res = await fetch(`/api/india-geocode?q=${encodeURIComponent(pinQuery)}`);
       const data = await res.json();
-      if (typeof data.lat === 'number' && typeof data.lon === 'number') {
+      if (Number.isFinite(Number(data.lat)) && Number.isFinite(Number(data.lon))) {
+        const lat = Number(data.lat);
+        const lon = Number(data.lon);
         const locationName =
           data.locationLabel ||
           data.displayName?.split(',').slice(0, 3).join(', ') ||
@@ -751,24 +801,31 @@ export default function IndiaPalantirMap({
           `custom-${pinQuery.trim()}`,
           locationName,
           data.state || 'India',
-          data.lat,
-          data.lon,
+          lat,
+          lon,
           data
         );
+        shouldSyncContextRef.current = true;
         setSelectedHub(customHub);
         setBaseLayer('satellite');
         const dLat = 0.00045;
         const dLon = 0.00055;
         setPlotPoints([
-          [+(data.lat + dLat).toFixed(6), +(data.lon - dLon).toFixed(6)],
-          [+(data.lat + dLat).toFixed(6), +(data.lon + dLon).toFixed(6)],
-          [+(data.lat - dLat).toFixed(6), +(data.lon + dLon).toFixed(6)],
-          [+(data.lat - dLat).toFixed(6), +(data.lon - dLon).toFixed(6)],
+          [+(lat + dLat).toFixed(6), +(lon - dLon).toFixed(6)],
+          [+(lat + dLat).toFixed(6), +(lon + dLon).toFixed(6)],
+          [+(lat - dLat).toFixed(6), +(lon + dLon).toFixed(6)],
+          [+(lat - dLat).toFixed(6), +(lon - dLon).toFixed(6)],
         ]);
         if (mapInstanceRef.current) {
-          mapInstanceRef.current.flyTo([data.lat, data.lon], 16, { duration: 1.0 });
+          mapInstanceRef.current.flyTo([lat, lon], 16, { duration: 1.0 });
         }
-        scanOsmOverpass(data.lat, data.lon, locationName);
+        scanOsmOverpass(lat, lon, locationName);
+      } else {
+        toast({
+          title: 'PIN / Village Not Found',
+          description: `Could not resolve "${pinQuery.trim()}". Try a 6-digit Indian PIN code or town name.`,
+          variant: 'destructive',
+        });
       }
     } finally {
       setPinLoading(false);
@@ -776,18 +833,20 @@ export default function IndiaPalantirMap({
   };
 
   const handlePresetPlot = () => {
-    const baseLat = selectedHub ? selectedHub.lat + 0.04 : 13.59;
-    const baseLon = selectedHub ? selectedHub.lon - 0.03 : 78.47;
+    const center = mapInstanceRef.current?.getCenter?.();
+    const baseLat = selectedHub ? selectedHub.lat : center?.lat ?? 13.2008;
+    const baseLon = selectedHub ? selectedHub.lon : center?.lng ?? 78.7458;
     const poly: [number, number][] = [
-      [baseLat, baseLon],
-      [baseLat + 0.004, baseLon + 0.005],
-      [baseLat - 0.002, baseLon + 0.007],
-      [baseLat - 0.004, baseLon + 0.001],
+      [+(baseLat + 0.0005).toFixed(6), +(baseLon - 0.0005).toFixed(6)],
+      [+(baseLat + 0.0005).toFixed(6), +(baseLon + 0.0007).toFixed(6)],
+      [+(baseLat - 0.0004).toFixed(6), +(baseLon + 0.0007).toFixed(6)],
+      [+(baseLat - 0.0004).toFixed(6), +(baseLon - 0.0005).toFixed(6)],
     ];
+    shouldSyncContextRef.current = true;
     setPlotPoints(poly);
-    setDrawMode(false);
+    setBaseLayer('satellite');
     if (mapInstanceRef.current) {
-      mapInstanceRef.current.flyTo([baseLat, baseLon], 13, { duration: 1.0 });
+      mapInstanceRef.current.flyTo([baseLat, baseLon], 17, { duration: 1.0 });
     }
   };
 
@@ -1125,6 +1184,20 @@ export default function IndiaPalantirMap({
                 <button
                   type="button"
                   onClick={() => {
+                    shouldSyncContextRef.current = true;
+                    setPlotPoints((prev) => prev.slice(0, -1));
+                  }}
+                  className="rounded px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800"
+                  title="Undo Last Corner"
+                >
+                  Undo
+                </button>
+              )}
+              {plotPoints.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    shouldSyncContextRef.current = true;
                     setPlotPoints([]);
                     try {
                       localStorage.removeItem('rice_saved_plot_v1');

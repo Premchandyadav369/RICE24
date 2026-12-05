@@ -25,7 +25,9 @@ import {
   FlaskConical,
   Cpu,
   Sun,
+  Compass as CompassIcon,
 } from 'lucide-react';
+import FarmerDecisionCentre from './farmer-decision-centre';
 import AgronomyWorkbench from './agronomy-workbench';
 import { WorkspaceErrorBoundary } from '../layout/workspace-error-boundary';
 import MarketplaceDashboardSection from './marketplace-dashboard-section';
@@ -61,6 +63,7 @@ const IndiaPalantirMap = dynamic(() => import('./india-palantir-map'), {
 });
 
 type TabKey =
+  | 'decision'
   | 'gis'
   | 'ontology'
   | 'intel'
@@ -114,7 +117,7 @@ const GUIDED_DEMO_STEPS: { tab: TabKey; title: string; summary: string }[] = [
 ];
 
 export default function PlatformShowcase() {
-  const [activeTab, setActiveTab] = useState<TabKey>('gis');
+  const [activeTab, setActiveTab] = useState<TabKey>('decision');
   const { lang, activePlot: sharedPlot, setActivePlot: setSharedPlot, selectHubById } = useRiceOs();
   const isTe = lang === 'te';
   const [demoStep, setDemoStep] = useState<number | null>(null);
@@ -122,9 +125,9 @@ export default function PlatformShowcase() {
   const domains: { id: DomainKey; label: string; icon: any; items: TabKey[] }[] = [
     {
       id: 'field',
-      label: isTe ? '1. పొలం & GIS మ్యాప్' : '1. Field, GIS & Google Maps',
-      icon: Globe,
-      items: ['gis', 'gmaps', 'inputs-plotter', 'ops', 'telemetry'],
+      label: isTe ? '1. నిర్ణయ కేంద్రం & GIS' : '1. Decision Centre & GIS',
+      icon: CompassIcon,
+      items: ['decision', 'gis', 'gmaps', 'inputs-plotter', 'ops', 'telemetry'],
     },
     {
       id: 'agronomy-hub',
@@ -153,6 +156,7 @@ export default function PlatformShowcase() {
   ];
 
   const tabs: { id: TabKey; domain: DomainKey; label: string; icon: any; url: string }[] = [
+    { id: 'decision', domain: 'field', label: isTe ? 'రైతు నిర్ణయ కేంద్రం (E2E)' : 'Farmer Decision Centre', icon: CompassIcon, url: 'decision-centre' },
     { id: 'gis', domain: 'field', label: isTe ? 'పలమనేరు & ఇండియా GIS' : 'India GIS Map', icon: Globe, url: 'india-command' },
     { id: 'gmaps', domain: 'field', label: isTe ? 'గూగుల్ మ్యాప్స్ & రూట్స్' : 'Google Maps & Routes', icon: MapPin, url: 'google-maps-logistics' },
     { id: 'inputs-plotter', domain: 'field', label: isTe ? 'మందులు, సేంద్రీయ & ఫీల్డ్ ప్లాటర్' : 'Field Plotter & Pesticides/Organic', icon: Beaker, url: 'inputs-plotter' },
@@ -204,14 +208,23 @@ export default function PlatformShowcase() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Listen to Command Palette quick-jump tab event
+  // Listen to Command Palette quick-jump tab event & ?tab= query param
   useEffect(() => {
+    try {
+      const paramTab = new URLSearchParams(window.location.search).get('tab') as TabKey | null;
+      if (paramTab && tabs.some((t) => t.id === paramTab)) {
+        setActiveTab(paramTab);
+      }
+    } catch {
+      // ignore URL parse errors
+    }
     const onSwitchTab = (e: Event) => {
       const tabId = (e as CustomEvent<TabKey>).detail;
       if (tabId) setActiveTab(tabId);
     };
     window.addEventListener('rice:switch-tab', onSwitchTab);
     return () => window.removeEventListener('rice:switch-tab', onSwitchTab);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const startDemo = () => {
@@ -254,6 +267,7 @@ export default function PlatformShowcase() {
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
+                { id: 'decision', label: isTe ? 'నిర్ణయ కేంద్రం' : 'Decision Centre' },
                 { id: 'inputs-plotter', label: isTe ? 'శాటిలైట్ ప్లాటర్' : 'Satellite Plotter' },
                 { id: 'ops', label: isTe ? 'ఆకు/పురుగుల AI' : 'Leaf & Pest AI' },
                 { id: 'mandi', label: isTe ? 'ఆల్-క్రాప్ మండి' : 'All-Crop Mandi' },
@@ -433,6 +447,7 @@ export default function PlatformShowcase() {
           {/* Active Workspace Content */}
           <WorkspaceErrorBoundary key={activeTab} label={`Workspace (${activeTab.toUpperCase()})`}>
             <div className="rice-panel-enter">
+              {activeTab === 'decision' && <FarmerDecisionCentre onNavigateTab={(t) => setActiveTab(t as TabKey)} />}
               {activeTab === 'gis' && <IndiaPalantirMap onContextChange={handleContextChange} />}
               {activeTab === 'ontology' && <PalantirOntologySuite sharedPlot={sharedPlot} />}
               {activeTab === 'intel' && <RegionalIntelSuite sharedPlot={sharedPlot} />}

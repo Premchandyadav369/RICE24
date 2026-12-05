@@ -143,6 +143,12 @@ export default function RealMapParcelPlotter({
   const gpsLayerRef = useRef<any>(null);
 
   const [tileMode, setTileMode] = useState<MapTileMode>('hybrid');
+  const [mapReady, setMapReady] = useState<boolean>(false);
+  const [tapToAdd, setTapToAdd] = useState<boolean>(true);
+  const tapToAddRef = useRef<boolean>(true);
+  tapToAddRef.current = tapToAdd;
+  const suppressMapClickUntilRef = useRef<number>(0);
+  const lastHubIdRef = useRef<string>(activePlot.hubId);
   const [geoQuery, setGeoQuery] = useState<string>(activePlot.hubName);
   const [searchBusy, setSearchBusy] = useState<boolean>(false);
   const [gpsBusy, setGpsBusy] = useState<boolean>(false);
@@ -172,10 +178,56 @@ export default function RealMapParcelPlotter({
     source: 'Hub Preset',
   });
 
-  const [vertices, setVertices] = useState<GeoVertex[]>(() =>
-    makePresetRectangle(activePlot.lat, activePlot.lon, Math.max(0.5, activePlot.acres || 2.5))
-  );
+  const [vertices, setVertices] = useState<GeoVertex[]>(() => {
+    try {
+      const saved = typeof window !== 'undefined' ? localStorage.getItem('rice_saved_plot_v1') : null;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const valid = parsed.filter(
+            (pt): pt is GeoVertex =>
+              Array.isArray(pt) &&
+              pt.length === 2 &&
+              typeof pt[0] === 'number' &&
+              typeof pt[1] === 'number' &&
+              Number.isFinite(pt[0]) &&
+              Number.isFinite(pt[1]) &&
+              pt[0] >= -90 &&
+              pt[0] <= 90 &&
+              pt[1] >= -180 &&
+              pt[1] <= 180
+          );
+          if (valid.length >= 3) return valid;
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return makePresetRectangle(activePlot.lat, activePlot.lon, Math.max(0.5, activePlot.acres || 2.5));
+  });
   const [syncMessage, setSyncMessage] = useState<string>('');
+
+  // Persist valid drawn vertices so switching tabs preserves the farmer's boundary
+  useEffect(() => {
+    if (vertices.length < 3) return;
+    try {
+      localStorage.setItem('rice_saved_plot_v1', JSON.stringify(vertices));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [vertices]);
+
+  // Re-center plotter cleanly when user switches hubs in top RICE OS switcher (but not during local GPS tweaks)
+  useEffect(() => {
+    if (activePlot.hubId === lastHubIdRef.current) return;
+    lastHubIdRef.current = activePlot.hubId;
+    setAnchorCenter([activePlot.lat, activePlot.lon]);
+    setGeoQuery(activePlot.hubName);
+    setVertices(makePresetRectangle(activePlot.lat, activePlot.lon, Math.max(0.5, activePlot.acres || 2.5)));
+    if (mapRef.current) {
+      mapRef.current.flyTo([activePlot.lat, activePlot.lon], 16, { duration: 0.9 });
+    }
+  }, [activePlot.hubId, activePlot.hubName, activePlot.lat, activePlot.lon, activePlot.acres]);
 
   const metrics = useMemo(() => computePolygonMetrics(vertices), [vertices]);
 
@@ -233,28 +285,42 @@ export default function RealMapParcelPlotter({
       }).addTo(map);
 
       tileRef.current = tile;
+      tile.on('tileerror', () => {
+        setTileMode((prev) => (prev !== 'osm' ? 'osm' : prev));
+        setStatusNotice('Satellite tile CDN throttled — switched cleanly to OpenStreetMap street base.');
+      });
       polygonLayerRef.current = L.layerGroup().addTo(map);
       gpsLayerRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
+      setMapReady(true);
 
-      // Click anywhere on map to append a corner coordinate
+      // Click anywhere on map to append a corner coordinate (ignoring clicks right after pin drag/delete)
       map.on('click', (e: any) => {
-        const pt: GeoVertex = [+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)];
+        if (!tapToAddRef.current) return;
+        if (Date.now() < suppressMapClickUntilRef.current) return;
+        const { lat, lng } = e.latlng;
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+        const pt: GeoVertex = [+lat.toFixed(6), +lng.toFixed(6)];
         setVertices((prev) => [...prev, pt]);
         setSyncMessage('');
       });
 
       setTimeout(() => map.invalidateSize(), 180);
+      setTimeout(() => map.invalidateSize(), 550);
       resizeObs = new ResizeObserver(() => map.invalidateSize());
       resizeObs.observe(mapContainerRef.current);
     })();
 
     return () => {
       cancelled = true;
+      setMapReady(false);
       if (resizeObs) resizeObs.disconnect();
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
+        polygonLayerRef.current = null;
+        gpsLayerRef.current = null;
+        tileRef.current = null;
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -263,24 +329,31 @@ export default function RealMapParcelPlotter({
   // Switch tile layers cleanly
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || !mapReady) return;
     (async () => {
       const L = (await import('leaflet')).default;
       if (tileRef.current) map.removeLayer(tileRef.current);
       const cfg = TILE_MODES[tileMode];
-      tileRef.current = L.tileLayer(cfg.url, {
+      const nextTile = L.tileLayer(cfg.url, {
         attribution: cfg.attribution,
         maxNativeZoom: cfg.maxNativeZoom,
         maxZoom: cfg.maxZoom,
       }).addTo(map);
+      nextTile.on('tileerror', () => {
+        if (tileMode !== 'osm') {
+          setTileMode('osm');
+          setStatusNotice('Satellite tile CDN unreachable — fell back to OpenStreetMap tiles.');
+        }
+      });
+      tileRef.current = nextTile;
       tileRef.current.bringToBack();
     })();
-  }, [tileMode]);
+  }, [tileMode, mapReady]);
 
   // Draw GPS Beacon + Accuracy Radius
   useEffect(() => {
     const group = gpsLayerRef.current;
-    if (!group) return;
+    if (!group || !mapReady) return;
     (async () => {
       const L = (await import('leaflet')).default;
       group.clearLayers();
@@ -304,12 +377,12 @@ export default function RealMapParcelPlotter({
         fillOpacity: 1,
       }).addTo(group);
     })();
-  }, [gpsCoords]);
+  }, [gpsCoords, mapReady]);
 
   // Draw Polygon + Draggable 24x24px Vertex Pins + Edge Meter Lengths
   useEffect(() => {
     const group = polygonLayerRef.current;
-    if (!group) return;
+    if (!group || !mapReady) return;
 
     (async () => {
       const L = (await import('leaflet')).default;
@@ -364,7 +437,12 @@ export default function RealMapParcelPlotter({
           }),
         }).addTo(group);
 
+        marker.on('dragstart', () => {
+          suppressMapClickUntilRef.current = Date.now() + 350;
+        });
+
         marker.on('dragend', (ev: any) => {
+          suppressMapClickUntilRef.current = Date.now() + 350;
           const ll = ev.target.getLatLng();
           setVertices((prev) =>
             prev.map((item, i) => (i === idx ? [+ll.lat.toFixed(6), +ll.lng.toFixed(6)] : item))
@@ -372,14 +450,21 @@ export default function RealMapParcelPlotter({
           setSyncMessage('');
         });
 
-        marker.on('dblclick', (ev: any) => {
+        marker.on('click', (ev: any) => {
           L.DomEvent.stopPropagation(ev);
+          suppressMapClickUntilRef.current = Date.now() + 350;
+        });
+
+        marker.on('dblclick contextmenu', (ev: any) => {
+          L.DomEvent.stopPropagation(ev);
+          L.DomEvent.preventDefault(ev);
+          suppressMapClickUntilRef.current = Date.now() + 450;
           setVertices((prev) => prev.filter((_, i) => i !== idx));
           setSyncMessage('');
         });
       });
     })();
-  }, [vertices]);
+  }, [vertices, mapReady]);
 
   // 3-Tier Reliable Location Lock (GPS High -> Network GPS -> IP/Vercel Geo)
   const handleAllowGpsLocation = async () => {
@@ -430,6 +515,10 @@ export default function RealMapParcelPlotter({
         const data = await res.json();
         const lat = Number(data.lat);
         const lon = Number(data.lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+          setStatusNotice(`Could not locate "${geoQuery.trim()}". Try a nearby town, district, or 6-digit PIN code.`);
+          return;
+        }
         const label = data.locationLabel || data.displayName?.split(',').slice(0, 3).join(', ') || geoQuery.trim();
         setAnchorCenter([lat, lon]);
         setVertices(makePresetRectangle(lat, lon, Math.max(1.0, activePlot.acres || 2.0)));
@@ -627,6 +716,18 @@ export default function RealMapParcelPlotter({
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
+                onClick={() => setTapToAdd((p) => !p)}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2.5 py-1 font-mono text-[10px] font-semibold transition-colors ${
+                  tapToAdd
+                    ? 'border-emerald-400 bg-emerald-500 text-slate-950'
+                    : 'border-white/20 bg-white/10 text-slate-200 hover:bg-white/20'
+                }`}
+              >
+                <MapPin className="h-3 w-3" />
+                <span>{tapToAdd ? 'Tap Map: Adding' : 'Drag Pins Only'}</span>
+              </button>
+              <button
+                type="button"
                 onClick={dropBoxAtMapCenter}
                 className="inline-flex cursor-pointer items-center gap-1 rounded border border-amber-400/40 bg-amber-500/20 px-2.5 py-1 font-mono text-[10px] font-semibold text-amber-200 hover:bg-amber-500/35"
               >
@@ -665,7 +766,12 @@ export default function RealMapParcelPlotter({
               </button>
               <button
                 type="button"
-                onClick={() => setVertices([])}
+                onClick={() => {
+                  setVertices([]);
+                  try {
+                    localStorage.removeItem('rice_saved_plot_v1');
+                  } catch {}
+                }}
                 className="inline-flex cursor-pointer items-center gap-1 rounded border border-rose-400/30 bg-rose-500/15 px-2 py-1 text-[11px] text-rose-200 hover:bg-rose-500/25"
               >
                 <Trash2 className="h-3 w-3" />
@@ -674,7 +780,10 @@ export default function RealMapParcelPlotter({
             </div>
           </div>
 
-          <div ref={mapContainerRef} className="h-[430px] w-full" />
+          <div
+            ref={mapContainerRef}
+            className={`h-[430px] w-full ${tapToAdd ? 'cursor-crosshair' : 'cursor-grab'}`}
+          />
         </div>
 
         {/* Geodesic Measurements & Cross-Platform Sync */}
