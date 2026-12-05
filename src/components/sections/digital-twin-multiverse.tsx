@@ -27,6 +27,7 @@ import {
   Area,
 } from 'recharts';
 import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
+import RlOpenEnvArena from './rl-openenv-arena';
 
 interface RealityBranch {
   id: string;
@@ -735,6 +736,9 @@ export default function DigitalTwinMultiverse() {
           </div>
         </div>
       </div>
+
+      {/* Live RL-Based OpenEnv Policy Training & Interactive Stepper Arena */}
+      <RlOpenEnvArena />
 
       {/* Provenance Footer */}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
