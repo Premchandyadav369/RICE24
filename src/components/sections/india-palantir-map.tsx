@@ -607,12 +607,33 @@ export default function IndiaPalantirMap({
       const saved = localStorage.getItem('rice_saved_plot_v1');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length >= 3) {
-          setPlotPoints(parsed);
+        if (Array.isArray(parsed)) {
+          const validPoints = parsed.filter(
+            (pt): pt is [number, number] =>
+              Array.isArray(pt) &&
+              pt.length === 2 &&
+              typeof pt[0] === 'number' &&
+              typeof pt[1] === 'number' &&
+              Number.isFinite(pt[0]) &&
+              Number.isFinite(pt[1]) &&
+              pt[0] >= -90 &&
+              pt[0] <= 90 &&
+              pt[1] >= -180 &&
+              pt[1] <= 180
+          );
+          if (validPoints.length >= 3) {
+            setPlotPoints(validPoints);
+          } else {
+            localStorage.removeItem('rice_saved_plot_v1');
+          }
+        } else {
+          localStorage.removeItem('rice_saved_plot_v1');
         }
       }
     } catch {
-      // ignore storage errors
+      try {
+        localStorage.removeItem('rice_saved_plot_v1');
+      } catch {}
     }
   }, []);
 

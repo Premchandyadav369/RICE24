@@ -177,7 +177,8 @@ export default function AnimatedWeatherDashboard({ compact = false }: { compact?
               OpenWeatherMap Live + Open-Meteo ET₀
             </span>
             <span className="font-mono text-[11px] text-slate-300">
-              {data?.stationName || activePlot.hubName} ({activePlot.lat.toFixed(2)}°N, {activePlot.lon.toFixed(2)}°E)
+              {data?.stationName || activePlot.hubName} ({Number(activePlot?.lat ?? 13.2008).toFixed(2)}°N,{' '}
+              {Number(activePlot?.lon ?? 78.7458).toFixed(2)}°E)
             </span>
           </div>
 

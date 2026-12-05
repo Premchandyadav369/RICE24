@@ -245,8 +245,8 @@ export default function EnterpriseAgriOsSuite({
                 </div>
                 <div className="mt-1 font-mono text-lg font-semibold text-slate-950">{lotId}</div>
                 <p className="mt-1 text-xs text-slate-600">
-                  Farm-to-fork provenance anchored to GPS hub ({sharedPlot.lat.toFixed(3)},{' '}
-                  {sharedPlot.lon.toFixed(3)}), soil pH {sharedPlot.soilPh}, and pre-harvest interval logs.
+                  Farm-to-fork provenance anchored to GPS hub ({Number(sharedPlot?.lat ?? 13.2008).toFixed(3)},{' '}
+                  {Number(sharedPlot?.lon ?? 78.7458).toFixed(3)}), soil pH {sharedPlot?.soilPh ?? 6.6}, and pre-harvest interval logs.
                 </p>
               </div>
               <DeterministicQrGrid seed={lotId} />

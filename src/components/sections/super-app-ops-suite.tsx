@@ -55,8 +55,32 @@ export default function SuperAppOpsSuite({ sharedPlot }: { sharedPlot?: SharedPl
   useEffect(() => {
     try {
       const saved = localStorage.getItem('rice_khata_v1');
-      if (saved) setEntries(JSON.parse(saved));
-    } catch {}
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const safeEntries = parsed.filter(
+            (item): item is KhataEntry =>
+              Boolean(item) &&
+              typeof item === 'object' &&
+              typeof item.id === 'string' &&
+              (item.type === 'expense' || item.type === 'sale') &&
+              typeof item.amount === 'number' &&
+              Number.isFinite(item.amount)
+          );
+          if (safeEntries.length > 0) {
+            setEntries(safeEntries);
+          } else if (parsed.length > 0) {
+            localStorage.removeItem('rice_khata_v1');
+          }
+        } else {
+          localStorage.removeItem('rice_khata_v1');
+        }
+      }
+    } catch {
+      try {
+        localStorage.removeItem('rice_khata_v1');
+      } catch {}
+    }
   }, []);
 
   const persistKhata = (next: KhataEntry[]) => {

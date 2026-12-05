@@ -394,6 +394,44 @@ interface RiceOsContextValue {
 const STORAGE_KEY = 'rice_os_active_plot_v1';
 const LANG_STORAGE_KEY = 'rice_os_lang_v1';
 
+function nonEmptyString(val: unknown, fallback: string): string {
+  return typeof val === 'string' && val.trim().length > 0 ? val : fallback;
+}
+
+function finiteNumber(val: unknown, fallback: number): number {
+  const num = typeof val === 'number' ? val : Number(val);
+  return Number.isFinite(num) ? num : fallback;
+}
+
+/**
+ * Normalizes any persisted or partial plot payload against DEFAULT_PLOT_CONTEXT so
+ * stale schemas or corrupt localStorage objects never leave required fields undefined.
+ */
+export function sanitizePlotContext(raw: unknown): SharedPlotContext {
+  const src = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const acres = finiteNumber(src.acres, DEFAULT_PLOT_CONTEXT.acres);
+  const soilPh = finiteNumber(src.soilPh, DEFAULT_PLOT_CONTEXT.soilPh);
+  const modalPricePerQ = finiteNumber(src.modalPricePerQ, DEFAULT_PLOT_CONTEXT.modalPricePerQ);
+  const rain5dMm = finiteNumber(src.rain5dMm, DEFAULT_PLOT_CONTEXT.rain5dMm);
+  const et0MmDay = finiteNumber(src.et0MmDay, DEFAULT_PLOT_CONTEXT.et0MmDay);
+
+  return {
+    hubId: nonEmptyString(src.hubId, DEFAULT_PLOT_CONTEXT.hubId),
+    hubName: nonEmptyString(src.hubName, DEFAULT_PLOT_CONTEXT.hubName),
+    state: nonEmptyString(src.state, DEFAULT_PLOT_CONTEXT.state),
+    lat: finiteNumber(src.lat, DEFAULT_PLOT_CONTEXT.lat),
+    lon: finiteNumber(src.lon, DEFAULT_PLOT_CONTEXT.lon),
+    acres: acres > 0 ? acres : DEFAULT_PLOT_CONTEXT.acres,
+    soilType: nonEmptyString(src.soilType, DEFAULT_PLOT_CONTEXT.soilType),
+    soilPh: soilPh > 0 && soilPh <= 14 ? soilPh : DEFAULT_PLOT_CONTEXT.soilPh,
+    crop: nonEmptyString(src.crop, DEFAULT_PLOT_CONTEXT.crop),
+    mandiName: nonEmptyString(src.mandiName, DEFAULT_PLOT_CONTEXT.mandiName),
+    modalPricePerQ: modalPricePerQ >= 0 ? modalPricePerQ : DEFAULT_PLOT_CONTEXT.modalPricePerQ,
+    rain5dMm: rain5dMm >= 0 ? rain5dMm : DEFAULT_PLOT_CONTEXT.rain5dMm,
+    et0MmDay: et0MmDay >= 0 ? et0MmDay : DEFAULT_PLOT_CONTEXT.et0MmDay,
+  };
+}
+
 const RiceOsContext = createContext<RiceOsContextValue | null>(null);
 
 export function RiceOsProvider({ children }: { children: ReactNode }) {
@@ -421,9 +459,17 @@ export function RiceOsProvider({ children }: { children: ReactNode }) {
       }
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as SharedPlotContext;
-        if (parsed && parsed.hubId && typeof parsed.acres === 'number') {
-          setActivePlotState(parsed);
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            const safe = sanitizePlotContext(parsed);
+            setActivePlotState(safe);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(safe));
+          } else {
+            localStorage.removeItem(STORAGE_KEY);
+          }
+        } catch {
+          localStorage.removeItem(STORAGE_KEY);
         }
       }
     } catch {
@@ -444,9 +490,10 @@ export function RiceOsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const persistPlot = useCallback((next: SharedPlotContext) => {
-    setActivePlotState(next);
+    const safe = sanitizePlotContext(next);
+    setActivePlotState(safe);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(safe));
     } catch {
       // Ignore storage errors
     }
@@ -463,7 +510,7 @@ export function RiceOsProvider({ children }: { children: ReactNode }) {
   const updatePlotFields = useCallback(
     (partial: Partial<SharedPlotContext>) => {
       setActivePlotState((prev) => {
-        const next = { ...prev, ...partial };
+        const next = sanitizePlotContext({ ...prev, ...partial });
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
         } catch {
@@ -577,9 +624,10 @@ export function RiceOsProvider({ children }: { children: ReactNode }) {
 
   // Interconnected derived cross-module numbers (adaptive for any crop family)
   const derived = useMemo(() => {
-    const netEtc = Math.max(0.5, activePlot.et0MmDay * 0.95 - (activePlot.rain5dMm / 5) * 0.75);
-    const dailyDripLiters = Math.round(((netEtc * 4046.86) / 0.9) * activePlot.acres);
-    const cropLower = activePlot.crop.toLowerCase();
+    const safePlot = sanitizePlotContext(activePlot);
+    const netEtc = Math.max(0.5, safePlot.et0MmDay * 0.95 - (safePlot.rain5dMm / 5) * 0.75);
+    const dailyDripLiters = Math.round(((netEtc * 4046.86) / 0.9) * safePlot.acres);
+    const cropLower = (safePlot.crop || '').toLowerCase();
     let yieldPerAcre = 28;
     if (/pepper|coffee|cardamom|tea/.test(cropLower)) {
       yieldPerAcre = 8;

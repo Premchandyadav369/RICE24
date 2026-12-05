@@ -27,6 +27,7 @@ import {
   Sun,
 } from 'lucide-react';
 import AgronomyWorkbench from './agronomy-workbench';
+import { WorkspaceErrorBoundary } from '../layout/workspace-error-boundary';
 import MarketplaceDashboardSection from './marketplace-dashboard-section';
 import CropPlannerSection from './crop-planner-section';
 import FieldOpsSuite from './field-ops-suite';
@@ -430,29 +431,31 @@ export default function PlatformShowcase() {
           </div>
 
           {/* Active Workspace Content */}
-          <div key={activeTab} className="rice-panel-enter">
-            {activeTab === 'gis' && <IndiaPalantirMap onContextChange={handleContextChange} />}
-            {activeTab === 'ontology' && <PalantirOntologySuite sharedPlot={sharedPlot} />}
-            {activeTab === 'intel' && <RegionalIntelSuite sharedPlot={sharedPlot} />}
-            {activeTab === 'agronomy' && <AgronomyWorkbench sharedPlot={sharedPlot} />}
-            {activeTab === 'modern' && <ModernFarmingSuite sharedPlot={sharedPlot} />}
-            {activeTab === 'ops' && <FieldOpsSuite sharedPlot={sharedPlot} />}
-            {activeTab === 'mandi' && <MarketplaceDashboardSection />}
-            {activeTab === 'voice' && <VernacularPassportSuite sharedPlot={sharedPlot} />}
-            {activeTab === 'planner' && <CropPlannerSection />}
-            {activeTab === 'schemes' && <SchemesInsuranceSuite sharedPlot={sharedPlot} />}
-            {activeTab === 'khata' && <SuperAppOpsSuite sharedPlot={sharedPlot} />}
-            {activeTab === 'b2b' && <B2bMachineryCreditSuite sharedPlot={sharedPlot} />}
-            {activeTab === 'enterprise' && <EnterpriseAgriOsSuite sharedPlot={sharedPlot} />}
-            {activeTab === 'telemetry' && <SatelliteIrrigationSuite sharedPlot={sharedPlot} />}
-            {activeTab === 'soil-arbitrage' && <SoilMandiArbitrageSuite sharedPlot={sharedPlot} />}
-            {activeTab === 'warroom' && <PalantirYcWarRoom sharedPlot={sharedPlot} />}
-            {activeTab === 'farming' && <TopFarmingSuite />}
-            {activeTab === 'inputs-plotter' && <PesticidesOrganicPlottingSuite />}
-            {activeTab === 'references' && <AgriReferencesSuite />}
-            {activeTab === 'rural-utils' && <RuralUtilitiesSuite />}
-            {activeTab === 'gmaps' && <GoogleMapsAgriSuite />}
-          </div>
+          <WorkspaceErrorBoundary key={activeTab} label={`Workspace (${activeTab.toUpperCase()})`}>
+            <div className="rice-panel-enter">
+              {activeTab === 'gis' && <IndiaPalantirMap onContextChange={handleContextChange} />}
+              {activeTab === 'ontology' && <PalantirOntologySuite sharedPlot={sharedPlot} />}
+              {activeTab === 'intel' && <RegionalIntelSuite sharedPlot={sharedPlot} />}
+              {activeTab === 'agronomy' && <AgronomyWorkbench sharedPlot={sharedPlot} />}
+              {activeTab === 'modern' && <ModernFarmingSuite sharedPlot={sharedPlot} />}
+              {activeTab === 'ops' && <FieldOpsSuite sharedPlot={sharedPlot} />}
+              {activeTab === 'mandi' && <MarketplaceDashboardSection />}
+              {activeTab === 'voice' && <VernacularPassportSuite sharedPlot={sharedPlot} />}
+              {activeTab === 'planner' && <CropPlannerSection />}
+              {activeTab === 'schemes' && <SchemesInsuranceSuite sharedPlot={sharedPlot} />}
+              {activeTab === 'khata' && <SuperAppOpsSuite sharedPlot={sharedPlot} />}
+              {activeTab === 'b2b' && <B2bMachineryCreditSuite sharedPlot={sharedPlot} />}
+              {activeTab === 'enterprise' && <EnterpriseAgriOsSuite sharedPlot={sharedPlot} />}
+              {activeTab === 'telemetry' && <SatelliteIrrigationSuite sharedPlot={sharedPlot} />}
+              {activeTab === 'soil-arbitrage' && <SoilMandiArbitrageSuite sharedPlot={sharedPlot} />}
+              {activeTab === 'warroom' && <PalantirYcWarRoom sharedPlot={sharedPlot} />}
+              {activeTab === 'farming' && <TopFarmingSuite />}
+              {activeTab === 'inputs-plotter' && <PesticidesOrganicPlottingSuite />}
+              {activeTab === 'references' && <AgriReferencesSuite />}
+              {activeTab === 'rural-utils' && <RuralUtilitiesSuite />}
+              {activeTab === 'gmaps' && <GoogleMapsAgriSuite />}
+            </div>
+          </WorkspaceErrorBoundary>
 
           {/* Live Telemetry & Provenance Status Strip */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/90 px-4 py-2 font-mono text-[11px] text-slate-600">

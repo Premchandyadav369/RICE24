@@ -192,9 +192,9 @@ export default function AgronomyWorkbench({ sharedPlot }: { sharedPlot?: SharedP
   const [phosphorus, setPhosphorus] = useState(28);
   const [potassium, setPotassium] = useState(165);
   const [soilType, setSoilType] = useState<'red' | 'black' | 'alluvial'>(
-    sharedPlot?.soilType.toLowerCase().includes('black')
+    (sharedPlot?.soilType ?? '').toLowerCase().includes('black')
       ? 'black'
-      : sharedPlot?.soilType.toLowerCase().includes('alluvial')
+      : (sharedPlot?.soilType ?? '').toLowerCase().includes('alluvial')
       ? 'alluvial'
       : 'red'
   );

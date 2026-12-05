@@ -250,7 +250,7 @@ export default function SchemesInsuranceSuite({ sharedPlot }: { sharedPlot?: Sha
       '==================================================',
       `State / Focus   : ${STATE_NAMES[selectedState]}`,
       `Plot Reference  : ${sharedPlot?.hubName ?? 'Palamaner'} (${sharedPlot?.acres ?? 2.4} ac)`,
-      `Coordinates     : ${sharedPlot?.lat.toFixed(4) ?? '13.2008'}° N, ${sharedPlot?.lon.toFixed(4) ?? '78.7458'}° E`,
+      `Coordinates     : ${Number(sharedPlot?.lat ?? 13.2008).toFixed(4)}° N, ${Number(sharedPlot?.lon ?? 78.7458).toFixed(4)}° E`,
       `Crop & Sowing   : ${sharedPlot?.crop ?? 'Tomato'} · Sown ${sowingDate}`,
       `Matched Schemes : ${matchedSchemes.length} Central + State Schemes`,
       `Est. Cash/Credit: ₹${totalAnnualBenefit.toLocaleString('en-IN')}/yr`,
