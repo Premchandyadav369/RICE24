@@ -83,6 +83,16 @@ export default function CommandPalette() {
         },
       },
       {
+        id: 'page-rice-mcp',
+        label: 'RICE MCP Studio & JSON-RPC Gateway',
+        category: 'Section' as const,
+        detail: '35 MCP tools, AgriBench suite, Sentinel-2 STAC & Claude/Cursor config (/mcp)',
+        action: () => {
+          window.location.href = '/mcp';
+          setOpen(false);
+        },
+      },
+      {
         id: 'page-system-trees',
         label: 'System Lineage Tree & Value-Chain Flow',
         category: 'Section' as const,
@@ -164,11 +174,11 @@ export default function CommandPalette() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600 transition-colors hover:border-slate-300 hover:bg-white hover:text-slate-900 lg:inline-flex"
+        className="hidden cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600 transition-colors hover:border-slate-300 hover:bg-white hover:text-slate-900 lg:inline-flex"
         aria-label="Open quick command palette"
       >
-        <Search className="h-3.5 w-3.5 text-slate-400" />
-        <span>Jump to workspace...</span>
+        <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+        <span className="hidden xl:inline">Search...</span>
         <kbd className="inline-flex items-center gap-0.5 rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
           <Command className="h-2.5 w-2.5" />K
         </kbd>

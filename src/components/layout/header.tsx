@@ -17,6 +17,7 @@ export default function Header() {
   const navLinks = [
     { href: '/#platform', label: isTe ? 'వేదిక' : 'Platform' },
     { href: '/digital-twin', label: isTe ? 'డిజిటల్ ట్విన్' : 'Digital Twin' },
+    { href: '/mcp', label: isTe ? 'MCP స్టూడియో' : 'RICE MCP' },
     { href: '/#how-it-works', label: isTe ? 'ప్రక్రియ' : 'Flow' },
     { href: '/#analytics', label: isTe ? 'విశ్లేషణ' : 'Analytics' },
     { href: '/#traction', label: isTe ? 'ఆర్థికం' : 'Economics' },
@@ -52,26 +53,40 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-amber-200/60 bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" aria-label="RICE Home">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <Link href="/" aria-label="RICE Home" className="shrink-0">
           <RiceLogo className="h-7 w-auto" />
         </Link>
 
-        <nav key={lang} className="rice-lang-fade hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
+        <nav
+          key={lang}
+          className="rice-lang-fade hidden items-center gap-4 text-sm font-medium text-slate-600 md:flex lg:gap-5"
+        >
           {navLinks.map((link) => (
-            <Link key={link.href} href={link.href} className="transition-colors hover:text-[#0A3B1E]">
+            <Link
+              key={link.href}
+              href={link.href}
+              className="whitespace-nowrap transition-colors hover:text-[#0A3B1E]"
+            >
               {link.label}
             </Link>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2.5 md:flex">
+        <div className="hidden shrink-0 items-center gap-2 md:flex">
           {langToggle}
           <CommandPalette />
-          <Link href="/#pilot" className="px-2.5 py-1.5 text-sm font-medium text-slate-600 hover:text-slate-900">
+          <Link
+            href="/#pilot"
+            className="whitespace-nowrap px-2 py-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+          >
             {isTe ? 'సంప్రదించండి' : 'Contact'}
           </Link>
-          <Button asChild size="sm" className="h-8 rounded-lg bg-[#0A3B1E] px-3.5 text-xs font-medium text-white hover:bg-[#082d17]">
+          <Button
+            asChild
+            size="sm"
+            className="h-8 whitespace-nowrap rounded-lg bg-[#0A3B1E] px-3 text-xs font-medium text-white hover:bg-[#082d17]"
+          >
             <Link href="/#platform">{isTe ? 'లైవ్ ప్లాట్‌ఫామ్' : 'Live Platform'}</Link>
           </Button>
         </div>

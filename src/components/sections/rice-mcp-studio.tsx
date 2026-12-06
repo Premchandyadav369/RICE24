@@ -1,0 +1,905 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import {
+  Activity,
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  Copy,
+  Database,
+  FileCode2,
+  FlaskConical,
+  Layers,
+  Play,
+  Satellite,
+  Server,
+  ShieldCheck,
+  Sparkles,
+  Terminal,
+  Wrench,
+} from 'lucide-react';
+import { useRiceOs } from '@/context/rice-os-context';
+import {
+  RICE_MCP_RESOURCES,
+  RICE_MCP_TOOLS,
+  type McpToolDescriptor,
+  type ToolEnvelope,
+} from '@/lib/rice-mcp-engine';
+
+type StudioTabId = 'playground' | 'catalog' | 'agribench' | 'connect';
+
+interface BenchCaseResult {
+  id: string;
+  category: string;
+  name: string;
+  status: 'PASS' | 'FAIL';
+  evidence: string;
+  ms: number;
+}
+
+interface BenchReport {
+  benchmark?: string;
+  passed?: number;
+  total?: number;
+  pass_rate_pct?: number;
+  duration_ms?: number;
+  cases?: BenchCaseResult[];
+}
+
+interface CopyButtonProps {
+  text: string;
+  label: string;
+  ariaLabel: string;
+}
+
+function CopyTextButton({ text, label, ariaLabel }: CopyButtonProps) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [statusText, setStatusText] = useState('');
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastMsgRef = useRef('');
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const handleCopy = async () => {
+    if (!text.trim()) return;
+    if (timerRef.current) clearTimeout(timerRef.current);
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      ok = false;
+    }
+    setState(ok ? 'copied' : 'failed');
+    let msg = ok ? 'Copied' : 'Copy failed';
+    if (msg === lastMsgRef.current) msg += '\u00A0';
+    lastMsgRef.current = msg;
+    setStatusText(msg);
+
+    timerRef.current = setTimeout(() => {
+      setState('idle');
+      setStatusText('');
+    }, 2000);
+  };
+
+  return (
+    <span className="relative inline-flex items-center gap-2">
+      <button
+        type="button"
+        onClick={handleCopy}
+        aria-label={ariaLabel}
+        className="inline-flex min-h-8 min-w-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:border-[#0A3B1E]/40 hover:text-[#0A3B1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3B1E]"
+      >
+        {state === 'copied' ? (
+          <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+        ) : (
+          <Copy className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+        )}
+        <span>{state === 'copied' ? 'Copied' : state === 'failed' ? 'Failed' : label}</span>
+      </button>
+      <span
+        role="status"
+        aria-live="polite"
+        className={`pointer-events-none rounded bg-slate-900 px-2 py-0.5 text-[11px] font-medium text-white transition-opacity duration-150 ${
+          statusText ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        {statusText}
+      </span>
+    </span>
+  );
+}
+
+const PRESET_CALLS: Array<{
+  id: string;
+  tool: string;
+  title: string;
+  titleTe: string;
+  subtitle: string;
+  defaultArgs: Record<string, string | number | boolean>;
+}> = [
+  {
+    id: 'advisory',
+    tool: 'get_agri_advisory',
+    title: 'Integrated Farm Advisory',
+    titleTe: 'సమగ్ర వ్యవసాయ సలహా (Digital Twin)',
+    subtitle: 'FAO-56 irrigation + SoilGrids + ICAR NPK + Best Mandi',
+    defaultArgs: { crop: 'mango', location: 'Nuzvid', growth_stage: 'mid', area_acres: 2, irrigation_method: 'drip' },
+  },
+  {
+    id: 'ndvi',
+    tool: 'get_crop_health_ndvi',
+    title: 'Sentinel-2 Satellite STAC',
+    titleTe: 'శాటిలైట్ NDVI పంట ఆరోగ్యం',
+    subtitle: 'Copernicus Sentinel-2 L2A passes & cloud cover',
+    defaultArgs: { location: 'Nuzvid', days: 60 },
+  },
+  {
+    id: 'fertilizer',
+    tool: 'calculate_fertilizer',
+    title: 'ICAR Fertilizer & Bags',
+    titleTe: 'ఎరువుల బస్తాల లెక్కింపు',
+    subtitle: 'DAP N-credit + Urea/MOP/SSP 50 kg bags & INR cost',
+    defaultArgs: { crop: 'paddy', area_acres: 2, soil_n_kg_ha: 210, soil_p_kg_ha: 14, soil_k_kg_ha: 220 },
+  },
+  {
+    id: 'irrigation',
+    tool: 'get_irrigation_advice',
+    title: 'FAO-56 Irrigation Liters',
+    titleTe: 'నీటిపారుదల లీటర్ల సూచన',
+    subtitle: 'Live Open-Meteo ET0 - effective rain = exact liters',
+    defaultArgs: { crop: 'tomato', location: 'Madanapalle', growth_stage: 'mid', area_acres: 1.5, irrigation_method: 'drip' },
+  },
+  {
+    id: 'mandi',
+    tool: 'compare_markets_net_profit',
+    title: 'Q10 Mandi Net Realization',
+    titleTe: 'మండీ నికర లాభం & Q10 వృథా',
+    subtitle: 'OSRM road km, freight, commission & Q10 thermal spoilage',
+    defaultArgs: { commodity: 'Mango', origin_location: 'Nuzvid', quantity_qtl: 30, days_since_harvest: 0.5, cold_chain: false },
+  },
+  {
+    id: 'soil',
+    tool: 'analyze_soil',
+    title: 'ICAR Soil Health Card',
+    titleTe: 'భూసార ఆరోగ్య కార్డు విశ్లేషణ',
+    subtitle: 'pH, OC, N, P, K, EC score & lime/gypsum/FYM amendments',
+    defaultArgs: { ph: 5.4, organic_carbon_pct: 0.42, nitrogen_kg_ha: 220, phosphorus_kg_ha: 11, potassium_kg_ha: 190, ec_ds_m: 0.6 },
+  },
+  {
+    id: 'spray',
+    tool: 'get_spray_and_air_quality',
+    title: 'Spray Window & AQI',
+    titleTe: 'పిచికారీ సమయం & గాలి నాణ్యత',
+    subtitle: 'Surface wind drift, humidity & safe spraying verdict',
+    defaultArgs: { location: 'Guntur' },
+  },
+  {
+    id: 'schemes',
+    tool: 'find_schemes',
+    title: 'AP & Central Schemes',
+    titleTe: 'ప్రభుత్వ పథకాలు (DBT & రాయితీ)',
+    subtitle: 'Annadata Sukhibhava, PM-KISAN, PMFBY, PMKSY drip',
+    defaultArgs: { state: 'Andhra Pradesh', query: '' },
+  },
+  {
+    id: 'doctor',
+    tool: 'diagnose_crop_symptoms',
+    title: 'Crop Doctor + CIBRC Guard',
+    titleTe: 'పంట వైద్యుడు (సురక్షిత IPM)',
+    subtitle: 'Microclimate-grounded symptom triage with banned-chemical guard',
+    defaultArgs: { crop: 'mango', location: 'Nuzvid', symptoms: 'Black sunken spots on ripening fruits after humid mornings' },
+  },
+];
+
+export default function RiceMcpStudio() {
+  const { lang } = useRiceOs();
+  const isTe = lang === 'te';
+
+  const [activeTab, setActiveTab] = useState<StudioTabId>('playground');
+  const tabRefs = useRef<Record<StudioTabId, HTMLButtonElement | null>>({
+    playground: null,
+    catalog: null,
+    agribench: null,
+    connect: null,
+  });
+
+  const [gatewayInfo, setGatewayInfo] = useState<{
+    engine: string;
+    upstream_configured: boolean;
+    upstream_healthy: boolean;
+    tools_count: number;
+    resources_count: number;
+  } | null>(null);
+
+  // Playground state
+  const [selectedPresetId, setSelectedPresetId] = useState<string>('advisory');
+  const [argsState, setArgsState] = useState<Record<string, string | number | boolean>>(PRESET_CALLS[0].defaultArgs);
+  const [runningTool, setRunningTool] = useState(false);
+  const [toolError, setToolError] = useState<string | null>(null);
+  const [toolResult, setToolResult] = useState<{ engine: string; envelope: ToolEnvelope } | null>(null);
+
+  // Catalog state
+  const [catalogSearch, setCatalogSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [activeResourceUri, setActiveResourceUri] = useState<string | null>(null);
+  const [resourceData, setResourceData] = useState<unknown>(null);
+
+  // AgriBench state
+  const [benchLoading, setBenchLoading] = useState(false);
+  const [benchEngine, setBenchEngine] = useState<string>('');
+  const [benchReport, setBenchReport] = useState<BenchReport | null>(null);
+  const [siteOrigin, setSiteOrigin] = useState('https://rice24.vercel.app');
+
+  useEffect(() => {
+    setSiteOrigin(window.location.origin);
+  }, []);
+
+  const selectedPreset = useMemo(
+    () => PRESET_CALLS.find((p) => p.id === selectedPresetId) || PRESET_CALLS[0],
+    [selectedPresetId]
+  );
+
+  useEffect(() => {
+    fetch('/api/rice-mcp')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setGatewayInfo(d);
+      })
+      .catch(() => null);
+  }, []);
+
+  const handleSelectPreset = (presetId: string) => {
+    const p = PRESET_CALLS.find((x) => x.id === presetId);
+    if (!p) return;
+    setSelectedPresetId(presetId);
+    setArgsState({ ...p.defaultArgs });
+    setToolError(null);
+  };
+
+  const executeTool = useCallback(
+    async (toolName: string, args: Record<string, unknown>) => {
+      setRunningTool(true);
+      setToolError(null);
+      try {
+        const res = await fetch('/api/rice-mcp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tool: toolName, args }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setToolError(json?.error || `HTTP ${res.status}`);
+        } else {
+          setToolResult(json);
+        }
+      } catch (err) {
+        setToolError(err instanceof Error ? err.message : 'Network error calling /api/rice-mcp');
+      } finally {
+        setRunningTool(false);
+      }
+    },
+    []
+  );
+
+  // Run default tool once on mount so the studio opens with real data
+  useEffect(() => {
+    executeTool(PRESET_CALLS[0].tool, PRESET_CALLS[0].defaultArgs);
+  }, [executeTool]);
+
+  const runBench = async () => {
+    setBenchLoading(true);
+    try {
+      const res = await fetch('/api/rice-mcp?action=agribench');
+      const json = await res.json();
+      setBenchEngine(json.engine || 'nextjs-serverless-mirror');
+      setBenchReport(json.report || null);
+    } finally {
+      setBenchLoading(false);
+    }
+  };
+
+  const loadResource = async (uri: string) => {
+    setActiveResourceUri(uri);
+    const res = await fetch(`/api/rice-mcp?resource=${encodeURIComponent(uri)}`);
+    const json = await res.json();
+    setResourceData(json.data ?? json);
+  };
+
+  const selectTab = (tabId: StudioTabId) => {
+    setActiveTab(tabId);
+    tabRefs.current[tabId]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+
+  const tabs: Array<{ id: StudioTabId; label: string; labelTe: string; icon: typeof Wrench }> = [
+    { id: 'playground', label: 'Live Tool Playground', labelTe: 'లైవ్ టూల్ ప్లేగ్రౌండ్', icon: Terminal },
+    { id: 'catalog', label: '35 Tools & 4 Resources', labelTe: '35 టూల్స్ & 4 రిసోర్సులు', icon: Layers },
+    { id: 'agribench', label: 'AgriBench Verification', labelTe: 'AgriBench పరీక్షలు', icon: FlaskConical },
+    { id: 'connect', label: 'Connect Claude / Cursor', labelTe: 'క్లయింట్ కనెక్ట్', icon: FileCode2 },
+  ];
+
+  const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    const order = tabs.map((t) => t.id);
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % order.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + order.length) % order.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = order.length - 1;
+    if (nextIdx !== null) {
+      e.preventDefault();
+      const target = order[nextIdx];
+      selectTab(target);
+      tabRefs.current[target]?.focus();
+    }
+  };
+
+  const filteredTools = useMemo(() => {
+    const q = catalogSearch.trim().toLowerCase();
+    return RICE_MCP_TOOLS.filter((t: McpToolDescriptor) => {
+      const catOk = selectedCategory === 'All' || t.category === selectedCategory;
+      const qOk = !q || t.name.toLowerCase().includes(q) || t.description.toLowerCase().includes(q);
+      return catOk && qOk;
+    });
+  }, [catalogSearch, selectedCategory]);
+
+  const categories = ['All', ...Array.from(new Set(RICE_MCP_TOOLS.map((t) => t.category)))];
+
+  const jsonOutputString = useMemo(() => {
+    return toolResult ? JSON.stringify(toolResult.envelope, null, 2) : '';
+  }, [toolResult]);
+
+  const claudeConfigSnippet = useMemo(
+    () =>
+      JSON.stringify(
+        {
+          mcpServers: {
+            'rice-agriculture': {
+              command: 'uv',
+              args: ['--directory', '/PATH/TO/rice-mcp', 'run', 'rice-mcp', '--transport', 'stdio'],
+              env: { DATA_GOV_IN_API_KEY: '', OPENWEATHER_API_KEY: '', GROQ_API_KEY: '' },
+            },
+          },
+        },
+        null,
+        2
+      ),
+    []
+  );
+
+  const httpRpcCurlSnippet = `curl -X POST ${siteOrigin}/api/rice-mcp/rpc \\
+  -H "Content-Type: application/json" \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_irrigation_advice","arguments":{"crop":"mango","location":"Nuzvid","area_acres":2}}}'`;
+
+  const env = toolResult?.envelope;
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      {/* Top Breadcrumb & Header */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 transition-colors hover:text-[#0A3B1E]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{isTe ? 'ప్రధాన RICE వెబ్‌సైట్‌కు తిరిగి వెళ్ళండి' : 'Back to RICE Platform'}</span>
+          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
+              {isTe ? 'RICE MCP — ఓపెన్ అగ్రికల్చర్ ఇంటెలిజెన్స్ స్టూడియో' : 'RICE MCP — Open Agricultural Intelligence Studio'}
+            </h1>
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0A3B1E]">
+              <Server className="h-3 w-3" aria-hidden="true" />
+              35 MCP Tools · 4 Resources
+            </span>
+          </div>
+          <p className="max-w-3xl text-sm text-slate-600">
+            {isTe
+              ? 'ప్రతి సలహాకు లైవ్ మూలం (Provenance), విశ్వసనీయత (Confidence), పరిమితులతో కూడిన స్వతంత్ర RICE-MCP వర్క్‌బెంచ్.'
+              : 'Dedicated integration of Premchandyadav369/rice-mcp with evidence-first ToolEnvelopes, Sentinel-2 STAC, FAO-56 irrigation, ICAR fertilizer stoichiometry, Q10 mandi net profit, and JSON-RPC 2.0.'}
+          </p>
+        </div>
+
+        <div className="flex flex-col items-start gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:items-end">
+          <div className="flex items-center gap-2 font-semibold text-slate-900">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                gatewayInfo?.upstream_healthy ? 'bg-emerald-600' : 'bg-sky-600'
+              }`}
+              aria-hidden="true"
+            />
+            <span>
+              {gatewayInfo?.upstream_healthy
+                ? 'Connected: Python rice-mcp Upstream'
+                : 'Active: Next.js Live Connector Engine'}
+            </span>
+          </div>
+          <span className="font-mono text-[11px] text-slate-500">/api/rice-mcp/rpc (JSON-RPC 2.0)</span>
+        </div>
+      </div>
+
+      {/* Scrollable Single-Row Accessible Tablist (modern-web-guidance: tabs) */}
+      <div
+        role="tablist"
+        aria-label={isTe ? 'RICE MCP విభాగాలు' : 'RICE MCP Studio sections'}
+        className="mb-6 flex flex-nowrap items-center gap-1 overflow-x-auto border-b border-slate-200 pb-0"
+      >
+        {tabs.map((tab, idx) => {
+          const Icon = tab.icon;
+          const isSelected = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              ref={(el) => {
+                tabRefs.current[tab.id] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`tab-${tab.id}`}
+              aria-selected={isSelected}
+              tabIndex={isSelected ? 0 : -1}
+              onClick={() => selectTab(tab.id)}
+              onKeyDown={(e) => handleTabKeyDown(e, idx)}
+              className={`relative inline-flex flex-none cursor-pointer items-center gap-2 whitespace-nowrap px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3B1E] ${
+                isSelected
+                  ? 'text-[#0A3B1E] after:absolute after:inset-x-0 after:bottom-0 after:border-b-2 after:border-[#0A3B1E]'
+                  : 'text-slate-600 hover:text-slate-950'
+              }`}
+            >
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              <span>{isTe ? tab.labelTe : tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: PLAYGROUND */}
+      <div role="tabpanel" aria-labelledby="tab-playground" hidden={activeTab !== 'playground'}>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Left Control Column */}
+          <div className="space-y-4 lg:col-span-5">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+              <h2 className="text-sm font-semibold text-slate-900">
+                {isTe ? '1. MCP టూల్ ఎంచుకోండి' : '1. Select MCP Tool'}
+              </h2>
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+                {PRESET_CALLS.map((p) => {
+                  const active = selectedPresetId === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handleSelectPreset(p.id)}
+                      className={`flex cursor-pointer items-start justify-between rounded-xl border px-3 py-2 text-left transition-colors ${
+                        active
+                          ? 'border-[#0A3B1E] bg-[#0A3B1E]/5 text-slate-950'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center gap-2 text-xs font-semibold">
+                          <span>{isTe ? p.titleTe : p.title}</span>
+                          <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">
+                            {p.tool}
+                          </code>
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-slate-500">{p.subtitle}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                executeTool(selectedPreset.tool, argsState);
+              }}
+              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-slate-900">
+                  {isTe ? '2. పారామీటర్లు' : '2. Arguments'}
+                </h2>
+                <code className="font-mono text-[11px] text-[#0A3B1E]">{selectedPreset.tool}</code>
+              </div>
+
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {Object.entries(argsState).map(([key, val]) => (
+                  <div key={key} className={typeof val === 'string' && val.length > 35 ? 'sm:col-span-2' : ''}>
+                    <label
+                      htmlFor={`arg-${key}`}
+                      className="mb-1 block font-mono text-[11px] font-medium text-slate-600"
+                    >
+                      {key}
+                    </label>
+                    {typeof val === 'boolean' ? (
+                      <select
+                        id={`arg-${key}`}
+                        value={val ? 'true' : 'false'}
+                        onChange={(e) => setArgsState((prev) => ({ ...prev, [key]: e.target.value === 'true' }))}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                      >
+                        <option value="false">false</option>
+                        <option value="true">true</option>
+                      </select>
+                    ) : (
+                      <input
+                        id={`arg-${key}`}
+                        type={typeof val === 'number' ? 'number' : 'text'}
+                        step="any"
+                        value={String(val)}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          setArgsState((prev) => ({
+                            ...prev,
+                            [key]: typeof val === 'number' ? (raw === '' ? 0 : Number(raw)) : raw,
+                          }));
+                        }}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0A3B1E] focus:outline-none"
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="submit"
+                disabled={runningTool}
+                className="mt-4 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0A3B1E] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#082d17] disabled:opacity-60"
+              >
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{runningTool ? 'Executing MCP Tool...' : `Execute ${selectedPreset.tool}`}</span>
+              </button>
+            </form>
+          </div>
+
+          {/* Right Result Column */}
+          <div className="space-y-4 lg:col-span-7">
+            {toolError && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-medium text-rose-800">
+                {toolError}
+              </div>
+            )}
+
+            {env ? (
+              <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
+                {/* Provenance + Confidence Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        env.confidence.level === 'high'
+                          ? 'bg-[#0A3B1E] text-white'
+                          : env.confidence.level === 'medium'
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-rose-700 text-white'
+                      }`}
+                    >
+                      {env.confidence.level} ({env.confidence.score})
+                    </span>
+                    <span className="font-semibold text-slate-900">{env.provenance.source}</span>
+                  </div>
+                  <div className="flex items-center gap-2 font-mono text-[11px] text-slate-600">
+                    <span>mode: {env.provenance.data_mode}</span>
+                    <span>·</span>
+                    <span>{toolResult?.engine}</span>
+                  </div>
+                </div>
+
+                {/* Highlighted Structured Summary */}
+                {env.warnings.length > 0 && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                    {env.warnings.join(' | ')}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {Object.entries(env.data)
+                    .filter(([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean')
+                    .slice(0, 6)
+                    .map(([k, v]) => (
+                      <div key={k} className="rounded-xl border border-slate-200 bg-[#FAF8F2] p-3">
+                        <div className="truncate font-mono text-[10px] uppercase text-slate-500">{k}</div>
+                        <div className="mt-1 truncate text-sm font-bold tabular-nums text-slate-950">{String(v)}</div>
+                      </div>
+                    ))}
+                </div>
+
+                {/* Raw ToolEnvelope JSON with Accessible Copy Button */}
+                <div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-xs font-semibold text-slate-700">
+                      ToolEnvelope JSON Output (<code className="font-mono">{env.tool}</code>)
+                    </span>
+                    <CopyTextButton
+                      text={jsonOutputString}
+                      label="Copy JSON"
+                      ariaLabel={`Copy JSON response for ${env.tool}`}
+                    />
+                  </div>
+                  <pre className="max-h-96 overflow-auto rounded-xl bg-slate-950 p-4 font-mono text-[11px] leading-relaxed text-emerald-100">
+                    {jsonOutputString}
+                  </pre>
+                </div>
+
+                {env.limitations.length > 0 && (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+                    <span className="font-semibold text-slate-800">Limitations: </span>
+                    {env.limitations.join(' ')}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white text-sm text-slate-500">
+                <Activity className="mr-2 h-4 w-4 animate-pulse" aria-hidden="true" />
+                Running initial MCP tool call...
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* TAB 2: 35 TOOLS & 4 RESOURCES CATALOG */}
+      <div role="tabpanel" aria-labelledby="tab-catalog" hidden={activeTab !== 'catalog'}>
+        <div className="space-y-6">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Complete RICE MCP Tool Registry (35 Tools)</h2>
+                <p className="text-xs text-slate-500">
+                  Every tool available via stdio (<code className="font-mono">rice-mcp</code>), FastAPI (<code className="font-mono">rice-web</code>), and HTTP JSON-RPC (<code className="font-mono">/api/rice-mcp/rpc</code>).
+                </p>
+              </div>
+              <input
+                type="search"
+                value={catalogSearch}
+                onChange={(e) => setCatalogSearch(e.target.value)}
+                placeholder="Filter tools (e.g., ndvi, soil, mandi, twin)..."
+                aria-label="Filter MCP tools"
+                className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs sm:w-72"
+              />
+            </div>
+
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    selectedCategory === cat
+                      ? 'border-[#0A3B1E] bg-[#0A3B1E] text-white'
+                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {filteredTools.map((t) => (
+                <div key={t.name} className="flex flex-col justify-between rounded-xl border border-slate-200 bg-[#FAF8F2] p-3.5">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <code className="font-mono text-xs font-bold text-[#0A3B1E]">{t.name}</code>
+                      <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
+                        {t.category}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-xs text-slate-600">{t.description}</p>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-2">
+                    <span className="font-mono text-[10px] text-slate-500">
+                      ({t.parameters.slice(0, 3).join(', ')}{t.parameters.length > 3 ? ', …' : ''})
+                    </span>
+                    {t.interactiveInStudio && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const match = PRESET_CALLS.find((p) => p.tool === t.name);
+                          if (match) handleSelectPreset(match.id);
+                          selectTab('playground');
+                        }}
+                        className="cursor-pointer text-[11px] font-semibold text-[#0A3B1E] hover:underline"
+                      >
+                        Try Live →
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 className="text-base font-bold text-slate-900">4 MCP Resources</h2>
+            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+              {RICE_MCP_RESOURCES.map((res) => (
+                <div key={res.uri} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3.5">
+                  <div>
+                    <code className="font-mono text-xs font-bold text-[#0A3B1E]">{res.uri}</code>
+                    <p className="mt-1 text-xs text-slate-600">{res.description}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => loadResource(res.uri)}
+                    className="shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-[#FAF8F2] px-2.5 py-1 text-xs font-semibold text-slate-800 hover:border-[#0A3B1E]"
+                  >
+                    Read
+                  </button>
+                </div>
+              ))}
+            </div>
+            {activeResourceUri && (
+              <div className="mt-4">
+                <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-700">
+                  <span>Resource: {activeResourceUri}</span>
+                  <CopyTextButton
+                    text={JSON.stringify(resourceData, null, 2)}
+                    label="Copy Resource JSON"
+                    ariaLabel={`Copy JSON for ${activeResourceUri}`}
+                  />
+                </div>
+                <pre className="max-h-72 overflow-auto rounded-xl bg-slate-950 p-4 font-mono text-[11px] text-emerald-100">
+                  {JSON.stringify(resourceData, null, 2)}
+                </pre>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* TAB 3: AGRIBENCH EVALUATION RUNNER */}
+      <div role="tabpanel" aria-labelledby="tab-agribench" hidden={activeTab !== 'agribench'}>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">AgriBench Scientific Verification Runner</h2>
+              <p className="text-xs text-slate-600">
+                Verifies ICAR Soil Health math, DAP N-credit stoichiometry, USDA texture, Provenance contracts & CIBRC pesticide safety live.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={runBench}
+              disabled={benchLoading}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0A3B1E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#082d17] disabled:opacity-60"
+            >
+              <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{benchLoading ? 'Running Suite...' : 'Run AgriBench Checks'}</span>
+            </button>
+          </div>
+
+          {benchReport && (
+            <div className="mt-5 space-y-4">
+              <div className="flex flex-wrap items-center gap-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-bold text-[#0A3B1E]">
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  {benchReport.passed}/{benchReport.total} Passed ({benchReport.pass_rate_pct}%)
+                </span>
+                <span className="font-mono text-slate-600">{benchReport.duration_ms} ms</span>
+                <span className="font-mono text-slate-600">engine: {benchEngine}</span>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500">
+                      <th className="py-2 pr-3 font-semibold">ID</th>
+                      <th className="py-2 pr-3 font-semibold">Category</th>
+                      <th className="py-2 pr-3 font-semibold">Case</th>
+                      <th className="py-2 pr-3 font-semibold">Status</th>
+                      <th className="py-2 pr-3 font-semibold">Evidence</th>
+                      <th className="py-2 text-right font-semibold">ms</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(benchReport.cases || []).map((c) => (
+                      <tr key={c.id} className="border-b border-slate-100">
+                        <td className="py-2 pr-3 font-mono font-semibold text-slate-900">{c.id}</td>
+                        <td className="py-2 pr-3 text-slate-600">{c.category}</td>
+                        <td className="py-2 pr-3 font-medium text-slate-900">{c.name}</td>
+                        <td className="py-2 pr-3">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              c.status === 'PASS' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                            }`}
+                          >
+                            {c.status}
+                          </span>
+                        </td>
+                        <td className="py-2 pr-3 font-mono text-[11px] text-slate-600">{c.evidence}</td>
+                        <td className="py-2 text-right font-mono tabular-nums text-slate-500">{c.ms}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* TAB 4: CONNECT CLAUDE / CURSOR / PYTHON */}
+      <div role="tabpanel" aria-labelledby="tab-connect" hidden={activeTab !== 'connect'}>
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Database className="h-4 w-4 text-[#0A3B1E]" aria-hidden="true" />
+                <h2 className="text-sm font-bold text-slate-900">
+                  Claude Desktop / Cursor (<code className="font-mono text-xs">stdio</code>)
+                </h2>
+              </div>
+              <CopyTextButton
+                text={claudeConfigSnippet}
+                label="Copy Config"
+                ariaLabel="Copy Claude Desktop and Cursor MCP config JSON"
+              />
+            </div>
+            <p className="mt-1.5 text-xs text-slate-600">
+              Runs all 35 tools + full Sentinel-2 GeoTIFF COG reader + SQLite Farm Twin locally from{' '}
+              <code className="font-mono text-[11px]">Premchandyadav369/rice-mcp</code>.
+            </p>
+            <pre className="mt-3 overflow-auto rounded-xl bg-slate-950 p-3.5 font-mono text-[11px] text-emerald-100">
+              {claudeConfigSnippet}
+            </pre>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Satellite className="h-4 w-4 text-[#0A3B1E]" aria-hidden="true" />
+                <h2 className="text-sm font-bold text-slate-900">Hosted HTTP JSON-RPC 2.0 Endpoint</h2>
+              </div>
+              <CopyTextButton
+                text={httpRpcCurlSnippet}
+                label="Copy cURL"
+                ariaLabel="Copy cURL command for RICE MCP JSON-RPC endpoint"
+              />
+            </div>
+            <p className="mt-1.5 text-xs text-slate-600">
+              Supports <code className="font-mono">initialize</code>, <code className="font-mono">tools/list</code>,{' '}
+              <code className="font-mono">tools/call</code>, and <code className="font-mono">resources/read</code> directly on this website.
+            </p>
+            <pre className="mt-3 overflow-auto rounded-xl bg-slate-950 p-3.5 font-mono text-[11px] text-emerald-100">
+              {httpRpcCurlSnippet}
+            </pre>
+            <div className="mt-3 flex items-center gap-2 rounded-lg border border-slate-200 bg-[#FAF8F2] p-2.5 text-xs text-slate-700">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#0A3B1E]" aria-hidden="true" />
+              <span>
+                Set <code className="font-mono">RICE_MCP_URL</code> in Vercel env to proxy traffic automatically to a dedicated Python{' '}
+                <code className="font-mono">rice-web</code> instance.
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Footer note */}
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 text-xs text-slate-500">
+        <span className="inline-flex items-center gap-1.5">
+          <Sparkles className="h-3.5 w-3.5 text-[#0A3B1E]" aria-hidden="true" />
+          Independent RICE MCP Studio module — zero impact on the core RICE platform workflows.
+        </span>
+        <a
+          href="https://github.com/Premchandyadav369/rice-mcp"
+          target="_blank"
+          rel="noreferrer"
+          className="font-medium text-[#0A3B1E] hover:underline"
+        >
+          github.com/Premchandyadav369/rice-mcp ↗
+        </a>
+      </div>
+    </div>
+  );
+}

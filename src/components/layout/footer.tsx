@@ -26,6 +26,7 @@ export default function Footer() {
               <ul className="mt-3 space-y-2 text-slate-500">
                 <li><Link href="/#platform" className="hover:text-slate-900">Live OS &amp; GIS Map</Link></li>
                 <li><Link href="/digital-twin" className="hover:text-slate-900">6-Reality Digital Twin</Link></li>
+                <li><Link href="/mcp" className="hover:text-slate-900">RICE MCP Studio</Link></li>
                 <li><Link href="/#design-philosophy" className="hover:text-slate-900">24 Hubs &amp; All-Crop Engine</Link></li>
                 <li><Link href="/#positioning" className="hover:text-slate-900">Competitive Matrix</Link></li>
               </ul>
