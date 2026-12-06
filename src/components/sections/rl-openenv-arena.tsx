@@ -38,12 +38,23 @@ import {
   type WeatherRegime,
 } from '@/lib/openenv-farm';
 
-export default function RlOpenEnvArena() {
+export default function RlOpenEnvArena({
+  externalRegime,
+}: {
+  externalRegime?: WeatherRegime;
+} = {}) {
   const { lang, activePlot } = useRiceOs();
   const isTe = lang === 'te';
 
-  const [regime, setRegime] = useState<WeatherRegime>('stochastic');
+  const [regime, setRegime] = useState<WeatherRegime>(externalRegime ?? 'stochastic');
   const [seed, setSeed] = useState<number>(2026);
+
+  useEffect(() => {
+    if (externalRegime && externalRegime !== regime) {
+      setRegime(externalRegime);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [externalRegime]);
   const [episodesToTrain, setEpisodesToTrain] = useState<number>(60);
 
   const [envState, setEnvState] = useState<FarmEnvState>(() =>

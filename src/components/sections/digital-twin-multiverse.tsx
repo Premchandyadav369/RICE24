@@ -29,6 +29,8 @@ import {
   Area,
 } from 'recharts';
 import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
+import type { WeatherRegime } from '@/lib/openenv-farm';
+import InteractiveFarmTwin from './interactive-farm-twin';
 import RlOpenEnvArena from './rl-openenv-arena';
 
 interface RealityBranch {
@@ -69,6 +71,7 @@ export default function DigitalTwinMultiverse() {
   const [activeRealityId, setActiveRealityId] = useState<string>('R2');
   const [compareRealityId, setCompareRealityId] = useState<string>('R1');
   const [autoCycle, setAutoCycle] = useState<boolean>(false);
+  const [syncedRlRegime, setSyncedRlRegime] = useState<WeatherRegime>('stochastic');
 
   const handleHubChange = (id: string) => {
     selectHubById(id);
@@ -508,6 +511,16 @@ export default function DigitalTwinMultiverse() {
         </div>
       </div>
 
+      {/* Animated 2.5D Spatial Farm Digital Twin (Bound to User's Plotted Area & Live Stress Conditions) */}
+      <InteractiveFarmTwin
+        irrigationMode={irrigationMode}
+        onSyncScenario={({ realityId, rlRegime }) => {
+          setAutoCycle(false);
+          setActiveRealityId(realityId);
+          setSyncedRlRegime(rlRegime);
+        }}
+      />
+
       {/* Interactive Animated SVG Multiverse Branch Tree */}
       <div className="mt-6 overflow-hidden rounded-2xl border border-slate-800 bg-[#07130E] p-4 text-white shadow-lg sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
@@ -755,7 +768,7 @@ export default function DigitalTwinMultiverse() {
       </div>
 
       {/* Live RL-Based OpenEnv Policy Training & Interactive Stepper Arena */}
-      <RlOpenEnvArena />
+      <RlOpenEnvArena externalRegime={syncedRlRegime} />
 
       {/* Provenance Footer */}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
