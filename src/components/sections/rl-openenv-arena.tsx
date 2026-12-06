@@ -709,7 +709,7 @@ if __name__ == "__main__":
                   : 'border-emerald-400/40 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30'
               }`}
             >
-              {autoRunning ? <Play className="h-3.5 w-3.5 animate-pulse" /> : <FastForward className="h-3.5 w-3.5" />}
+              {autoRunning ? <Play className="h-3.5 w-3.5 stroke-[1.5]" /> : <FastForward className="h-3.5 w-3.5 stroke-[1.5]" />}
               <span>{autoRunning ? 'Pause Auto-Season' : 'Auto-Run Full AI Season'}</span>
             </button>
           </div>

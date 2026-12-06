@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function DigitalTwinPage() {
   return (
-    <main className="min-h-screen bg-white">
+    <main className="min-h-screen bg-[#FAF8F2]">
       <DigitalTwinMultiverse />
     </main>
   );

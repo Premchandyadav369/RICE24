@@ -105,45 +105,77 @@
 
 @keyframes cloudDriftSlow {
   0%, 100% {
-    transform: translateX(-8px);
+    translate: -10px 0px;
   }
   50% {
-    transform: translateX(18px);
+    translate: 22px 0px;
   }
 }
 
 @keyframes sunSpinSlow {
   from {
-    transform: rotate(0deg);
+    rotate: 0deg;
   }
   to {
-    transform: rotate(360deg);
+    rotate: 360deg;
   }
 }
 
-@keyframes stormFlash {
-  0%, 88%, 94%, 100% {
-    opacity: 0;
+@keyframes stormCloudShimmer {
+  0%, 100% {
+    opacity: 0.02;
   }
-  90%, 92% {
-    opacity: 0.25;
+  50% {
+    opacity: 0.08;
   }
 }
 
 .weather-raindrop {
-  animation: rainDropFall 1.05s linear infinite;
+  translate: 0px 0px;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .weather-raindrop {
+    animation: rainDropFall 1.05s cubic-bezier(0.3, 0, 0.7, 1) infinite;
+  }
 }
 
 .weather-cloud-drift {
-  animation: cloudDriftSlow 9s ease-in-out infinite;
+  translate: 0px 0px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .weather-cloud-drift {
+    animation: cloudDriftSlow 11s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .weather-cloud-drift {
+      animation-duration: 32s;
+    }
+  }
 }
 
 .weather-sun-spin {
-  animation: sunSpinSlow 24s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  rotate: 0deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .weather-sun-spin {
+    animation: sunSpinSlow 28s linear infinite;
+  }
 }
 
 .weather-storm-flash {
-  animation: stormFlash 4.8s ease-in-out infinite;
+  opacity: 0.04;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .weather-storm-flash {
+    animation: stormCloudShimmer 6s ease-in-out infinite;
+  }
 }
 
 @keyframes twinDripFlow {
@@ -157,85 +189,108 @@
 
 @keyframes twinCanopySway {
   0%, 100% {
-    transform: rotate(-1.5deg);
+    rotate: -1.6deg;
   }
   50% {
-    transform: rotate(2.2deg);
+    rotate: 2.1deg;
   }
 }
 
 @keyframes twinDronePass {
   0% {
-    transform: translate3d(-40px, 6px, 0);
+    translate: -45px 6px;
     opacity: 0;
   }
   12% {
     opacity: 1;
   }
   50% {
-    transform: translate3d(260px, -12px, 0);
+    translate: 280px -10px;
     opacity: 1;
   }
   88% {
     opacity: 1;
   }
   100% {
-    transform: translate3d(540px, 8px, 0);
+    translate: 580px 6px;
     opacity: 0;
   }
 }
 
 @keyframes twinHeatWave {
   0%, 100% {
-    transform: translateY(0px) scaleY(1);
-    opacity: 0.25;
+    translate: 0px 0px;
+    scale: 1 1;
+    opacity: 0.24;
   }
   50% {
-    transform: translateY(-6px) scaleY(1.06);
+    translate: 0px -5px;
+    scale: 1 1.05;
+    opacity: 0.42;
+  }
+}
+
+@keyframes twinPondRipple {
+  0%, 100% {
+    translate: -2px 0px;
     opacity: 0.45;
+  }
+  50% {
+    translate: 3px 0px;
+    opacity: 0.85;
   }
 }
 
 .twin-drip-flow {
   stroke-dasharray: 4 8;
-  animation: twinDripFlow 0.85s linear infinite;
 }
 
 .twin-canopy-sway {
   transform-box: fill-box;
   transform-origin: bottom center;
-  animation: twinCanopySway 3.2s ease-in-out infinite;
+  rotate: 0deg;
 }
 
 .twin-drone-pass {
-  animation: twinDronePass 4.5s ease-in-out infinite;
+  translate: 0px 0px;
 }
 
 .twin-heat-wave {
-  animation: twinHeatWave 2.4s ease-in-out infinite;
+  translate: 0px 0px;
+  scale: 1;
+}
+
+.twin-pond-ripple {
+  translate: 0px 0px;
 }
 
 .rice-branch-active {
   stroke-dasharray: 6 6;
-  animation: riceBranchFlow 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .twin-drip-flow {
+    animation: twinDripFlow 0.85s linear infinite;
+  }
+  .twin-canopy-sway {
+    animation: twinCanopySway 3.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+  .twin-drone-pass {
+    animation: twinDronePass 4.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  .twin-heat-wave {
+    animation: twinHeatWave 2.8s ease-in-out infinite;
+  }
+  .twin-pond-ripple {
+    animation: twinPondRipple 3.2s ease-in-out infinite;
+  }
+  .rice-branch-active {
+    animation: riceBranchFlow 0.9s linear infinite;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-  .rice-panel-enter,
-  .rice-branch-active,
-  .twin-drip-flow,
-  .twin-canopy-sway,
-  .twin-drone-pass,
-  .twin-heat-wave {
-    animation: none;
-  }
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
   }
 }
