@@ -101,9 +101,18 @@ export default function VernacularPassportSuite({ sharedPlot }: { sharedPlot?: S
       try {
         const res = await fetch('/api/india-mandi');
         const data = await res.json();
-        const top = data.mandis?.[0];
+        const items = Array.isArray(data.mandis)
+          ? data.mandis
+          : Array.isArray(data.items)
+          ? data.items
+          : [];
+        const cropWord = (sharedPlot?.crop || '').toLowerCase().split('(')[0].trim();
+        const matched = items.find((m: { commodity?: string }) =>
+          (m.commodity || '').toLowerCase().includes(cropWord)
+        );
+        const top = matched || items[0];
         if (top) {
-          reply = `${top.mandi} (${top.commodity}): Modal ₹${top.modalPrice}/q (${top.change7dPct >= 0 ? '+' : ''}${top.change7dPct}% 7d). Signal: ${top.signal}.`;
+          reply = `${top.market} (${top.commodity}): Modal ₹${top.modalPerQ}/q · Net after haulage ₹${top.netInHandPerQ}/q. Signal: ${top.signal}.`;
         }
       } catch {
         reply = activeCopy.mandiSummary;
@@ -121,9 +130,9 @@ export default function VernacularPassportSuite({ sharedPlot }: { sharedPlot?: S
       '========================================',
       `Farmer Name   : ${passportFarmer}`,
       `Plot Reference: ${passportPlot}`,
-      `Soil Profile  : Red Sandy Loam · pH 6.8 · OC 0.62%`,
-      `Water Budget  : 34 mm/wk ETc · 19 mm forecast rain`,
-      `Mandi Link    : Madanapalle APMC (₹3,200/q modal, ₹3,155/q net)`,
+      `Soil Profile  : ${activeSoil} · pH ${activePh}`,
+      `Water Budget  : ${(sharedPlot?.et0MmDay ?? 4.1)} mm/d ET₀ · ${(sharedPlot?.rain5dMm ?? 19)} mm 5d rain`,
+      `Mandi Link    : ${activeMandi} (₹${activePrice}/q modal)`,
       `Cold Storage  : Eligible for 70% Warehouse Receipt Input Credit`,
       `Generated At  : ${new Date().toISOString()}`,
     ].join('\n');

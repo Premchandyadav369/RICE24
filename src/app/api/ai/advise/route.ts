@@ -72,7 +72,12 @@ export async function POST(req: NextRequest) {
       : 'openai/gpt-oss-120b';
 
     const modelsToTry = [selectedModel, ...ALLOWED_GROQ_MODELS.filter((m) => m !== selectedModel)];
-    const liveWeatherNote = await fetchQuickWeatherNote(plot?.lat, plot?.lon);
+    const latNum = Number(plot?.lat);
+    const lonNum = Number(plot?.lon);
+    const liveWeatherNote = await fetchQuickWeatherNote(
+      Number.isFinite(latNum) ? latNum : 13.2008,
+      Number.isFinite(lonNum) ? lonNum : 78.7458
+    );
 
     const plotSummary = plot
       ? `Plot Context: Hub=${plot.hubName}, State=${plot.state}, Crop=${plot.crop}, Acres=${plot.acres}, Soil=${plot.soilType} (pH ${plot.soilPh}), Mandi Modal Price=₹${plot.modalPricePerQ}/q, ET0=${plot.et0MmDay} mm/day, 5d Rain=${plot.rain5dMm} mm. ${liveWeatherNote}`

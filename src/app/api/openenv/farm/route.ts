@@ -35,7 +35,7 @@ export async function GET() {
       market: ['hold_field', 'harvest_sell_spot', 'harvest_cold_store_whr', 'export_qr_direct'],
     },
     rewardFormula:
-      'R(s,a,s\') = ΔNetProfit(₹/4000) + WaterEfficiencyTerm + BioEcoTerm - SpoilagePenalty + CarbonMRVBonus',
+      'R(s,a,s\') = ΔNetProfit(₹/2500) + WaterEfficiencyTerm + BioEcoTerm - SpoilagePenalty + CarbonMRVBonus',
   });
 }
 

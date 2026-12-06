@@ -44,7 +44,7 @@ export default function RlOpenEnvArena() {
 
   const [regime, setRegime] = useState<WeatherRegime>('stochastic');
   const [seed, setSeed] = useState<number>(2026);
-  const [episodesToTrain, setEpisodesToTrain] = useState<number>(40);
+  const [episodesToTrain, setEpisodesToTrain] = useState<number>(60);
 
   const [envState, setEnvState] = useState<FarmEnvState>(() =>
     resetFarmEnv({
@@ -79,7 +79,7 @@ export default function RlOpenEnvArena() {
       modalPricePerQ: activePlot.modalPricePerQ,
       et0MmDay: activePlot.et0MmDay,
       regime: 'stochastic',
-      episodes: 40,
+      episodes: 60,
     })
   );
   const [trainingBusy, setTrainingBusy] = useState<boolean>(false);
@@ -117,7 +117,7 @@ export default function RlOpenEnvArena() {
     [activePlot.acres, activePlot.crop, activePlot.et0MmDay, activePlot.modalPricePerQ, activePlot.soilPh, regime, seed]
   );
 
-  // Sync reset & retrain cleanly when user switches global plot or crop
+  // Sync reset & retrain cleanly when user switches global plot, crop, acres, price, regime, or seed
   useEffect(() => {
     void handleReset(regime, seed);
     setTrainingResult(
@@ -133,7 +133,7 @@ export default function RlOpenEnvArena() {
       })
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activePlot.hubId, activePlot.crop, activePlot.acres, activePlot.modalPricePerQ]);
+  }, [activePlot.hubId, activePlot.crop, activePlot.acres, activePlot.modalPricePerQ, regime, seed]);
 
   const handleManualStep = async () => {
     if (envState.terminated || stepBusy) return;
@@ -381,7 +381,6 @@ if __name__ == "__main__":
             onChange={(e) => {
               const nextR = e.target.value as WeatherRegime;
               setRegime(nextR);
-              void handleReset(nextR, seed);
             }}
             className="mt-1.5 w-full rounded-lg border border-white/15 bg-slate-900 px-2.5 py-2 text-xs font-semibold text-white focus:border-emerald-400 focus:outline-none"
           >

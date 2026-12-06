@@ -348,15 +348,17 @@ export default function PlatformShowcase() {
                 role="tab"
                 aria-selected={isDomainActive}
                 onClick={() => setActiveTab(dom.items[0])}
-                className={`flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                className={`flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
                   isDomainActive
                     ? 'border-[#0A3B1E] bg-[#0A3B1E] text-white shadow-sm'
-                    : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/40'
+                    : 'border-slate-200 bg-white text-slate-800 hover:border-emerald-300 hover:bg-emerald-50/40'
                 }`}
               >
                 <div className="flex items-center gap-2">
                   <Icon className={`h-4 w-4 shrink-0 ${isDomainActive ? 'text-amber-300' : 'text-[#0A3B1E]'}`} />
-                  <span className="text-xs font-semibold">{dom.label}</span>
+                  <span className={`text-xs font-semibold ${isDomainActive ? 'text-white' : 'text-slate-800'}`}>
+                    {dom.label}
+                  </span>
                 </div>
                 <span
                   className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${

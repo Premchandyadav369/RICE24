@@ -99,7 +99,9 @@ export default function FarmerDecisionCentre({
       if (mandiRes.ok) {
         const mData = await mandiRes.json();
         setMandiSource(mData.source || 'AGMARKNET');
-        const records: MandiCandidate[] = Array.isArray(mData.items)
+        const records: MandiCandidate[] = Array.isArray(mData.mandis)
+          ? mData.mandis
+          : Array.isArray(mData.items)
           ? mData.items
           : Array.isArray(mData.records)
           ? mData.records
@@ -139,7 +141,7 @@ export default function FarmerDecisionCentre({
           acres: activePlot.acres,
           soilPh: activePlot.soilPh,
           modalPricePerQ: activePlot.modalPricePerQ,
-          regime: activePlot.rain5dMm < 6 ? 'El Nino Drought' : 'Normal Monsoon',
+          regime: activePlot.rain5dMm < 6 ? 'drought' : activePlot.rain5dMm > 45 ? 'blight_wave' : 'stochastic',
         }),
       });
       if (resetRes.ok) {

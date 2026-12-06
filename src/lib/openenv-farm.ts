@@ -164,7 +164,7 @@ export function resetFarmEnv(params: FarmResetParams = {}): FarmEnvState {
   };
 
   return {
-    episodeId: `env-${seed}-${Date.now().toString(36).slice(-4)}`,
+    episodeId: `env-${seed}-${regime}`,
     seed,
     regime,
     basePricePerQ,
@@ -288,9 +288,14 @@ export function stepFarmEnv(prevState: FarmEnvState, action: FarmAction): OpenEn
   const nextPest = Math.min(100, Math.max(4, Math.round(prevObs.pestPressureIdx + pestGrowth)));
 
   // NDVI & Yield Potential Response
-  const moistureFit = effectiveSoilMoisture >= 24 && effectiveSoilMoisture <= 52 ? 1.03 : 0.94;
+  const moistureFit =
+    effectiveSoilMoisture >= 24 && effectiveSoilMoisture <= 52
+      ? 1.03
+      : prevState.regime === 'blight_wave' && effectiveSoilMoisture > 56
+      ? 0.89
+      : 0.94;
   const nitrogenFit = nextNitrogen >= 36 ? 1.02 : 0.95;
-  const pestDrag = nextPest > 55 ? 0.92 : nextPest > 35 ? 0.97 : 1.01;
+  const pestDrag = nextPest > 55 ? 0.91 : nextPest > 35 ? 0.97 : 1.01;
   const phFactor = Math.abs(prevState.soilPh - 6.5) > 1.1 ? 0.98 : 1.0;
   const nextBiomassQ = Math.max(
     2,
@@ -373,7 +378,7 @@ export function stepFarmEnv(prevState: FarmEnvState, action: FarmAction): OpenEn
   const prevNet = prevState.cumulativeRevenueInr - prevState.cumulativeSpentInr;
   const nextNet = nextRevenue - nextSpent;
 
-  const netProfitDeltaTerm = Number(((nextNet - prevNet) / 4000).toFixed(2));
+  const netProfitDeltaTerm = Number(((nextNet - prevNet) / 2500).toFixed(2));
   const waterEfficiencyTerm = Number(waterScore.toFixed(2));
   const bioEcoTerm = Number(ecoDelta.toFixed(2));
   const spoilagePenaltyTerm = Number((-spoilageAddPct * 0.35).toFixed(2));
@@ -452,10 +457,11 @@ export function stepFarmEnv(prevState: FarmEnvState, action: FarmAction): OpenEn
 function encodeStateBucket(obs: FarmObservation, state: FarmEnvState): string {
   const stage = obs.step < 4 ? 'E' : obs.step < 9 ? 'M' : 'H';
   const moist = obs.soilMoisturePct < 26 ? 'DRY' : obs.soilMoisturePct > 46 ? 'WET' : 'OK';
-  const pest = obs.pestPressureIdx > 48 ? 'HIGHP' : 'LOWP';
+  const pest = obs.pestPressureIdx > 52 ? 'HIGHP' : 'LOWP';
   const stored = obs.storedColdQuintals > 0 ? 'COLD' : 'FIELD';
+  const clean = state.chemicalSprayCount >= 2 ? 'SPRAYED' : 'CLEAN';
   const crash = obs.spotMandiPricePerQ < state.basePricePerQ * 0.85 ? 'CRASH' : 'GOODP';
-  return `${stage}:${moist}:${pest}:${stored}:${crash}`;
+  return `${stage}:${moist}:${pest}:${stored}:${clean}:${crash}`;
 }
 
 export const CANDIDATE_ACTION_MACROS: Array<{ id: string; action: FarmAction }> = [
@@ -468,8 +474,24 @@ export const CANDIDATE_ACTION_MACROS: Array<{ id: string; action: FarmAction }> 
     action: { irrigation: 'none', nutrient: 'bio_npk', pestControl: 'bio_ipm', market: 'hold_field' },
   },
   {
+    id: 'bio_npk_spray_rescue',
+    action: { irrigation: 'none', nutrient: 'bio_npk', pestControl: 'targeted_spray', market: 'hold_field' },
+  },
+  {
+    id: 'drip_bio_spray_rescue',
+    action: { irrigation: 'drip_precision', nutrient: 'bio_npk', pestControl: 'targeted_spray', market: 'hold_field' },
+  },
+  {
     id: 'drip_none_spray',
     action: { irrigation: 'drip_precision', nutrient: 'none', pestControl: 'targeted_spray', market: 'hold_field' },
+  },
+  {
+    id: 'none_none_ipm',
+    action: { irrigation: 'none', nutrient: 'none', pestControl: 'bio_ipm', market: 'hold_field' },
+  },
+  {
+    id: 'none_none_spray',
+    action: { irrigation: 'none', nutrient: 'none', pestControl: 'targeted_spray', market: 'hold_field' },
   },
   {
     id: 'cold_whr_buffer',
