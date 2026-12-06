@@ -513,9 +513,10 @@ export default function DigitalTwinMultiverse() {
         </div>
       </div>
 
-      {/* Animated 2.5D Spatial Farm Digital Twin (Bound to User's Plotted Area & Live Stress Conditions) */}
+      {/* 6-Stage End-to-End Interactive Digital Twin Workflow */}
       <InteractiveFarmTwin
         irrigationMode={irrigationMode}
+        onIrrigationModeChange={setIrrigationMode}
         onSyncScenario={({ realityId, rlRegime }) => {
           setAutoCycle(false);
           setActiveRealityId(realityId);
