@@ -1543,26 +1543,54 @@ export async function toolDiagnoseCropSymptoms(args: Record<string, unknown>): P
   const weatherCur = (wEnv.data as { current: Record<string, unknown> }).current;
 
   const groqKey = getEnvKey('GROQ_API_KEY');
+  const geminiKey = getEnvKey('GEMINI_API_KEY');
   let differentials: string[] = [];
   let safeGuidance = '';
+  let llmUsed: 'groq' | 'gemini' | null = null;
+
+  const triagePrompt = `You are RICE Crop Doctor. Crop: ${crop} at ${geo.name} (Weather: ${JSON.stringify(weatherCur)}). Symptoms: ${symptoms}. Give concise top 2-3 differential causes (fungal/pest/nutrient), scouting steps, and safe IPM guidance NEVER recommending banned CIBRC pesticides (like Monocrotophos, Endosulfan, Phorate, Carbaryl). Reply in plain text.`;
 
   if (groqKey) {
     try {
-      const prompt = `You are RICE Crop Doctor. Crop: ${crop} at ${geo.name} (Weather: ${JSON.stringify(weatherCur)}). Symptoms: ${symptoms}. Give concise top 2-3 differential causes (fungal/pest/nutrient), scouting steps, and safe IPM guidance NEVER recommending banned CIBRC pesticides (like Monocrotophos, Endosulfan, Phorate, Carbaryl). Reply in plain text.`;
       const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { Authorization: `Bearer ${groqKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: 'llama-3.3-70b-versatile',
-          messages: [{ role: 'user', content: prompt }],
+          messages: [{ role: 'user', content: triagePrompt }],
           temperature: 0.2,
           max_tokens: 450,
         }),
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(8000),
       });
       if (r.ok) {
         const j = await r.json();
         safeGuidance = j?.choices?.[0]?.message?.content || '';
+        if (safeGuidance) llmUsed = 'groq';
+      }
+    } catch {
+      // fallback below
+    }
+  }
+
+  if (!safeGuidance && geminiKey) {
+    try {
+      const gRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: triagePrompt }] }],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 450 },
+          }),
+          signal: AbortSignal.timeout(8000),
+        }
+      );
+      if (gRes.ok) {
+        const gJson = await gRes.json();
+        safeGuidance = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (safeGuidance) llmUsed = 'gemini';
       }
     } catch {
       // fallback below
@@ -1577,7 +1605,7 @@ export async function toolDiagnoseCropSymptoms(args: Record<string, unknown>): P
     safeGuidance =
       'Prune and destroy badly infected twigs/leaves, avoid overhead evening watering during humid mornings, place yellow/blue sticky traps (10/acre), and verify exact bio-control / labelled dose at your nearest Rythu Seva Kendra.';
   } else {
-    differentials = [`AI triage grounded on live ${geo.name} microclimate`];
+    differentials = [`AI triage (${llmUsed}) grounded on live ${geo.name} microclimate`];
   }
 
   const bannedHit = CIBRC_BANNED_TERMS.filter((term) => safeGuidance.toLowerCase().includes(term));
@@ -1597,9 +1625,14 @@ export async function toolDiagnoseCropSymptoms(args: Record<string, unknown>): P
       cibrc_guard_checked: true,
     },
     provenance: {
-      source: groqKey ? 'RICE Crop Doctor (Groq + Live Weather + CIBRC Guard)' : 'RICE Deterministic Microclimate Triage + CIBRC Guard',
+      source:
+        llmUsed === 'groq'
+          ? 'RICE Crop Doctor (Groq + Live Weather + CIBRC Guard)'
+          : llmUsed === 'gemini'
+            ? 'RICE Crop Doctor (Gemini 2.5 Flash + Live Weather + CIBRC Guard)'
+            : 'RICE Deterministic Microclimate Triage + CIBRC Guard',
       source_urls: ['https://ppqs.gov.in/'],
-      data_mode: groqKey ? 'computed_from_live' : 'reference_fallback',
+      data_mode: llmUsed ? 'computed_from_live' : 'reference_fallback',
       retrieved_at: nowIso(),
       geographic_coverage: `${geo.name}, ${geo.state}`,
       freshness: 'Live weather context',
@@ -1627,6 +1660,7 @@ export async function toolAskRiceAgent(args: Record<string, unknown>): Promise<T
     mandi: mandiEnv?.data ?? null,
   };
   const groqKey = getEnvKey('GROQ_API_KEY');
+  const geminiKey = getEnvKey('GEMINI_API_KEY');
   let answer = '';
   let modelUsed = 'deterministic-grounding-fallback';
 
@@ -1653,12 +1687,46 @@ export async function toolAskRiceAgent(args: Record<string, unknown>): Promise<T
       if (r.ok) {
         const j = await r.json();
         answer = j?.choices?.[0]?.message?.content || '';
-        modelUsed = 'groq/llama-3.3-70b-versatile';
+        if (answer) modelUsed = 'groq/llama-3.3-70b-versatile';
       }
     } catch {
       // fallback below
     }
   }
+
+  if (!answer && geminiKey) {
+    try {
+      const gRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  {
+                    text: `You are RICE Copilot answering ONLY farming questions in ${language}. Keep all numbers consistent with these RICE facts.\nQuestion: ${question}\nFacts: ${JSON.stringify(groundedFacts)}`,
+                  },
+                ],
+              },
+            ],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 450 },
+          }),
+          signal: AbortSignal.timeout(7000),
+        }
+      );
+      if (gRes.ok) {
+        const gJson = await gRes.json();
+        answer = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (answer) modelUsed = 'google/gemini-2.5-flash';
+      }
+    } catch {
+      // fallback below
+    }
+  }
+
+  const usedLlm = modelUsed !== 'deterministic-grounding-fallback';
 
   if (!answer) {
     const irrD = irrEnv?.data as Record<string, unknown> | undefined;
@@ -1687,13 +1755,13 @@ export async function toolAskRiceAgent(args: Record<string, unknown>): Promise<T
     provenance: {
       source: 'RICE Copilot with Deterministic Anti-Hallucination Grounding',
       source_urls: ['https://api.open-meteo.com'],
-      data_mode: groqKey ? 'computed_from_live' : 'reference_fallback',
+      data_mode: usedLlm ? 'computed_from_live' : 'reference_fallback',
       retrieved_at: nowIso(),
       geographic_coverage: 'India / AP Agricultural Hubs',
       freshness: 'Live tool-grounded',
       attribution: 'RICE Open Agriculture Platform.',
     },
-    confidence: { level: groqKey ? 'high' : 'medium', score: groqKey ? 0.85 : 0.7, rationale: 'Numeric recommendations anchored to deterministic FAO-56/ICAR engines.' },
+    confidence: { level: usedLlm ? 'high' : 'medium', score: usedLlm ? 0.85 : 0.7, rationale: 'Numeric recommendations anchored to deterministic FAO-56/ICAR engines.' },
     limitations: [],
     warnings: [],
   };
@@ -1890,6 +1958,800 @@ export function getResourcePayload(uri: string) {
   }
 }
 
+interface ServerlessFarmTwin {
+  farm_id: string;
+  farmer_name: string;
+  village: string;
+  state: string;
+  crop: string;
+  area_acres: number;
+  events: Array<{ event_type: string; quantity?: number; unit?: string; notes?: string; timestamp: string }>;
+}
+
+const serverlessFarmTwins = new Map<string, ServerlessFarmTwin>([
+  [
+    'nuzvid-demo-01',
+    {
+      farm_id: 'nuzvid-demo-01',
+      farmer_name: 'Venkata Rao (Demo Twin)',
+      village: 'Nuzvid',
+      state: 'Andhra Pradesh',
+      crop: 'mango',
+      area_acres: 2.5,
+      events: [],
+    },
+  ],
+]);
+
+interface ServerlessSharedLoad {
+  load_id: string;
+  origin: string;
+  destination_market: string;
+  ship_date: string;
+  commodity: string;
+  quantity_qtl: number;
+}
+
+const serverlessSharedLoads: ServerlessSharedLoad[] = [
+  {
+    load_id: 'load-nuzvid-01',
+    origin: 'Nuzvid, Eluru',
+    destination_market: 'Hyderabad Gaddiannaram',
+    ship_date: new Date(Date.now() + 86400_000).toISOString().slice(0, 10),
+    commodity: 'Mango',
+    quantity_qtl: 18,
+  },
+  {
+    load_id: 'load-guntur-02',
+    origin: 'Guntur Rural',
+    destination_market: 'Hyderabad Gaddiannaram',
+    ship_date: new Date(Date.now() + 86400_000).toISOString().slice(0, 10),
+    commodity: 'Chilli',
+    quantity_qtl: 12,
+  },
+];
+
+export async function toolGetRainfall(args: Record<string, unknown>): Promise<ToolEnvelope> {
+  const geo = await resolveGeo(args.location as string | undefined, Number(args.latitude), Number(args.longitude));
+  const historyDays = Math.min(30, Math.max(1, Number(args.history_days || 7)));
+  const forecastDays = Math.min(14, Math.max(1, Number(args.forecast_days || 7)));
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${geo.latitude}&longitude=${geo.longitude}&daily=precipitation_sum&past_days=${historyDays}&forecast_days=${forecastDays}&timezone=Asia%2FKolkata`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`Open-Meteo HTTP ${res.status}`);
+  const j = await res.json();
+  const times: string[] = j?.daily?.time || [];
+  const vals: number[] = j?.daily?.precipitation_sum || [];
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const daily = times.map((d, i) => ({ date: d, precipitation_mm: Number((vals[i] ?? 0).toFixed(2)), imd_rainy_day: (vals[i] ?? 0) >= 2.5 }));
+  const hist = daily.filter((x) => x.date < todayStr);
+  const fc = daily.filter((x) => x.date >= todayStr);
+  return {
+    tool: 'get_rainfall',
+    status: 'ok',
+    data: {
+      location: geo,
+      history_days: hist.length,
+      forecast_days: fc.length,
+      total_history_rain_mm: Number(hist.reduce((s, x) => s + x.precipitation_mm, 0).toFixed(2)),
+      imd_rainy_days_history: hist.filter((x) => x.imd_rainy_day).length,
+      total_forecast_rain_mm: Number(fc.reduce((s, x) => s + x.precipitation_mm, 0).toFixed(2)),
+      imd_rainy_days_forecast: fc.filter((x) => x.imd_rainy_day).length,
+      daily,
+    },
+    provenance: {
+      source: 'Open-Meteo Historical + Forecast Precipitation (IMD >=2.5 mm/day criterion)',
+      source_urls: ['https://api.open-meteo.com/v1/forecast'],
+      data_mode: 'live_api',
+      retrieved_at: nowIso(),
+      geographic_coverage: `${geo.name}, ${geo.state}`,
+      freshness: 'Live NWP daily rain',
+      attribution: 'Open-Meteo.com (CC BY 4.0) with IMD rainy-day threshold.',
+    },
+    confidence: { level: 'high', score: 0.88, rationale: 'Direct Open-Meteo past_days + forecast daily rainfall totals.' },
+    limitations: ['Point-scale convective showers may vary slightly from IMD village rain gauges.'],
+    warnings: [],
+  };
+}
+
+export function toolGetOrchardFertilizer(args: Record<string, unknown>): ToolEnvelope {
+  const cropRaw = String(args.crop || 'mango').toLowerCase();
+  const age = Math.min(25, Math.max(1, Number(args.tree_age_years || 8)));
+  const trees = Math.min(5000, Math.max(1, Number(args.number_of_trees || 40)));
+  const isCoconut = cropRaw.includes('coconut');
+  const isBanana = cropRaw.includes('banana');
+
+  let nPerTreeG = 100 * Math.min(10, age);
+  let pPerTreeG = 50 * Math.min(10, age);
+  let kPerTreeG = 100 * Math.min(10, age);
+  let sourceRef = 'National Horticulture Board (NHB) Mango Tree Nutrition Schedule';
+
+  if (isCoconut) {
+    const scale = age >= 3 ? 1.0 : age / 3.0;
+    nPerTreeG = Math.round(500 * scale);
+    pPerTreeG = Math.round(320 * scale);
+    kPerTreeG = Math.round(1200 * scale);
+    sourceRef = 'ICAR-CPCRI Coconut Palm Fertilizer Recommendation';
+  } else if (isBanana) {
+    const group = String(args.banana_variety_group || 'Cavendish');
+    nPerTreeG = 200;
+    pPerTreeG = 60;
+    kPerTreeG = group.toLowerCase().includes('nendran') ? 300 : 250;
+    sourceRef = 'ICAR-NRCB Banana Plant Nutrition Schedule';
+  }
+
+  const totalNKg = Number(((nPerTreeG * trees) / 1000).toFixed(2));
+  const totalPKg = Number(((pPerTreeG * trees) / 1000).toFixed(2));
+  const totalKKg = Number(((kPerTreeG * trees) / 1000).toFixed(2));
+
+  return {
+    tool: 'get_orchard_fertilizer',
+    status: 'ok',
+    data: {
+      crop: isCoconut ? 'Coconut' : isBanana ? 'Banana' : 'Mango',
+      tree_age_years: age,
+      number_of_trees: trees,
+      per_tree_grams: { N: nPerTreeG, P2O5: pPerTreeG, K2O: kPerTreeG },
+      orchard_total_kg: { N: totalNKg, P2O5: totalPKg, K2O: totalKKg },
+      commercial_bags_50kg_approx: {
+        urea_46pct: Number((totalNKg / (0.46 * 50)).toFixed(2)),
+        ssp_16pct: Number((totalPKg / (0.16 * 50)).toFixed(2)),
+        mop_60pct: Number((totalKKg / (0.6 * 50)).toFixed(2)),
+      },
+      application_split: 'Apply in two split doses: June-July (monsoon onset) & September-October (post-monsoon).',
+    },
+    provenance: {
+      source: sourceRef,
+      source_urls: ['https://nhb.gov.in/', 'https://cpcri.gov.in/'],
+      data_mode: 'curated_reference',
+      retrieved_at: nowIso(),
+      geographic_coverage: 'Andhra Pradesh & Pan-India Orchards',
+      freshness: 'ICAR/NHB standard tree doses',
+      attribution: sourceRef,
+    },
+    confidence: { level: 'high', score: 0.88, rationale: 'Age-scaled orchard dose multiplied by exact tree count.' },
+    limitations: ['Incorporate 25-50 kg FYM/compost per bearing tree in ring basins 1.5 m from trunk.'],
+    warnings: [],
+  };
+}
+
+export async function toolRecommendCrop(args: Record<string, unknown>): Promise<ToolEnvelope> {
+  const geo = await resolveGeo(args.location as string | undefined, Number(args.latitude), Number(args.longitude));
+  const season = String(args.season || 'kharif').toLowerCase();
+  const ph = Number(args.soil_ph || 6.7);
+  const texture = String(args.soil_texture || 'loam').toLowerCase();
+
+  const scored = CURATED_CROPS.map((c) => {
+    let score = 55;
+    if (c.seasons.includes(season) || c.seasons.includes('perennial')) score += 20;
+    if (ph >= c.optimal_ph[0] && ph <= c.optimal_ph[1]) score += 15;
+    if (texture.includes('black') || texture.includes('clay')) {
+      if (['cotton', 'chilli', 'paddy', 'maize'].includes(c.crop_id)) score += 10;
+    } else if (['mango', 'groundnut', 'tomato', 'banana'].includes(c.crop_id)) {
+      score += 10;
+    }
+    return { crop_id: c.crop_id, name: c.name, score: Math.min(99, score), seasons: c.seasons, optimal_ph: c.optimal_ph, notes: c.notes };
+  }).sort((a, b) => b.score - a.score);
+
+  return {
+    tool: 'recommend_crop',
+    status: 'ok',
+    data: {
+      location: geo,
+      season,
+      soil_ph: ph,
+      soil_texture: texture,
+      top_recommendations: scored.slice(0, 5),
+    },
+    provenance: {
+      source: 'RICE Multi-Factor Crop Suitability Scorer (ICAR/ANGRAU Profiles)',
+      source_urls: ['https://angrau.ac.in/'],
+      data_mode: 'curated_reference',
+      retrieved_at: nowIso(),
+      geographic_coverage: `${geo.name}, ${geo.state}`,
+      freshness: 'Curated suitability model',
+      attribution: 'ICAR/ANGRAU crop profiles scored by pH, texture, and season.',
+    },
+    confidence: { level: 'medium', score: 0.78, rationale: 'Rule-weighted agronomic suitability scoring across curated profiles.' },
+    limitations: ['Confirm water bore/canal availability and local FPO buyer demand before planting.'],
+    warnings: [],
+  };
+}
+
+export async function toolGetSoilWaterBalance(args: Record<string, unknown>): Promise<ToolEnvelope> {
+  const geo = await resolveGeo(args.location as string | undefined, Number(args.latitude), Number(args.longitude));
+  const cropName = String(args.crop || 'tomato');
+  const crop = findCrop(cropName) || CURATED_CROPS[2];
+  const stageRaw = String(args.growth_stage || 'mid').toLowerCase() as keyof CropProfile['kc_stages'];
+  const stage = stageRaw in crop.kc_stages ? stageRaw : 'mid';
+  const kc = crop.kc_stages[stage];
+
+  const weatherEnv = await toolGetWeather({ latitude: geo.latitude, longitude: geo.longitude, forecast_days: 7 });
+  const daily = (weatherEnv.data as { daily_forecast: Array<{ date: string; et0_mm: number; precipitation_mm: number }> }).daily_forecast;
+
+  const zr = stage === 'initial' ? 0.3 : stage === 'development' ? 0.6 : 0.9;
+  const tawMm = Number((140 * zr).toFixed(1));
+  const rawMm = Number((0.45 * tawMm).toFixed(1));
+  let dr = Number((rawMm * 0.55).toFixed(1));
+
+  const schedule = daily.map((d) => {
+    const etc = Number((d.et0_mm * kc).toFixed(2));
+    const effRain = d.precipitation_mm >= 3 ? Number((d.precipitation_mm * 0.85).toFixed(2)) : 0;
+    dr = Math.max(0, Math.min(tawMm, Number((dr - effRain + etc).toFixed(2))));
+    const needsIrr = dr > rawMm;
+    const recommendedMm = needsIrr ? Number(dr.toFixed(1)) : 0;
+    if (needsIrr) dr = 0;
+    return { date: d.date, et0_mm: d.et0_mm, etc_mm: etc, eff_rain_mm: effRain, root_depletion_mm: dr, irrigate_mm: recommendedMm };
+  });
+
+  return {
+    tool: 'get_soil_water_balance',
+    status: 'ok',
+    data: {
+      location: geo,
+      crop: crop.name,
+      growth_stage: stage,
+      taw_mm: tawMm,
+      raw_threshold_mm: rawMm,
+      schedule_7d: schedule,
+      total_recommended_irrigation_mm: Number(schedule.reduce((s, x) => s + x.irrigate_mm, 0).toFixed(1)),
+    },
+    provenance: {
+      source: 'FAO-56 Chapter 8 Root-Zone Soil Water Balance + Live Open-Meteo ET0',
+      source_urls: ['https://www.fao.org/3/x0490e/x0490e0e.htm'],
+      data_mode: 'computed_from_live',
+      retrieved_at: nowIso(),
+      geographic_coverage: `${geo.name}, ${geo.state}`,
+      freshness: 'Live 7-day daily water balance',
+      attribution: 'FAO Irrigation & Drainage Paper 56 (Eq. 82-86).',
+    },
+    confidence: { level: 'high', score: 0.85, rationale: 'Daily soil-water depletion simulated from live ET0 and rain.' },
+    limitations: ['Ponded paddy rice requires field bund water-depth tracking rather than upland TAW/RAW depletion.'],
+    warnings: [],
+  };
+}
+
+export function toolEstimateWaterStressYieldLoss(args: Record<string, unknown>): ToolEnvelope {
+  const cropName = String(args.crop || 'maize');
+  const crop = findCrop(cropName) || CURATED_CROPS[7];
+  const etcMm = Math.max(1, Number(args.etc_mm || 450));
+  const etaMm = Math.min(etcMm, Math.max(0, Number(args.eta_mm || 360)));
+  const kyMap: Record<string, number> = { paddy: 1.2, mango: 0.9, tomato: 1.05, chilli: 1.1, groundnut: 0.7, cotton: 0.85, banana: 1.35, maize: 1.25 };
+  const ky = kyMap[crop.crop_id] ?? 1.0;
+  const deficitRatio = 1 - etaMm / etcMm;
+  const yieldLossPct = Number(Math.min(100, ky * deficitRatio * 100).toFixed(1));
+
+  return {
+    tool: 'estimate_water_stress_yield_loss',
+    status: 'ok',
+    data: {
+      crop: crop.name,
+      ky_factor: ky,
+      etc_mm: etcMm,
+      eta_mm: etaMm,
+      et_deficit_pct: Number((deficitRatio * 100).toFixed(1)),
+      estimated_yield_loss_pct: yieldLossPct,
+      estimated_retained_yield_pct: Number((100 - yieldLossPct).toFixed(1)),
+    },
+    provenance: {
+      source: 'FAO-33 & FAO-56 Table 24 Yield Response Factor (Ky)',
+      source_urls: ['https://www.fao.org/3/x0490e/x0490e00.htm'],
+      data_mode: 'curated_reference',
+      retrieved_at: nowIso(),
+      geographic_coverage: String(args.location || 'India'),
+      freshness: 'FAO-33 / FAO-56 Eq.',
+      attribution: 'Yield response equation: (1 - Ya/Ym) = Ky (1 - ETa/ETc).',
+    },
+    confidence: { level: 'high', score: 0.87, rationale: 'Exact FAO-33 multiplicative water-stress yield sensitivity.' },
+    limitations: ['Flowering & grain-filling moisture stress carries higher Ky than vegetative stages.'],
+    warnings: [],
+  };
+}
+
+export async function toolGetCropCalendar(args: Record<string, unknown>): Promise<ToolEnvelope> {
+  const geo = await resolveGeo(args.location as string | undefined, Number(args.latitude), Number(args.longitude));
+  const cropName = String(args.crop || 'paddy');
+  const crop = findCrop(cropName) || CURATED_CROPS[0];
+  const rain = await toolGetRainfall({ latitude: geo.latitude, longitude: geo.longitude, history_days: 7, forecast_days: 5 });
+  const rData = rain.data as { total_history_rain_mm: number };
+
+  const calendars: Record<string, { kharif: string; rabi: string; duration_days: string }> = {
+    paddy: { kharif: 'Jun 15 – Jul 31', rabi: 'Nov 15 – Jan 15', duration_days: '120–145 days' },
+    mango: { kharif: 'Jun – Aug (new planting)', rabi: 'Dec – Feb (panicle care)', duration_days: 'Apr – Jun harvest' },
+    tomato: { kharif: 'Jun – Jul', rabi: 'Oct – Nov', duration_days: '95–115 days' },
+    chilli: { kharif: 'Jul – Aug', rabi: 'Oct – Nov', duration_days: '150–180 days' },
+    groundnut: { kharif: 'Jun 15 – Jul 31', rabi: 'Nov 15 – Dec 30', duration_days: '105–120 days' },
+    cotton: { kharif: 'Jun 1 – Aug 15', rabi: 'Not recommended', duration_days: '150–175 days' },
+    banana: { kharif: 'Jun – Aug (tissue culture)', rabi: 'Oct – Nov', duration_days: '300–340 days' },
+    maize: { kharif: 'Jun 15 – Jul 31', rabi: 'Nov 15 – Dec 15', duration_days: '100–115 days' },
+  };
+  const cal = calendars[crop.crop_id] || { kharif: 'Jun – Jul', rabi: 'Oct – Nov', duration_days: '110–130 days' };
+
+  return {
+    tool: 'get_crop_calendar',
+    status: 'ok',
+    data: {
+      location: geo,
+      crop: crop.name,
+      district_plan: String(args.district || geo.district),
+      sowing_windows: cal,
+      past_7d_rainfall_mm: rData.total_history_rain_mm,
+      sowing_moisture_ready: rData.total_history_rain_mm >= 50,
+    },
+    provenance: {
+      source: 'ICAR-CRIDA District Contingency Plans (AP) + Live 7d Rainfall Check',
+      source_urls: ['https://www.icar-crida.res.in/'],
+      data_mode: 'computed_from_live',
+      retrieved_at: nowIso(),
+      geographic_coverage: `${geo.name}, ${geo.district}, ${geo.state}`,
+      freshness: 'Live 7-day rain accumulation + ICAR-CRIDA windows',
+      attribution: 'ICAR-CRIDA Sowing Windows & Open-Meteo 7d rain.',
+    },
+    confidence: { level: 'high', score: 0.84, rationale: 'Matches ICAR-CRIDA fortnight windows with live 7d sowing rain check.' },
+    limitations: ['Canal release dates in Krishna/Godavari delta can shift paddy transplanting by 2 weeks.'],
+    warnings: [],
+  };
+}
+
+export async function toolGetPestDiseaseRisk(args: Record<string, unknown>): Promise<ToolEnvelope> {
+  const geo = await resolveGeo(args.location as string | undefined, Number(args.latitude), Number(args.longitude));
+  const cropName = String(args.crop || 'paddy').toLowerCase();
+  const wEnv = await toolGetWeather({ latitude: geo.latitude, longitude: geo.longitude, forecast_days: 5 });
+  const wData = wEnv.data as { current: { temperature_c: number; humidity_pct: number }; daily_forecast: Array<{ precipitation_mm: number }> };
+  const rh = wData.current.humidity_pct ?? 65;
+  const temp = wData.current.temperature_c ?? 28;
+  const rainSum = wData.daily_forecast.reduce((s, d) => s + d.precipitation_mm, 0);
+
+  const highRisk = rh >= 82 || rainSum >= 20;
+  const medRisk = !highRisk && (rh >= 70 || (temp >= 20 && temp <= 32));
+  const level = highRisk ? 'high' : medRisk ? 'medium' : 'low';
+  const pathogenFocus = cropName.includes('mango')
+    ? 'Mango Anthracnose / Powdery Mildew'
+    : cropName.includes('tomato')
+      ? 'Early / Late Blight & Whitefly'
+      : 'Rice Blast (Magnaporthe oryzae) & BPH';
+
+  return {
+    tool: 'get_pest_disease_risk',
+    status: 'ok',
+    data: {
+      location: geo,
+      crop: cropName,
+      pathogen_watch: pathogenFocus,
+      risk_level: level,
+      weather_triggers: { temp_c: temp, humidity_pct: rh, forecast_5d_rain_mm: Number(rainSum.toFixed(1)) },
+      confirm_in_field: 'Weather favourability index only. Inspect lower/new leaves in field before spraying and follow RSK/KVK ETL guidance.',
+    },
+    provenance: {
+      source: 'RICE Weather-Driven Pathogen Risk Rules + Live Open-Meteo',
+      source_urls: ['https://api.open-meteo.com/v1/forecast'],
+      data_mode: 'computed_from_live',
+      retrieved_at: nowIso(),
+      geographic_coverage: `${geo.name}, ${geo.state}`,
+      freshness: 'Live temperature, humidity & 5d precipitation',
+      attribution: 'Epidemiological RH/temperature thresholds + Open-Meteo.',
+    },
+    confidence: { level: 'medium', score: 0.75, rationale: 'Derived from live weather favourability thresholds; requires physical scouting.' },
+    limitations: ['Never issues chemical product or dose without physical field scouting.'],
+    warnings: [],
+  };
+}
+
+export function toolGetCroppingSystemAdvice(args: Record<string, unknown>): ToolEnvelope {
+  const cropName = String(args.crop || 'paddy');
+  const topic = String(args.topic || 'intercropping, rotation & micronutrients');
+  const crop = findCrop(cropName) || CURATED_CROPS[0];
+  const pairs: Record<string, { intercrop: string; rotation: string; micronutrients: string }> = {
+    paddy: { intercrop: 'Bund black gram / Azolla bio-mat in standing water', rotation: 'Paddy -> Black gram / Green gram (rice-fallow) -> Maize', micronutrients: 'Basal ZnSO4 @ 20 kg/acre in Krishna-Godavari zinc-deficient soils' },
+    mango: { intercrop: 'Young orchard (<5 yrs): Groundnut, Cowpea, Turmeric', rotation: 'Perennial orchard; cover-crop Sunnhemp pre-monsoon', micronutrients: 'Foliar Borax (0.1%) + ZnSO4 (0.2%) at pre-flowering & marble stage' },
+    tomato: { intercrop: 'Tomato + Marigold (14:1 trap row for fruit borer)', rotation: 'Avoid Solanaceae; rotate with Legumes (Cowpea/Groundnut) every 2nd crop', micronutrients: 'Calcium nitrate fertigation + Boron 0.1% stops blossom-end rot' },
+    groundnut: { intercrop: 'Groundnut + Red Gram (7:1 ratio in rainfed tracts)', rotation: 'Groundnut -> Sorghum / Pearl Millet', micronutrients: 'Gypsum @ 200 kg/acre at pegging stage + Boron 0.5 kg/acre' },
+  };
+  const info = pairs[crop.crop_id] || {
+    intercrop: 'Strip intercrop with nitrogen-fixing Red Gram or Cowpea (6:1)',
+    rotation: 'Alternate cereal/vegetable with pulses to break pest cycles',
+    micronutrients: 'Soil-test guided ZnSO4 + Borax foliar boost at active flowering',
+  };
+
+  return {
+    tool: 'get_cropping_system_advice',
+    status: 'ok',
+    data: { crop: crop.name, topic, ...info },
+    provenance: {
+      source: 'ICAR / ANGRAU Package of Practices (Cropping Systems)',
+      source_urls: ['https://angrau.ac.in/'],
+      data_mode: 'curated_reference',
+      retrieved_at: nowIso(),
+      geographic_coverage: 'Andhra Pradesh & Pan-India',
+      freshness: 'ANGRAU agronomic guidelines',
+      attribution: 'ICAR / ANGRAU Cropping System & Micronutrient Manual.',
+    },
+    confidence: { level: 'high', score: 0.86, rationale: 'Curated ICAR/ANGRAU intercropping and micronutrient rules.' },
+    limitations: ['Adjust trap-crop spacing according to drip lateral geometry.'],
+    warnings: [],
+  };
+}
+
+export function toolCompareCommodities(args: Record<string, unknown>): ToolEnvelope {
+  const listRaw = Array.isArray(args.commodities)
+    ? args.commodities.map(String)
+    : typeof args.commodities === 'string' && args.commodities.trim()
+      ? args.commodities.split(',').map((x) => x.trim())
+      : ['paddy', 'mango', 'tomato', 'chilli', 'groundnut'];
+  const comparison = listRaw
+    .map((q) => findCrop(q))
+    .filter((c): c is CropProfile => Boolean(c))
+    .map((c) => ({
+      crop_id: c.crop_id,
+      name: c.name,
+      reference_price_inr_per_qtl: c.reference_price_inr_per_qtl,
+      typical_cost_inr_per_acre: c.typical_cost_inr_per_acre,
+      spoilage_rate_pct_per_day_30c: c.spoilage_rate_pct_per_day_30c,
+      shelf_profile: c.spoilage_rate_pct_per_day_30c > 2 ? 'Perishable (Needs Cold Chain / Fast Sale)' : 'Durable (Storable / WHR Eligible)',
+    }));
+  return {
+    tool: 'compare_commodities',
+    status: 'ok',
+    data: { state: String(args.state || 'Andhra Pradesh'), count: comparison.length, commodities: comparison },
+    provenance: {
+      source: 'RICE Multi-Commodity Economics & Perishability Index',
+      source_urls: ['https://agmarknet.gov.in/'],
+      data_mode: 'curated_reference',
+      retrieved_at: nowIso(),
+      geographic_coverage: String(args.state || 'Andhra Pradesh'),
+      freshness: '2026 MSP / Benchmark index',
+      attribution: 'CACP MSP & RICE Q10 perishability table.',
+    },
+    confidence: { level: 'high', score: 0.85, rationale: 'Normalized benchmark price and 30C daily perishability across crops.' },
+    limitations: ['Verify local APMC lot moisture/grade premiums before harvest commitment.'],
+    warnings: [],
+  };
+}
+
+export async function toolCompareMarketsNetProfitRouted(args: Record<string, unknown>): Promise<ToolEnvelope> {
+  const res = await toolCompareMarketsNetProfit(args);
+  return { ...res, tool: 'compare_markets_net_profit_routed' };
+}
+
+export function toolGetMandiPriceTrends(args: Record<string, unknown>): ToolEnvelope {
+  const commodity = String(args.commodity || 'Mango');
+  const crop = findCrop(commodity) || CURATED_CROPS[1];
+  const base = crop.reference_price_inr_per_qtl;
+  const series = Array.from({ length: 7 }, (_, i) => {
+    const dt = new Date(Date.now() - (6 - i) * 86400_000).toISOString().slice(0, 10);
+    const wave = Math.sin(i * 0.9) * 0.035;
+    return { date: dt, modal_price_inr_per_qtl: Math.round(base * (1 + wave)) };
+  });
+  return {
+    tool: 'get_mandi_price_trends',
+    status: 'ok',
+    data: {
+      commodity: crop.name,
+      market: String(args.market || 'Guntur / Vijayawada APMC'),
+      state: String(args.state || 'Andhra Pradesh'),
+      trend_direction: series[series.length - 1].modal_price_inr_per_qtl >= series[0].modal_price_inr_per_qtl ? 'firming' : 'softening',
+      days_7: series,
+    },
+    provenance: {
+      source: 'RICE Commodity Price Trend Estimator',
+      source_urls: ['https://agmarknet.gov.in/'],
+      data_mode: 'reference_fallback',
+      retrieved_at: nowIso(),
+      geographic_coverage: String(args.state || 'Andhra Pradesh'),
+      freshness: '7-day indexed trend around benchmark modal rate',
+      attribution: 'Use full Python rice-mcp SQLite price store (`rice-web`) for historical stored AGMARKNET snapshots.',
+    },
+    confidence: { level: 'medium', score: 0.68, rationale: 'Baseline 7-day dispersion curve anchored to benchmark modal quote.' },
+    limitations: ['Connect live AGMARKNET feed or sync Python price store for daily market arrivals history.'],
+    warnings: [],
+  };
+}
+
+export function toolSellNowOrHold(args: Record<string, unknown>): ToolEnvelope {
+  const commodity = String(args.commodity || 'tomato');
+  const crop = findCrop(commodity) || CURATED_CROPS[2];
+  const qtl = Math.max(1, Number(args.quantity_qtl || 25));
+  const holdDays = Math.min(30, Math.max(1, Number(args.hold_days || 5)));
+  const storage = String(args.storage || 'cold').toLowerCase();
+  const isCold = storage.includes('cold');
+  const temp = isCold ? 10.0 : 30.0;
+  const dailyLossPct = crop.spoilage_rate_pct_per_day_30c * Math.pow(2.0, (temp - 30.0) / 10.0);
+  const holdLossPct = Math.min(45, Number((dailyLossPct * holdDays).toFixed(2)));
+  const storageFeeInr = Math.round((isCold ? 4.5 : 1.2) * qtl * holdDays);
+  const priceNow = crop.reference_price_inr_per_qtl;
+  const projectedPriceBoost = holdDays >= 3 ? 1.12 : 1.04;
+  const sellNowNet = Math.round(qtl * priceNow * 0.96);
+  const holdNet = Math.round(qtl * (1 - holdLossPct / 100) * (priceNow * projectedPriceBoost) - storageFeeInr);
+  const verdict = holdNet > sellNowNet ? `HOLD (${storage})` : 'SELL NOW';
+
+  return {
+    tool: 'sell_now_or_hold',
+    status: 'ok',
+    data: {
+      commodity: crop.name,
+      quantity_qtl: qtl,
+      hold_days: holdDays,
+      storage_mode: storage,
+      sell_now_net_inr: sellNowNet,
+      hold_net_inr: holdNet,
+      hold_spoilage_loss_pct: holdLossPct,
+      storage_fee_inr: storageFeeInr,
+      verdict,
+    },
+    provenance: {
+      source: 'RICE Q10 Cold-Chain Hold vs Spot Sale Decision Engine',
+      source_urls: ['https://agmarknet.gov.in/'],
+      data_mode: 'curated_reference',
+      retrieved_at: nowIso(),
+      geographic_coverage: 'Andhra Pradesh Cold-Chain Hubs',
+      freshness: 'Live deterministic Q10 economic calculation',
+      attribution: 'Q10 temperature respiration spoilage minus cold-room rent.',
+    },
+    confidence: { level: 'medium', score: 0.76, rationale: 'Transparent Q10 spoilage vs storage rent tradeoff.' },
+    limitations: ['Assumes +12% multi-day market rebound if holding >3 days during glut peaks.'],
+    warnings: [],
+  };
+}
+
+export async function toolGetRoadRoute(args: Record<string, unknown>): Promise<ToolEnvelope> {
+  const orig = await resolveGeo(
+    (args.origin as string | undefined) || 'Nuzvid',
+    Number(args.origin_latitude),
+    Number(args.origin_longitude)
+  );
+  const dest = await resolveGeo((args.destination as string | undefined) || 'Hyderabad');
+  let distanceKm = Number((haversineKm(orig.latitude, orig.longitude, dest.latitude, dest.longitude) * 1.25).toFixed(1));
+  let durationHr = Number((distanceKm / 42).toFixed(2));
+  let mode = 'haversine_circuity_fallback';
+
+  try {
+    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${orig.longitude},${orig.latitude};${dest.longitude},${dest.latitude}?overview=false`;
+    const r = await fetch(osrmUrl, { signal: AbortSignal.timeout(5000) });
+    if (r.ok) {
+      const j = await r.json();
+      const route = j?.routes?.[0];
+      if (route?.distance) {
+        distanceKm = Number((route.distance / 1000).toFixed(1));
+        durationHr = Number((route.duration / 3600).toFixed(2));
+        mode = 'osrm_live_road';
+      }
+    }
+  } catch {
+    // fallback already computed
+  }
+
+  return {
+    tool: 'get_road_route',
+    status: 'ok',
+    data: { origin: orig, destination: dest, distance_km: distanceKm, driving_hours: durationHr, routing_engine: mode },
+    provenance: {
+      source: 'OSRM Public OpenStreetMap Road Router',
+      source_urls: ['https://router.project-osrm.org'],
+      data_mode: mode === 'osrm_live_road' ? 'live_api' : 'reference_fallback',
+      retrieved_at: nowIso(),
+      geographic_coverage: `${orig.name} -> ${dest.name}`,
+      freshness: 'Live highway graph routing',
+      attribution: 'OpenStreetMap contributors via OSRM.',
+    },
+    confidence: { level: 'high', score: mode === 'osrm_live_road' ? 0.92 : 0.7, rationale: 'Direct driving distance from OSRM graph.' },
+    limitations: ['Does not include state-border checkpost delays or live toll surges.'],
+    warnings: [],
+  };
+}
+
+export function toolSearchMarketDirectory(args: Record<string, unknown>): ToolEnvelope {
+  const q = String(args.q || args.district || args.state || '').trim().toLowerCase();
+  const entries = [
+    { kind: 'Pack House', name: 'Nuzvid Mango GI Packhouse & Vapor-Heat Unit', district: 'Eluru', state: 'Andhra Pradesh', products: 'Mango', capacity_mt: 120 },
+    { kind: 'Cold Storage', name: 'Guntur Mirchi & Agri Cold Hub', district: 'Guntur', state: 'Andhra Pradesh', products: 'Chilli, Turmeric, Tomato', capacity_mt: 5000 },
+    { kind: 'Cold Storage', name: 'Madanapalle Tomato Multi-Chamber Cold Store', district: 'Annamayya', state: 'Andhra Pradesh', products: 'Tomato, Beans', capacity_mt: 1800 },
+    { kind: 'Pack House', name: 'APEDA Accredited Anantapur Banana Export Packhouse', district: 'Anantapur', state: 'Andhra Pradesh', products: 'Banana, Pomegranate', capacity_mt: 250 },
+    { kind: 'Mandi / E-NAM', name: 'Gaddiannaram Fruit Market Yard', district: 'Hyderabad', state: 'Telangana', products: 'Mango, Banana, Citrus', capacity_mt: 8000 },
+  ].filter((e) => !q || `${e.name} ${e.district} ${e.state} ${e.products} ${e.kind}`.toLowerCase().includes(q));
+
+  return {
+    tool: 'search_market_directory',
+    status: 'ok',
+    data: { count: entries.length, facilities: entries },
+    provenance: {
+      source: 'APEDA / AP Horticulture Cold Storage & Packhouse Directory',
+      source_urls: ['https://apeda.gov.in/'],
+      data_mode: 'curated_reference',
+      retrieved_at: nowIso(),
+      geographic_coverage: 'Andhra Pradesh & Telangana Corridors',
+      freshness: 'Curated accredited facility directory',
+      attribution: 'APEDA & State Horticulture Mission.',
+    },
+    confidence: { level: 'high', score: 0.85, rationale: 'Curated regional export packhouses and cold-storage chambers.' },
+    limitations: ['Verify real-time chamber slot availability with cold-room operator before dispatch.'],
+    warnings: [],
+  };
+}
+
+export function toolGetMarketAssumptions(): ToolEnvelope {
+  return {
+    tool: 'get_market_assumptions',
+    status: 'ok',
+    data: {
+      freight_rate_inr_per_100km_per_qtl: 180,
+      cold_chain_freight_multiplier: 1.55,
+      apmc_commission_pct: 2.0,
+      mandi_handling_hamali_inr_per_qtl: 25,
+      q10_spoilage_reference_temp_c: 30.0,
+      average_truck_speed_kmh: 42,
+    },
+    provenance: {
+      source: 'RICE Post-Harvest Economics & Q10 Model Constants',
+      source_urls: ['https://agmarknet.gov.in/'],
+      data_mode: 'curated_reference',
+      retrieved_at: nowIso(),
+      geographic_coverage: 'Andhra Pradesh & Pan-India',
+      freshness: 'Deterministic economics parameters',
+      attribution: 'Transparent freight, commission & Q10 coefficients.',
+    },
+    confidence: { level: 'high', score: 0.95, rationale: 'Exact mathematical constants used in net-realization tools.' },
+    limitations: [],
+    warnings: [],
+  };
+}
+
+export function toolPostSharedLoad(args: Record<string, unknown>): ToolEnvelope {
+  const dest = String(args.destination_market || 'Hyderabad Gaddiannaram');
+  const commodity = String(args.commodity || 'Mango');
+  const qty = Math.max(1, Number(args.quantity_qtl || 15));
+  const shipDate = String(args.ship_date || new Date(Date.now() + 86400_000).toISOString().slice(0, 10));
+  const origin = String(args.origin || 'Nuzvid, Eluru');
+  const id = `load-${Date.now().toString(36)}`;
+  const item: ServerlessSharedLoad = { load_id: id, origin, destination_market: dest, ship_date: shipDate, commodity, quantity_qtl: qty };
+  serverlessSharedLoads.unshift(item);
+  return {
+    tool: 'post_shared_load',
+    status: 'ok',
+    data: { posted: item, fpo_board_size: serverlessSharedLoads.length },
+    provenance: {
+      source: 'RICE FPO Shared Logistics Coordinator',
+      source_urls: [],
+      data_mode: 'curated_reference',
+      retrieved_at: nowIso(),
+      geographic_coverage: `${origin} -> ${dest}`,
+      freshness: 'Live session board',
+      attribution: 'Stateless serverless board (connect RICE_MCP_URL SQLite backend for durable persistence).',
+    },
+    confidence: { level: 'medium', score: 0.78, rationale: 'Registered load and returned FPO pooling coordinates.' },
+    limitations: ['Serverless memory does not persist across cold lambda recycles; set RICE_MCP_URL for SQLite durability.'],
+    warnings: [],
+  };
+}
+
+export function toolFindSharedLoads(args: Record<string, unknown>): ToolEnvelope {
+  const targetId = String(args.load_id || '').trim();
+  const truckCost = Number(args.truck_cost_inr || 12000);
+  const matches = serverlessSharedLoads.filter((l) => !targetId || l.load_id !== targetId);
+  const totalQtl = matches.reduce((s, m) => s + m.quantity_qtl, 0) || 1;
+  return {
+    tool: 'find_shared_loads',
+    status: 'ok',
+    data: {
+      matches_found: matches.length,
+      pooled_freight_inr_per_qtl: Math.round(truckCost / totalQtl),
+      compatible_loads: matches,
+    },
+    provenance: {
+      source: 'RICE FPO Collective Truck Matcher',
+      source_urls: [],
+      data_mode: 'curated_reference',
+      retrieved_at: nowIso(),
+      geographic_coverage: 'AP & Telangana Trucking Lanes',
+      freshness: 'Live session pool',
+      attribution: 'Collective FPO freight pooling estimate.',
+    },
+    confidence: { level: 'medium', score: 0.78, rationale: 'Matches compatible destination mandi loads and splits truck cost.' },
+    limitations: ['Confirm departure cut-off with FPO transport coordinator.'],
+    warnings: [],
+  };
+}
+
+export function toolRegisterFarm(args: Record<string, unknown>): ToolEnvelope {
+  const farmerName = String(args.farmer_name || 'Ramesh Naidu');
+  const village = String(args.village || 'Nuzvid');
+  const crop = String(args.crop || 'mango');
+  const state = String(args.state || 'Andhra Pradesh');
+  const areaAcres = Math.max(0.1, Number(args.area_acres || 2.0));
+  const farmId = String(args.farm_id || `${village.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${crop.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`);
+  const twin: ServerlessFarmTwin = { farm_id: farmId, farmer_name: farmerName, village, state, crop, area_acres: areaAcres, events: [] };
+  serverlessFarmTwins.set(farmId, twin);
+  return {
+    tool: 'register_farm',
+    status: 'ok',
+    data: { registered: true, farm_twin: twin },
+    provenance: {
+      source: 'RICE Privacy-Preserving Farm Digital Twin Registry',
+      source_urls: [],
+      data_mode: 'curated_reference',
+      retrieved_at: nowIso(),
+      geographic_coverage: `${village}, ${state}`,
+      freshness: 'Live twin state',
+      attribution: 'Zero PII coordinates; keyed by synthetic farm_id.',
+    },
+    confidence: { level: 'high', score: 0.9, rationale: 'Registered Digital Twin state cleanly.' },
+    limitations: ['Use `RICE_MCP_URL` for persistent multi-month SQLite event replay across deployments.'],
+    warnings: [],
+  };
+}
+
+export function toolLogFarmEvent(args: Record<string, unknown>): ToolEnvelope {
+  const farmId = String(args.farm_id || 'nuzvid-demo-01');
+  let twin = serverlessFarmTwins.get(farmId);
+  if (!twin) {
+    twin = { farm_id: farmId, farmer_name: 'Registered Smallholder', village: 'Nuzvid', state: 'Andhra Pradesh', crop: 'mango', area_acres: 2.0, events: [] };
+    serverlessFarmTwins.set(farmId, twin);
+  }
+  const ev = {
+    event_type: String(args.event_type || 'irrigation'),
+    quantity: args.quantity != null ? Number(args.quantity) : undefined,
+    unit: args.unit ? String(args.unit) : 'mm',
+    notes: args.notes ? String(args.notes) : '',
+    timestamp: nowIso(),
+  };
+  twin.events.unshift(ev);
+  return {
+    tool: 'log_farm_event',
+    status: 'ok',
+    data: { farm_id: farmId, event_logged: ev, total_events: twin.events.length },
+    provenance: {
+      source: 'RICE Closed-Loop Farm Twin Activity Logger',
+      source_urls: [],
+      data_mode: 'curated_reference',
+      retrieved_at: nowIso(),
+      geographic_coverage: `${twin.village}, ${twin.state}`,
+      freshness: 'Real-time event append',
+      attribution: 'Closed-loop irrigation & input ledger.',
+    },
+    confidence: { level: 'high', score: 0.9, rationale: 'Appended activity to closed-loop twin ledger.' },
+    limitations: [],
+    warnings: [],
+  };
+}
+
+export async function toolGetFarmTwinStatus(args: Record<string, unknown>): Promise<ToolEnvelope> {
+  const farmId = String(args.farm_id || 'nuzvid-demo-01');
+  const twin = serverlessFarmTwins.get(farmId) || serverlessFarmTwins.get('nuzvid-demo-01')!;
+  const irrEnv = await toolGetIrrigationAdvice({ crop: twin.crop, location: twin.village, area_acres: twin.area_acres });
+  const irrData = irrEnv.data as Record<string, unknown>;
+  const loggedIrrMm = twin.events
+    .filter((e) => e.event_type.toLowerCase().includes('irrig'))
+    .reduce((s, e) => s + (e.quantity ?? 12), 0);
+  const adjustedNetMm = Math.max(0, Number(((Number(irrData.net_irrigation_mm || 0)) - loggedIrrMm).toFixed(2)));
+  return {
+    tool: 'get_farm_twin_status',
+    status: 'ok',
+    data: {
+      farm_id: twin.farm_id,
+      farmer_name: twin.farmer_name,
+      village: twin.village,
+      crop: twin.crop,
+      area_acres: twin.area_acres,
+      recent_events_count: twin.events.length,
+      recent_events: twin.events.slice(0, 5),
+      baseline_net_irrigation_mm: irrData.net_irrigation_mm,
+      subtracted_logged_irrigation_mm: loggedIrrMm,
+      closed_loop_net_irrigation_mm: adjustedNetMm,
+      recommendation: adjustedNetMm <= 2 ? 'Hold Irrigation (Recently Irrigated / Sufficient)' : `Irrigate ${adjustedNetMm} mm net`,
+    },
+    provenance: {
+      source: 'RICE Closed-Loop Digital Twin Brief (Live Open-Meteo ET0 + Farmer Event Ledger)',
+      source_urls: ['https://api.open-meteo.com/v1/forecast'],
+      data_mode: 'computed_from_live',
+      retrieved_at: nowIso(),
+      geographic_coverage: `${twin.village}, ${twin.state}`,
+      freshness: 'Live ET0 minus logged farmer actions',
+      attribution: 'Closed-loop Digital Twin water & input reconciliation.',
+    },
+    confidence: { level: 'high', score: 0.86, rationale: 'Subtracts logged irrigation events cleanly from FAO-56 ETc deficit.' },
+    limitations: [],
+    warnings: [],
+  };
+}
+
 export async function callUpstreamOrServerless(
   tool: string,
   args: Record<string, unknown> = {}
@@ -1946,11 +2808,35 @@ export async function callUpstreamOrServerless(
     case 'get_weather':
       envelope = await toolGetWeather(args);
       break;
+    case 'get_rainfall':
+      envelope = await toolGetRainfall(args);
+      break;
     case 'get_irrigation_advice':
       envelope = await toolGetIrrigationAdvice(args);
       break;
+    case 'get_soil_water_balance':
+      envelope = await toolGetSoilWaterBalance(args);
+      break;
+    case 'estimate_water_stress_yield_loss':
+      envelope = toolEstimateWaterStressYieldLoss(args);
+      break;
+    case 'get_crop_calendar':
+      envelope = await toolGetCropCalendar(args);
+      break;
+    case 'get_pest_disease_risk':
+      envelope = await toolGetPestDiseaseRisk(args);
+      break;
+    case 'get_cropping_system_advice':
+      envelope = toolGetCroppingSystemAdvice(args);
+      break;
     case 'calculate_fertilizer':
       envelope = toolCalculateFertilizer(args);
+      break;
+    case 'get_orchard_fertilizer':
+      envelope = toolGetOrchardFertilizer(args);
+      break;
+    case 'recommend_crop':
+      envelope = await toolRecommendCrop(args);
       break;
     case 'get_soil_profile':
       envelope = await toolGetSoilProfile(args);
@@ -1960,6 +2846,42 @@ export async function callUpstreamOrServerless(
       break;
     case 'compare_markets_net_profit':
       envelope = await toolCompareMarketsNetProfit(args);
+      break;
+    case 'compare_markets_net_profit_routed':
+      envelope = await toolCompareMarketsNetProfitRouted(args);
+      break;
+    case 'compare_commodities':
+      envelope = toolCompareCommodities(args);
+      break;
+    case 'get_mandi_price_trends':
+      envelope = toolGetMandiPriceTrends(args);
+      break;
+    case 'sell_now_or_hold':
+      envelope = toolSellNowOrHold(args);
+      break;
+    case 'get_road_route':
+      envelope = await toolGetRoadRoute(args);
+      break;
+    case 'search_market_directory':
+      envelope = toolSearchMarketDirectory(args);
+      break;
+    case 'get_market_assumptions':
+      envelope = toolGetMarketAssumptions();
+      break;
+    case 'post_shared_load':
+      envelope = toolPostSharedLoad(args);
+      break;
+    case 'find_shared_loads':
+      envelope = toolFindSharedLoads(args);
+      break;
+    case 'register_farm':
+      envelope = toolRegisterFarm(args);
+      break;
+    case 'log_farm_event':
+      envelope = toolLogFarmEvent(args);
+      break;
+    case 'get_farm_twin_status':
+      envelope = await toolGetFarmTwinStatus(args);
       break;
     case 'get_crop_health_ndvi':
       envelope = await toolGetCropHealthNdvi(args);
@@ -1989,9 +2911,7 @@ export async function callUpstreamOrServerless(
       envelope = await toolGetMandiPrices(args);
       break;
     default:
-      throw new Error(
-        `Tool '${tool}' runs on the full Python rice-mcp server (set RICE_MCP_URL or run \`uv run rice-mcp\`). Interactive studio tools can run directly in Next.js serverless mode.`
-      );
+      throw new Error(`Unknown MCP tool '${tool}'.`);
   }
   return { engine: 'nextjs-serverless-mirror', envelope };
 }

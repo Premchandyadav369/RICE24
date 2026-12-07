@@ -220,6 +220,7 @@ export default function RiceMcpStudio() {
 
   // Playground state
   const [selectedPresetId, setSelectedPresetId] = useState<string>('advisory');
+  const [customToolName, setCustomToolName] = useState<string | null>(null);
   const [argsState, setArgsState] = useState<Record<string, string | number | boolean>>(PRESET_CALLS[0].defaultArgs);
   const [runningTool, setRunningTool] = useState(false);
   const [toolError, setToolError] = useState<string | null>(null);
@@ -235,7 +236,7 @@ export default function RiceMcpStudio() {
   const [benchLoading, setBenchLoading] = useState(false);
   const [benchEngine, setBenchEngine] = useState<string>('');
   const [benchReport, setBenchReport] = useState<BenchReport | null>(null);
-  const [siteOrigin, setSiteOrigin] = useState('https://rice24.vercel.app');
+  const [siteOrigin, setSiteOrigin] = useState('https://rice-24.vercel.app');
 
   useEffect(() => {
     setSiteOrigin(window.location.origin);
@@ -245,6 +246,7 @@ export default function RiceMcpStudio() {
     () => PRESET_CALLS.find((p) => p.id === selectedPresetId) || PRESET_CALLS[0],
     [selectedPresetId]
   );
+  const activeToolName = customToolName || selectedPreset.tool;
 
   useEffect(() => {
     fetch('/api/rice-mcp')
@@ -258,9 +260,38 @@ export default function RiceMcpStudio() {
   const handleSelectPreset = (presetId: string) => {
     const p = PRESET_CALLS.find((x) => x.id === presetId);
     if (!p) return;
+    setCustomToolName(null);
     setSelectedPresetId(presetId);
     setArgsState({ ...p.defaultArgs });
     setToolError(null);
+  };
+
+  const handleSelectCatalogTool = (tool: McpToolDescriptor) => {
+    const preset = PRESET_CALLS.find((p) => p.tool === tool.name);
+    if (preset) {
+      handleSelectPreset(preset.id);
+      selectTab('playground');
+      return;
+    }
+    const defaults: Record<string, string | number | boolean> = {};
+    for (const param of tool.parameters) {
+      if (param === 'location' || param === 'origin' || param === 'origin_location') defaults[param] = 'Nuzvid';
+      else if (param === 'destination' || param === 'destination_market') defaults[param] = 'Hyderabad';
+      else if (param === 'crop' || param === 'commodity') defaults[param] = 'mango';
+      else if (param === 'state') defaults[param] = 'Andhra Pradesh';
+      else if (param === 'area_acres') defaults[param] = 2;
+      else if (param === 'quantity_qtl') defaults[param] = 25;
+      else if (param === 'question') defaults[param] = 'Should I irrigate my paddy plot tomorrow?';
+      else if (param === 'farm_id') defaults[param] = 'nuzvid-demo-01';
+      else if (param === 'event_type') defaults[param] = 'irrigation';
+      else if (param.includes('days')) defaults[param] = 7;
+      else if (param.includes('latitude') || param.includes('longitude')) continue;
+      else defaults[param] = '';
+    }
+    setCustomToolName(tool.name);
+    setArgsState(defaults);
+    setToolError(null);
+    selectTab('playground');
   };
 
   const executeTool = useCallback(
@@ -470,7 +501,7 @@ export default function RiceMcpStudio() {
               </h2>
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
                 {PRESET_CALLS.map((p) => {
-                  const active = selectedPresetId === p.id;
+                  const active = !customToolName && selectedPresetId === p.id;
                   return (
                     <button
                       key={p.id}
@@ -500,7 +531,7 @@ export default function RiceMcpStudio() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                executeTool(selectedPreset.tool, argsState);
+                executeTool(activeToolName, argsState);
               }}
               className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
             >
@@ -508,7 +539,7 @@ export default function RiceMcpStudio() {
                 <h2 className="text-sm font-semibold text-slate-900">
                   {isTe ? '2. పారామీటర్లు' : '2. Arguments'}
                 </h2>
-                <code className="font-mono text-[11px] text-[#0A3B1E]">{selectedPreset.tool}</code>
+                <code className="font-mono text-[11px] text-[#0A3B1E]">{activeToolName}</code>
               </div>
 
               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -556,7 +587,7 @@ export default function RiceMcpStudio() {
                 className="mt-4 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0A3B1E] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#082d17] disabled:opacity-60"
               >
                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{runningTool ? 'Executing MCP Tool...' : `Execute ${selectedPreset.tool}`}</span>
+                <span>{runningTool ? 'Executing MCP Tool...' : `Execute ${activeToolName}`}</span>
               </button>
             </form>
           </div>
@@ -701,19 +732,13 @@ export default function RiceMcpStudio() {
                     <span className="font-mono text-[10px] text-slate-500">
                       ({t.parameters.slice(0, 3).join(', ')}{t.parameters.length > 3 ? ', …' : ''})
                     </span>
-                    {t.interactiveInStudio && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const match = PRESET_CALLS.find((p) => p.tool === t.name);
-                          if (match) handleSelectPreset(match.id);
-                          selectTab('playground');
-                        }}
-                        className="cursor-pointer text-[11px] font-semibold text-[#0A3B1E] hover:underline"
-                      >
-                        Try Live →
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleSelectCatalogTool(t)}
+                      className="cursor-pointer text-[11px] font-semibold text-[#0A3B1E] hover:underline"
+                    >
+                      Try Live →
+                    </button>
                   </div>
                 </div>
               ))}
