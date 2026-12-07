@@ -924,33 +924,42 @@ export function toolCalculateFertilizer(args: Record<string, unknown>): ToolEnve
 
 export async function toolGetSoilProfile(args: Record<string, unknown>): Promise<ToolEnvelope> {
   const geo = await resolveGeo(args.location as string | undefined, Number(args.latitude), Number(args.longitude));
-  const offsets = [
-    [0, 0],
+  const primaryOffset = [0, 0] as const;
+  const fallbackOffsets = [
     [0.025, 0],
     [0, 0.025],
     [-0.025, 0],
     [0, -0.025],
-  ];
+  ] as const;
   let sgJson: Record<string, unknown> | null = null;
   let usedOffset = false;
 
-  for (const [dLat, dLon] of offsets) {
+  const fetchSoilAt = async (dLat: number, dLon: number) => {
+    const url =
+      `https://rest.isric.org/soilgrids/v2.0/properties/query?lon=${(geo.longitude + dLon).toFixed(4)}` +
+      `&lat=${(geo.latitude + dLat).toFixed(4)}&property=phh2o&property=soc&property=nitrogen&property=clay&property=sand&property=silt&depth=0-5cm&value=mean`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(3500) });
+    if (!res.ok) throw new Error(`SoilGrids HTTP ${res.status}`);
+    const data = await res.json();
+    const layers = (data?.properties?.layers || []) as Array<{ name: string; depths?: Array<{ values?: { mean?: number } }> }>;
+    const phLayer = layers.find((l) => l.name === 'phh2o');
+    if (typeof phLayer?.depths?.[0]?.values?.mean !== 'number') {
+      throw new Error('Urban mask / null pH pixel');
+    }
+    return { layers, usedOffset: dLat !== 0 || dLon !== 0 };
+  };
+
+  try {
+    const primary = await fetchSoilAt(primaryOffset[0], primaryOffset[1]);
+    sgJson = { layers: primary.layers };
+    usedOffset = primary.usedOffset;
+  } catch {
     try {
-      const url =
-        `https://rest.isric.org/soilgrids/v2.0/properties/query?lon=${(geo.longitude + dLon).toFixed(4)}` +
-        `&lat=${(geo.latitude + dLat).toFixed(4)}&property=phh2o&property=soc&property=nitrogen&property=clay&property=sand&property=silt&depth=0-5cm&value=mean`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(6500) });
-      if (!res.ok) continue;
-      const data = await res.json();
-      const layers = (data?.properties?.layers || []) as Array<{ name: string; depths?: Array<{ values?: { mean?: number } }> }>;
-      const phLayer = layers.find((l) => l.name === 'phh2o');
-      if (typeof phLayer?.depths?.[0]?.values?.mean === 'number') {
-        sgJson = { layers };
-        usedOffset = dLat !== 0 || dLon !== 0;
-        break;
-      }
+      const fallback = await Promise.any(fallbackOffsets.map(([dLat, dLon]) => fetchSoilAt(dLat, dLon)));
+      sgJson = { layers: fallback.layers };
+      usedOffset = fallback.usedOffset;
     } catch {
-      // try next offset
+      // All offsets failed; fall back to regional baseline
     }
   }
 
@@ -1607,8 +1616,16 @@ export async function toolAskRiceAgent(args: Record<string, unknown>): Promise<T
   const language = String(args.language || 'English');
   if (!question) throw new Error('question is required.');
 
-  const advisory = await toolGetAgriAdvisory({ crop: 'mango', location: 'Nuzvid', area_acres: 2, growth_stage: 'mid' });
-  const advData = advisory.data as Record<string, unknown>;
+  const [irrEnv, fertEnv, mandiEnv] = await Promise.all([
+    toolGetIrrigationAdvice({ crop: 'mango', location: 'Nuzvid', area_acres: 2, growth_stage: 'mid' }).catch(() => null),
+    Promise.resolve(toolCalculateFertilizer({ crop: 'mango', area_acres: 2 })),
+    toolGetMandiPrices({ commodity: 'Mango', state: 'Andhra Pradesh' }).catch(() => null),
+  ]);
+  const groundedFacts = {
+    irrigation: irrEnv?.data ?? null,
+    fertilizer: fertEnv.data,
+    mandi: mandiEnv?.data ?? null,
+  };
   const groqKey = getEnvKey('GROQ_API_KEY');
   let answer = '';
   let modelUsed = 'deterministic-grounding-fallback';
@@ -1626,12 +1643,12 @@ export async function toolAskRiceAgent(args: Record<string, unknown>): Promise<T
               content:
                 `You are RICE Copilot, answering ONLY farming questions in ${language}. Keep all irrigation liters, fertilizer bags, and prices strictly consistent with the provided RICE ToolEnvelope facts. Refuse non-farming/medical/legal questions politely.`,
             },
-            { role: 'user', content: `Question: ${question}\n\nGrounded RICE facts:\n${JSON.stringify(advData)}` },
+            { role: 'user', content: `Question: ${question}\n\nGrounded RICE facts:\n${JSON.stringify(groundedFacts)}` },
           ],
           temperature: 0.2,
           max_tokens: 450,
         }),
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(7000),
       });
       if (r.ok) {
         const j = await r.json();
@@ -1644,8 +1661,17 @@ export async function toolAskRiceAgent(args: Record<string, unknown>): Promise<T
   }
 
   if (!answer) {
-    answer = (advData.priority_actions as string[]).join('\n• ');
-    answer = `RICE Deterministic Summary (add GROQ_API_KEY for full conversational synthesis):\n• ${answer}`;
+    const irrD = irrEnv?.data as Record<string, unknown> | undefined;
+    const fertD = fertEnv.data as { commercial_products?: Array<{ product: string; bags_50kg: number }> };
+    const parts = [
+      irrD
+        ? `Irrigation: ${irrD.action_recommendation} (${irrD.gross_irrigation_mm} mm / ${irrD.total_water_liters} L)`
+        : 'Irrigation: schedule based on live ET0 and crop stage.',
+      fertD?.commercial_products
+        ? `Fertilizer: ${fertD.commercial_products.map((p) => `${p.product}: ${p.bags_50kg} bags`).join(', ')}`
+        : '',
+    ].filter(Boolean);
+    answer = `RICE Deterministic Summary:\n• ${parts.join('\n• ')}`;
   }
 
   return {
