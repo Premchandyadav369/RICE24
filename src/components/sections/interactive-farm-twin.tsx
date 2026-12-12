@@ -182,8 +182,8 @@ export default function InteractiveFarmTwin({
   onIrrigationModeChange,
   onSyncScenario,
 }: {
-  irrigationMode: 'rainfed' | 'borewell' | 'solar-drip';
-  onIrrigationModeChange?: (mode: 'rainfed' | 'borewell' | 'solar-drip') => void;
+  irrigationMode: 'rainfed' | 'borewell' | 'solar-drip' | 'agrivoltaics';
+  onIrrigationModeChange?: (mode: 'rainfed' | 'borewell' | 'solar-drip' | 'agrivoltaics') => void;
   onSyncScenario?: (payload: { realityId: string; rlRegime: WeatherRegime }) => void;
 }) {
   const { lang, activePlot, updatePlotFields, telemetry, syncLivePlotTelemetry } = useRiceOs();
@@ -302,7 +302,8 @@ export default function InteractiveFarmTwin({
     // Stage 2: Climate Gate Evaluation
     const isHeatDrought = tempC >= 35 && rainMm <= 6;
     const isStormBlight = rainMm >= 35 || windKmh >= 24 || (humidityPct >= 86 && rainMm >= 18);
-    const effectiveEt0 = +(Math.max(2.2, 3.1 + (tempC - 24) * 0.19 - humidityPct * 0.015)).toFixed(1);
+    const baseEt0 = Math.max(2.2, 3.1 + (tempC - 24) * 0.19 - humidityPct * 0.015);
+    const effectiveEt0 = +(baseEt0 * (irrigationMode === 'agrivoltaics' ? 0.64 : 1.0)).toFixed(1);
     const climateGateStatus = isStormBlight
       ? 'Storm / blight trigger'
       : isHeatDrought
@@ -317,7 +318,13 @@ export default function InteractiveFarmTwin({
     const pumpHours = +(dripTargetLiters / 12000).toFixed(1);
     const pondFillPct = Math.min(96, Math.max(18, Math.round(28 + (rainMm / 60) * 65)));
     const seasonWaterKl = Math.round(
-      (irrigationMode === 'solar-drip' ? 1150 : irrigationMode === 'borewell' ? 1780 : 320) * acres
+      (irrigationMode === 'agrivoltaics'
+        ? 760
+        : irrigationMode === 'solar-drip'
+        ? 1150
+        : irrigationMode === 'borewell'
+        ? 1780
+        : 320) * acres
     );
 
     // Stage 4: Phenology, NDVI & Spray Safety Gate
@@ -325,7 +332,14 @@ export default function InteractiveFarmTwin({
     const heatStress = tempC > 35 ? (tempC - 35) * 0.032 : 0;
     const droneIpmRelief = bioDroneDispatched ? 0.55 : 1.0;
     const pestStress = pestIdx > 32 ? (pestIdx - 32) * 0.0065 * droneIpmRelief : 0;
-    const dripMitigation = irrigationMode === 'solar-drip' ? 0.52 : irrigationMode === 'borewell' ? 0.72 : 1.0;
+    const dripMitigation =
+      irrigationMode === 'agrivoltaics'
+        ? 0.42
+        : irrigationMode === 'solar-drip'
+        ? 0.52
+        : irrigationMode === 'borewell'
+        ? 0.72
+        : 1.0;
 
     const totalLossRatio = Math.min(0.62, (moistureStress + heatStress) * dripMitigation + pestStress);
     const phFactor = Math.abs(activePlot.soilPh - 6.5) > 1.1 ? 0.93 : 1.0;
@@ -345,13 +359,25 @@ export default function InteractiveFarmTwin({
     const pmfbyPayoutInr = pmfbyTriggered ? Math.round(acres * 10500) : 0;
 
     // Stage 6: Final Economics, Carbon & OpenEnv RL Action Policy
-    const carbonTco2 = +(acres * (irrigationMode === 'solar-drip' ? 2.6 : 1.3)).toFixed(2);
+    const carbonTco2 = +(
+      acres * (irrigationMode === 'agrivoltaics' ? 3.8 : irrigationMode === 'solar-drip' ? 2.6 : 1.3)
+    ).toFixed(2);
     const carbonInr = Math.round(carbonTco2 * 18 * 84.5);
+    const cleanEnergyBonusInr = irrigationMode === 'agrivoltaics' ? Math.round(acres * 54000) : 0;
     const baseCost = Math.round(
-      acres * (irrigationMode === 'solar-drip' ? 16500 : irrigationMode === 'borewell' ? 19200 : 14800) +
+      acres *
+        (irrigationMode === 'agrivoltaics'
+          ? 15800
+          : irrigationMode === 'solar-drip'
+          ? 16500
+          : irrigationMode === 'borewell'
+          ? 19200
+          : 14800) +
         coldDivertQ * 55
     );
-    const grossRevenue = Math.round(spotSellQ * spotPricePerQ + coldDivertQ * coldReboundPerQ + carbonInr + pmfbyPayoutInr);
+    const grossRevenue = Math.round(
+      spotSellQ * spotPricePerQ + coldDivertQ * coldReboundPerQ + carbonInr + pmfbyPayoutInr + cleanEnergyBonusInr
+    );
     const netProfitInr = grossRevenue - baseCost;
 
     const rlRecommendation = {
@@ -951,8 +977,8 @@ export default function InteractiveFarmTwin({
                   Computes evapotranspiration ET₀ ({model.effectiveEt0} mm/d) across {activePlot.acres} ac and dispatches solar drip vs borewell.
                 </p>
 
-                <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-slate-900/10 bg-white p-1">
-                  {(['rainfed', 'borewell', 'solar-drip'] as const).map((m) => (
+                <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-slate-900/10 bg-white p-1 sm:grid-cols-4">
+                  {(['rainfed', 'borewell', 'solar-drip', 'agrivoltaics'] as const).map((m) => (
                     <button
                       key={m}
                       type="button"
@@ -961,7 +987,7 @@ export default function InteractiveFarmTwin({
                         irrigationMode === m ? 'bg-[#0F5132] text-white' : 'text-slate-700 hover:bg-slate-100'
                       }`}
                     >
-                      {m}
+                      {m === 'agrivoltaics' ? 'agrivoltaics' : m}
                     </button>
                   ))}
                 </div>

@@ -67,7 +67,7 @@ export default function DigitalTwinMultiverse() {
   const isTe = lang === 'te';
   const acres = plot.acres;
   const soilPh = plot.soilPh;
-  const [irrigationMode, setIrrigationMode] = useState<'rainfed' | 'borewell' | 'solar-drip'>('solar-drip');
+  const [irrigationMode, setIrrigationMode] = useState<'rainfed' | 'borewell' | 'solar-drip' | 'agrivoltaics'>('solar-drip');
   const [activeRealityId, setActiveRealityId] = useState<string>('R2');
   const [compareRealityId, setCompareRealityId] = useState<string>('R1');
   const [autoCycle, setAutoCycle] = useState<boolean>(false);
@@ -108,7 +108,13 @@ export default function DigitalTwinMultiverse() {
     const baseYieldQ = Math.round(acres * baseQPerAcre);
     const basePrice = plot.modalPricePerQ;
     const baseCostPerAcre =
-      irrigationMode === 'solar-drip' ? 16500 : irrigationMode === 'borewell' ? 19200 : 14800;
+      irrigationMode === 'agrivoltaics'
+        ? 15800
+        : irrigationMode === 'solar-drip'
+        ? 16500
+        : irrigationMode === 'borewell'
+        ? 19200
+        : 14800;
     const baseCost = Math.round(acres * baseCostPerAcre);
     const phPenalty = Math.abs(soilPh - 6.5) > 1.1 ? 0.91 : 1.0;
 
@@ -156,8 +162,24 @@ export default function DigitalTwinMultiverse() {
       };
     };
 
-    const dripBoost = irrigationMode === 'solar-drip' ? 1.14 : irrigationMode === 'borewell' ? 1.05 : 0.88;
-    const droughtSurvive = irrigationMode === 'solar-drip' ? 0.92 : irrigationMode === 'borewell' ? 0.78 : 0.48;
+    const dripBoost =
+      irrigationMode === 'agrivoltaics'
+        ? 1.18
+        : irrigationMode === 'solar-drip'
+        ? 1.14
+        : irrigationMode === 'borewell'
+        ? 1.05
+        : 0.88;
+    const droughtSurvive =
+      irrigationMode === 'agrivoltaics'
+        ? 0.96
+        : irrigationMode === 'solar-drip'
+        ? 0.92
+        : irrigationMode === 'borewell'
+        ? 0.78
+        : 0.48;
+    const solarBonus = irrigationMode === 'agrivoltaics' ? Math.round(acres * 54000) : 0;
+    const shadeWaterFactor = irrigationMode === 'agrivoltaics' ? 0.64 : 1.0;
 
     return [
       build(
@@ -187,7 +209,9 @@ export default function DigitalTwinMultiverse() {
         'R2',
         'REALITY B',
         'RICE Optimal',
-        'RICE Optimal OS (s4ag + Micro-Cold + B2B)',
+        irrigationMode === 'agrivoltaics'
+          ? 'Agrivoltaics + Food Forest + Micro-Cold OS'
+          : 'RICE Optimal OS (s4ag + Micro-Cold + B2B)',
         32,
         'Recommended',
         'emerald',
@@ -195,10 +219,12 @@ export default function DigitalTwinMultiverse() {
         1.16 * dripBoost,
         1.18,
         0.88,
-        1180,
-        1.6,
-        0,
-        'Soil pH buffering, ET₀ smart drip, IPM spray window, and 10-day Micro-Cold + Direct B2B T+0.',
+        Math.round(1180 * shadeWaterFactor),
+        irrigationMode === 'agrivoltaics' ? 3.8 : 1.6,
+        solarBonus,
+        irrigationMode === 'agrivoltaics'
+          ? 'Elevated solar panels (-36% evaporation) + clean kWh revenue + s4ag smart drip + 10-day Micro-Cold & Direct B2B T+0.'
+          : 'Soil pH buffering, ET₀ smart drip, IPM spray window, and 10-day Micro-Cold + Direct B2B T+0.',
         [
           { day: 'Day 01', event: 's4ag Soil Bio-Consortium', action: '22% synthetic N replaced', delta: '+₹2,400/ac saved' },
           { day: 'Day 35', event: 'Penman-Monteith ET₀ Pulse', action: 'Exact canopy hydration', delta: '+16% yield' },
@@ -488,12 +514,13 @@ export default function DigitalTwinMultiverse() {
           <label className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
             Irrigation Infrastructure
           </label>
-          <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-lg border border-slate-200 bg-white p-1">
+          <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-white p-1 sm:grid-cols-4">
             {(
               [
                 { id: 'rainfed', label: 'Rainfed' },
                 { id: 'borewell', label: 'Borewell' },
                 { id: 'solar-drip', label: 'Solar Drip' },
+                { id: 'agrivoltaics', label: 'Agrivoltaics' },
               ] as const
             ).map((m) => (
               <button
@@ -767,6 +794,66 @@ export default function DigitalTwinMultiverse() {
               </AreaChart>
             </ResponsiveContainer>
           </div>
+        </div>
+      </div>
+
+      {/* 4-Stack One-Acre Arithmetic & Clean Energy Panel */}
+      <div className="mt-6 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/70 via-white to-amber-50/60 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-800">
+              Multi-Stream Land Reset · Clean Energy + Food Forest Arithmetic
+            </div>
+            <h3 className="mt-0.5 text-base font-semibold text-slate-950">
+              {isTe
+                ? 'ఒకే ఎకరం — 4 ఆదాయ వనరుల సమగ్ర నమూనా (₹5,000/ఎకరం నుండి ₹1L+ దిశగా)'
+                : `4-Stack Integrated Acre Reset (${acres} ac · ${plot.hubName})`}
+            </h3>
+          </div>
+          <span className="rounded-full border border-emerald-300 bg-white px-3 py-1 font-mono text-[11px] font-semibold text-emerald-900">
+            Baseline ₹{(5000 * acres).toLocaleString('en-IN')}/yr → Stacked{' '}
+            {Math.round(
+              ((42000 + 16500 + (irrigationMode === 'agrivoltaics' ? 54000 : 12000) + 21500) * acres) /
+                Math.max(1, 5000 * acres)
+            )}
+            x Uplift
+          </span>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            {
+              step: 'STACK 01',
+              title: 'Food Forest + Livestock',
+              val: `₹${Math.round(42000 * acres).toLocaleString('en-IN')}/yr`,
+              sub: 'Multi-tier fruit/veg + dairy & bio-inputs',
+            },
+            {
+              step: 'STACK 02',
+              title: 'Clean Solar Agrivoltaics',
+              val: `₹${Math.round((irrigationMode === 'agrivoltaics' ? 54000 : 12000) * acres).toLocaleString('en-IN')}/yr`,
+              sub: `${Math.round(10 * acres)} kW solar + 36% shade ET₀ savings`,
+            },
+            {
+              step: 'STACK 03',
+              title: 'Micro-Cold & Agro-Wellness',
+              val: `₹${Math.round(19500 * acres).toLocaleString('en-IN')}/yr`,
+              sub: 'Zero-distress holding + farm-to-table premium',
+            },
+            {
+              step: 'STACK 04',
+              title: 'Carbon MRV & Village Youth Ops',
+              val: `₹${Math.round(16500 * acres).toLocaleString('en-IN')}/yr`,
+              sub: 'STEM digital twins keep skilled youth local',
+            },
+          ].map((card) => (
+            <div key={card.step} className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+              <div className="font-mono text-[10px] font-bold text-emerald-700">{card.step}</div>
+              <div className="mt-1 text-xs font-semibold text-slate-900">{card.title}</div>
+              <div className="mt-1.5 font-mono text-lg font-bold text-slate-950 tabular-nums">{card.val}</div>
+              <p className="mt-1 text-[11px] text-slate-600">{card.sub}</p>
+            </div>
+          ))}
         </div>
       </div>
 

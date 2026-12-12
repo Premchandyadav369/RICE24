@@ -196,6 +196,7 @@ export function PartnersAndPilotSection() {
   const [name, setName] = useState('');
   const [org, setOrg] = useState('');
   const [phone, setPhone] = useState('');
+  const [track, setTrack] = useState('Collective Land Block & Trust');
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const { toast } = useToast();
@@ -240,6 +241,7 @@ export function PartnersAndPilotSection() {
           name,
           organization: org,
           phone,
+          details: track,
           district: org || 'Palamaner / Chittoor',
         }),
       });
@@ -346,6 +348,18 @@ export function PartnersAndPilotSection() {
                 onChange={(e) => setPhone(e.target.value)}
                 className="border-slate-200 text-sm"
               />
+              <select
+                aria-label="Partnership or Deployment Track"
+                value={track}
+                onChange={(e) => setTrack(e.target.value)}
+                className="h-10 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 sm:col-span-3"
+              >
+                <option value="Collective Land Block & Trust">Collective Land Block / Community Trust (30–600+ ac)</option>
+                <option value="Clean Energy & Agrivoltaics Partner">Clean Energy, Agrivoltaics &amp; Solar Cold-Chain Partner</option>
+                <option value="CSR & Impact Investor">CSR / Rural Development &amp; Impact Backer</option>
+                <option value="Farmer / FPO Cluster">Farmer / FPO Cluster Deployment</option>
+                <option value="B2B & Zero-Residue Buyer">B2B / Agro-Wellness &amp; Traceable Supply Partner</option>
+              </select>
               <Button
                 type="submit"
                 disabled={submitting}

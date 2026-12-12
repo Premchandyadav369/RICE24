@@ -89,10 +89,12 @@ export default function EnterpriseAgriOsSuite({
 }: EnterpriseAgriOsSuiteProps) {
   const [subTab, setSubTab] = useState<ModuleTab>('traceability');
 
-  // FPO Cluster State
+  // FPO & Collective Trust Block State
   const [fpoFarmers, setFpoFarmers] = useState(240);
   const [avgAcresPerFarmer, setAvgAcresPerFarmer] = useState(2.5);
   const [bulkDiscountPct, setBulkDiscountPct] = useState(18);
+  const [solarKwPerAcre, setSolarKwPerAcre] = useState(10);
+  const [scaleTargetAcres, setScaleTargetAcres] = useState(600);
 
   // Carbon MRV State
   const [selectedCarbon, setSelectedCarbon] = useState<string[]>(['awd', 'biochar', 'solar']);
@@ -111,11 +113,21 @@ export default function EnterpriseAgriOsSuite({
     targetPrice: sharedPlot.modalPricePerQ,
   };
 
-  // FPO Calculations
+  // FPO & Collective Block Trust Calculations
   const fpoTotalAcres = Math.round(fpoFarmers * avgAcresPerFarmer);
+  const contiguous30AcBlocks = Math.max(1, Math.round(fpoTotalAcres / 30));
   const retailInputSpend = fpoTotalAcres * 11500;
   const fpoBulkSavings = Math.round((retailInputSpend * bulkDiscountPct) / 100);
   const fpoAggregatorFee = Math.round(fpoTotalAcres * 420);
+  const clusterCleanMw = +((fpoTotalAcres * solarKwPerAcre) / 1000).toFixed(2);
+  const clusterCleanMwhYr = Math.round(fpoTotalAcres * solarKwPerAcre * 1450 / 1000);
+  const clusterTotalSurplusInr = Math.round(fpoTotalAcres * (78000 + solarKwPerAcre * 5200));
+  const familyAvgAnnualPayoutInr = Math.round((clusterTotalSurplusInr * 0.85) / Math.max(1, fpoFarmers));
+  const scaleFactor = scaleTargetAcres / Math.max(1, fpoTotalAcres);
+  const scaleFamilies = Math.round(fpoFarmers * scaleFactor);
+  const scaleJobsCreated = Math.round(scaleTargetAcres * 4.5);
+  const scaleWaterMlSaved = +(scaleTargetAcres * 1.25).toFixed(1);
+  const scaleCleanMw = +((scaleTargetAcres * solarKwPerAcre) / 1000).toFixed(1);
 
   // Carbon Calculations
   const totalTco2PerAcre = CARBON_PRACTICES.filter((p) => selectedCarbon.includes(p.id)).reduce(
@@ -187,7 +199,7 @@ export default function EnterpriseAgriOsSuite({
 
   const subTabs: { id: ModuleTab; label: string; icon: typeof QrCode }[] = [
     { id: 'traceability', label: 'QR Traceability & APEDA', icon: QrCode },
-    { id: 'fpo', label: 'FPO Cluster & Bulk Inputs', icon: Users },
+    { id: 'fpo', label: 'Collective Blocks & Trust', icon: Users },
     { id: 'carbon', label: 'Carbon MRV & Soil Credits', icon: Leaf },
     { id: 'coldchain', label: 'Cold-Chain IoT & Reefer', icon: ThermometerSnowflake },
   ];
@@ -299,92 +311,170 @@ export default function EnterpriseAgriOsSuite({
         </div>
       )}
 
-      {/* Module 2: FPO Cluster Aggregation */}
+      {/* Module 2: Collective Block Land-Pooling, Trust Dividend & Clean Energy Scale */}
       {subTab === 'fpo' && (
-        <div className="rice-panel-enter mt-5 grid gap-5 lg:grid-cols-3">
-          <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/60 p-5">
-            <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-slate-500">
-              FPO Cluster Parameters
-            </div>
-            <div>
-              <div className="flex justify-between text-xs font-medium text-slate-700">
-                <span>Member Farmers</span>
-                <span className="font-mono font-semibold tabular-nums">{fpoFarmers}</span>
+        <div className="rice-panel-enter mt-5 space-y-5">
+          <div className="grid gap-5 lg:grid-cols-3">
+            <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/60 p-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                  Pooled Block &amp; Solar Controls
+                </span>
+                <span className="rounded bg-emerald-100 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-900">
+                  100% Ownership Retained
+                </span>
               </div>
-              <input
-                type="range"
-                min={50}
-                max={1500}
-                step={10}
-                value={fpoFarmers}
-                onChange={(e) => setFpoFarmers(Number(e.target.value))}
-                className="mt-1.5 w-full accent-[#0F5132]"
-              />
-            </div>
-            <div>
-              <div className="flex justify-between text-xs font-medium text-slate-700">
-                <span>Avg Holding / Farmer (ac)</span>
-                <span className="font-mono font-semibold tabular-nums">{avgAcresPerFarmer} ac</span>
+              <div>
+                <div className="flex justify-between text-xs font-medium text-slate-700">
+                  <span>Member Families</span>
+                  <span className="font-mono font-semibold tabular-nums">{fpoFarmers}</span>
+                </div>
+                <input
+                  type="range"
+                  min={50}
+                  max={1500}
+                  step={10}
+                  value={fpoFarmers}
+                  onChange={(e) => setFpoFarmers(Number(e.target.value))}
+                  className="mt-1.5 w-full accent-[#0F5132]"
+                />
               </div>
-              <input
-                type="range"
-                min={1}
-                max={8}
-                step={0.5}
-                value={avgAcresPerFarmer}
-                onChange={(e) => setAvgAcresPerFarmer(Number(e.target.value))}
-                className="mt-1.5 w-full accent-[#0F5132]"
-              />
-            </div>
-            <div>
-              <div className="flex justify-between text-xs font-medium text-slate-700">
-                <span>Bulk Input Procurement Discount</span>
-                <span className="font-mono font-semibold tabular-nums">{bulkDiscountPct}%</span>
+              <div>
+                <div className="flex justify-between text-xs font-medium text-slate-700">
+                  <span>Avg Holding / Family (ac)</span>
+                  <span className="font-mono font-semibold tabular-nums">{avgAcresPerFarmer} ac</span>
+                </div>
+                <input
+                  type="range"
+                  min={1}
+                  max={8}
+                  step={0.5}
+                  value={avgAcresPerFarmer}
+                  onChange={(e) => setAvgAcresPerFarmer(Number(e.target.value))}
+                  className="mt-1.5 w-full accent-[#0F5132]"
+                />
               </div>
-              <input
-                type="range"
-                min={8}
-                max={26}
-                step={1}
-                value={bulkDiscountPct}
-                onChange={(e) => setBulkDiscountPct(Number(e.target.value))}
-                className="mt-1.5 w-full accent-[#0F5132]"
-              />
+              <div>
+                <div className="flex justify-between text-xs font-medium text-slate-700">
+                  <span>Agrivoltaic Solar (kW / ac)</span>
+                  <span className="font-mono font-semibold tabular-nums">{solarKwPerAcre} kW/ac</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={20}
+                  step={2}
+                  value={solarKwPerAcre}
+                  onChange={(e) => setSolarKwPerAcre(Number(e.target.value))}
+                  className="mt-1.5 w-full accent-[#0F5132]"
+                />
+              </div>
+              <div>
+                <div className="flex justify-between text-xs font-medium text-slate-700">
+                  <span>Bulk Input Discount</span>
+                  <span className="font-mono font-semibold tabular-nums">{bulkDiscountPct}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={8}
+                  max={26}
+                  step={1}
+                  value={bulkDiscountPct}
+                  onChange={(e) => setBulkDiscountPct(Number(e.target.value))}
+                  className="mt-1.5 w-full accent-[#0F5132]"
+                />
+              </div>
             </div>
-          </div>
 
-          <div className="grid gap-4 sm:grid-cols-3 lg:col-span-2">
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-slate-500">
-                Aggregated Cluster
+            <div className="grid gap-4 sm:grid-cols-3 lg:col-span-2">
+              <div className="rounded-xl border border-slate-200 bg-white p-5">
+                <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                  Contiguous Pooled Land
+                </div>
+                <div className="mt-2 font-mono text-2xl font-semibold text-slate-950 tabular-nums">
+                  {fpoTotalAcres.toLocaleString('en-IN')} ac
+                </div>
+                <div className="mt-1 text-xs text-emerald-700">
+                  {contiguous30AcBlocks} × 30-ac operating blocks · {fpoFarmers} families
+                </div>
               </div>
-              <div className="mt-2 font-mono text-2xl font-semibold text-slate-950 tabular-nums">
-                {fpoTotalAcres.toLocaleString('en-IN')} ac
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-5">
+                <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-emerald-800">
+                  Trust Family Payout / Yr
+                </div>
+                <div className="mt-2 font-mono text-2xl font-semibold text-emerald-950 tabular-nums">
+                  ₹{familyAvgAnnualPayoutInr.toLocaleString('en-IN')}
+                </div>
+                <div className="mt-1 text-xs text-emerald-700">
+                  55% acre share + 30% family work-hours (15% trust reserve)
+                </div>
               </div>
-              <div className="mt-1 text-xs text-emerald-700">
-                {fpoFarmers} smallholders unified
+              <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-5">
+                <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-amber-900">
+                  Clean Energy + Input Saved
+                </div>
+                <div className="mt-2 font-mono text-2xl font-semibold text-slate-950 tabular-nums">
+                  {clusterCleanMw} MW
+                </div>
+                <div className="mt-1 text-xs text-amber-900">
+                  {clusterCleanMwhYr.toLocaleString('en-IN')} MWh/yr + ₹{(fpoBulkSavings / 100000).toFixed(1)}L input saved
+                </div>
               </div>
-            </div>
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-5">
-              <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-emerald-800">
-                Bulk Input Savings
-              </div>
-              <div className="mt-2 font-mono text-2xl font-semibold text-emerald-950 tabular-nums">
-                ₹{(fpoBulkSavings / 100000).toFixed(2)} L
-              </div>
-              <div className="mt-1 text-xs text-emerald-700">
-                Seeds, drip, bio-inputs ({bulkDiscountPct}% off)
-              </div>
-            </div>
-            <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-5">
-              <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-sky-900">
-                FPO Working Capital Fee
-              </div>
-              <div className="mt-2 font-mono text-2xl font-semibold text-slate-950 tabular-nums">
-                ₹{(fpoAggregatorFee / 100000).toFixed(2)} L
-              </div>
-              <div className="mt-1 text-xs text-sky-800">
-                Sustainable FPO hub opex margin
+
+              {/* CSR & Regional Scale Telemetry Strip */}
+              <div className="rounded-xl border border-slate-200 bg-slate-950 p-4 text-white sm:col-span-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                      Impact &amp; CSR Regional Scale Simulator (Land Title Always Retained)
+                    </div>
+                    <div className="mt-0.5 text-xs text-slate-300">
+                      Target Cluster Footprint: <strong className="font-mono text-white">{scaleTargetAcres.toLocaleString('en-IN')} acres</strong>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[600, 5000, 15000, 60000].map((target) => (
+                      <button
+                        key={target}
+                        type="button"
+                        onClick={() => setScaleTargetAcres(target)}
+                        className={`cursor-pointer rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors ${
+                          scaleTargetAcres === target
+                            ? 'bg-emerald-500 text-slate-950'
+                            : 'bg-white/10 text-slate-300 hover:bg-white/20'
+                        }`}
+                      >
+                        {target.toLocaleString('en-IN')} ac
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-3 border-t border-white/10 pt-3 sm:grid-cols-4">
+                  <div>
+                    <div className="font-mono text-[10px] text-slate-400">Families Empowered</div>
+                    <div className="font-mono text-lg font-bold text-emerald-300 tabular-nums">
+                      {scaleFamilies.toLocaleString('en-IN')}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-mono text-[10px] text-slate-400">Rural Livelihoods Created</div>
+                    <div className="font-mono text-lg font-bold text-white tabular-nums">
+                      {scaleJobsCreated.toLocaleString('en-IN')}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-mono text-[10px] text-slate-400">Clean Solar Capacity</div>
+                    <div className="font-mono text-lg font-bold text-amber-300 tabular-nums">
+                      {scaleCleanMw} MW
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-mono text-[10px] text-slate-400">Groundwater Conserved</div>
+                    <div className="font-mono text-lg font-bold text-sky-300 tabular-nums">
+                      {scaleWaterMlSaved.toLocaleString('en-IN')} ML
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

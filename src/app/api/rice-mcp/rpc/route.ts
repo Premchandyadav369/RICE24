@@ -69,7 +69,13 @@ export async function POST(req: NextRequest) {
           inputSchema: {
             type: 'object',
             properties: Object.fromEntries(
-              t.parameters.map((p) => [p, { type: 'string', description: `Parameter ${p}` }])
+              t.parameters.map((p) => {
+                const isBool = p.includes('cold_chain') || p.includes('prefer_');
+                const isNum =
+                  /acres|days|pct|lat|lon|ph|kg|tree|qtl|cost|price|kw|tariff|families|margin|income/i.test(p) &&
+                  !isBool;
+                return [p, { type: isBool ? 'boolean' : isNum ? 'number' : 'string', description: `Parameter ${p}` }];
+              })
             ),
           },
         })),

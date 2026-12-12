@@ -189,6 +189,30 @@ const PRESET_CALLS: Array<{
     defaultArgs: { state: 'Andhra Pradesh', query: '' },
   },
   {
+    id: 'agrivoltaics',
+    tool: 'get_agrivoltaics_plan',
+    title: 'Agrivoltaics & Solar Shade',
+    titleTe: 'అగ్రివోల్టాయిక్స్ & సోలార్ నీడ',
+    subtitle: 'Dual-use solar kWh + 36% shade water saving + CO2 offset',
+    defaultArgs: { location: 'Chittoor', crop: 'tomato', area_acres: 2, solar_kw_per_acre: 10, tariff_inr_per_kwh: 4.8 },
+  },
+  {
+    id: 'integrated_acre',
+    tool: 'simulate_integrated_acre',
+    title: '4-Stack 1-Acre Reset',
+    titleTe: '4-లేయర్ సమగ్ర ఎకరా మోడల్',
+    subtitle: 'Food forest + solar energy + cold value-add + carbon/STEM vs baseline',
+    defaultArgs: { location: 'Chittoor', crop: 'mango', area_acres: 1, baseline_income_inr_per_acre: 5000, solar_kw_per_acre: 10, cold_chain: true },
+  },
+  {
+    id: 'pooled_trust',
+    tool: 'calculate_pooled_block_trust',
+    title: 'Collective Block Trust Ledger',
+    titleTe: 'సమిష్టి బ్లాక్ & ట్రస్ట్ ఆదాయ విభజన',
+    subtitle: '100% ownership retained; fair Acre + Work-Hour dividend & scale',
+    defaultArgs: { block_acres: 30, member_families: 12, crop: 'mango', solar_kw_per_acre: 10, land_share_pct: 55, labor_share_pct: 30, scale_target_acres: 600 },
+  },
+  {
     id: 'doctor',
     tool: 'diagnose_crop_symptoms',
     title: 'Crop Doctor + CIBRC Guard',
@@ -232,10 +256,12 @@ export default function RiceMcpStudio() {
   const [activeResourceUri, setActiveResourceUri] = useState<string | null>(null);
   const [resourceData, setResourceData] = useState<unknown>(null);
 
-  // AgriBench state
+  // AgriBench & Live RPC Tester state
   const [benchLoading, setBenchLoading] = useState(false);
   const [benchEngine, setBenchEngine] = useState<string>('');
   const [benchReport, setBenchReport] = useState<BenchReport | null>(null);
+  const [rpcTesting, setRpcTesting] = useState(false);
+  const [rpcLog, setRpcLog] = useState<Array<{ method: string; ms: number; summary: string; ok: boolean }>>([]);
   const [siteOrigin, setSiteOrigin] = useState('https://rice-24.vercel.app');
 
   useEffect(() => {
@@ -284,6 +310,15 @@ export default function RiceMcpStudio() {
       else if (param === 'question') defaults[param] = 'Should I irrigate my paddy plot tomorrow?';
       else if (param === 'farm_id') defaults[param] = 'nuzvid-demo-01';
       else if (param === 'event_type') defaults[param] = 'irrigation';
+      else if (param === 'solar_kw_per_acre') defaults[param] = 10;
+      else if (param === 'tariff_inr_per_kwh') defaults[param] = 4.8;
+      else if (param === 'baseline_income_inr_per_acre') defaults[param] = 5000;
+      else if (param === 'block_acres') defaults[param] = 30;
+      else if (param === 'member_families') defaults[param] = 12;
+      else if (param === 'land_share_pct') defaults[param] = 55;
+      else if (param === 'labor_share_pct') defaults[param] = 30;
+      else if (param === 'scale_target_acres') defaults[param] = 600;
+      else if (param === 'cold_chain') defaults[param] = true;
       else if (param.includes('days')) defaults[param] = 7;
       else if (param.includes('latitude') || param.includes('longitude')) continue;
       else defaults[param] = '';
@@ -336,6 +371,38 @@ export default function RiceMcpStudio() {
     }
   };
 
+  const runLiveRpcSelfTest = async () => {
+    setRpcTesting(true);
+    const checks = [
+      { method: 'initialize', params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'studio-selftest', version: '1.0' } } },
+      { method: 'tools/list', params: {} },
+      { method: 'resources/list', params: {} },
+      { method: 'tools/call', params: { name: 'get_agrivoltaics_plan', arguments: { location: 'Chittoor', area_acres: 2, solar_kw_per_acre: 10 } } },
+    ];
+    const nextLog: Array<{ method: string; ms: number; summary: string; ok: boolean }> = [];
+    for (const c of checks) {
+      const t0 = performance.now();
+      try {
+        const res = await fetch('/api/rice-mcp/rpc', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: c.method, method: c.method, params: c.params }),
+        });
+        const j = await res.json();
+        let summary = 'OK';
+        if (c.method === 'initialize') summary = `protocol=${j.result?.protocolVersion}`;
+        else if (c.method === 'tools/list') summary = `${j.result?.tools?.length ?? 0} tools registered`;
+        else if (c.method === 'resources/list') summary = `${j.result?.resources?.length ?? 0} resources`;
+        else if (c.method === 'tools/call') summary = `isError=${Boolean(j.result?.isError)} (live envelope returned)`;
+        nextLog.push({ method: c.method, ms: Math.round(performance.now() - t0), summary, ok: res.ok && !j.error && !j.result?.isError });
+      } catch (e) {
+        nextLog.push({ method: c.method, ms: Math.round(performance.now() - t0), summary: String(e), ok: false });
+      }
+    }
+    setRpcLog(nextLog);
+    setRpcTesting(false);
+  };
+
   const loadResource = async (uri: string) => {
     setActiveResourceUri(uri);
     const res = await fetch(`/api/rice-mcp?resource=${encodeURIComponent(uri)}`);
@@ -350,9 +417,9 @@ export default function RiceMcpStudio() {
 
   const tabs: Array<{ id: StudioTabId; label: string; labelTe: string; icon: typeof Wrench }> = [
     { id: 'playground', label: 'Live Tool Playground', labelTe: 'లైవ్ టూల్ ప్లేగ్రౌండ్', icon: Terminal },
-    { id: 'catalog', label: '35 Tools & 4 Resources', labelTe: '35 టూల్స్ & 4 రిసోర్సులు', icon: Layers },
+    { id: 'catalog', label: `${RICE_MCP_TOOLS.length} Tools & ${RICE_MCP_RESOURCES.length} Resources`, labelTe: `${RICE_MCP_TOOLS.length} టూల్స్ & ${RICE_MCP_RESOURCES.length} రిసోర్సులు`, icon: Layers },
     { id: 'agribench', label: 'AgriBench Verification', labelTe: 'AgriBench పరీక్షలు', icon: FlaskConical },
-    { id: 'connect', label: 'Connect Claude / Cursor', labelTe: 'క్లయింట్ కనెక్ట్', icon: FileCode2 },
+    { id: 'connect', label: 'Connect & Live RPC', labelTe: 'క్లయింట్ & లైవ్ RPC', icon: FileCode2 },
   ];
 
   const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
@@ -427,13 +494,13 @@ export default function RiceMcpStudio() {
             </h1>
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0A3B1E]">
               <Server className="h-3 w-3" aria-hidden="true" />
-              35 MCP Tools · 4 Resources
+              {RICE_MCP_TOOLS.length} MCP Tools · {RICE_MCP_RESOURCES.length} Resources
             </span>
           </div>
           <p className="max-w-3xl text-sm text-slate-600">
             {isTe
-              ? 'ప్రతి సలహాకు లైవ్ మూలం (Provenance), విశ్వసనీయత (Confidence), పరిమితులతో కూడిన స్వతంత్ర RICE-MCP వర్క్‌బెంచ్.'
-              : 'Dedicated integration of Premchandyadav369/rice-mcp with evidence-first ToolEnvelopes, Sentinel-2 STAC, FAO-56 irrigation, ICAR fertilizer stoichiometry, Q10 mandi net profit, and JSON-RPC 2.0.'}
+              ? 'ప్రతి సలహాకు లైవ్ మూలం (Provenance), విశ్వసనీయత (Confidence), పరిమితులతో కూడిన స్వతంత్ర RICE-MCP మరియు క్లీన్ ఎనర్జీ & గ్రామీణ STEM వర్క్‌బెంచ్.'
+              : 'Evidence-first Open Agriculture & Clean Energy MCP Server: Sentinel-2 STAC, FAO-56 irrigation, Agrivoltaics solar shading, ICAR stoichiometry, Q10 mandi net profit, Pooled-Block Trust accounting, and JSON-RPC 2.0.'}
           </p>
         </div>
 
@@ -684,9 +751,9 @@ export default function RiceMcpStudio() {
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Complete RICE MCP Tool Registry (35 Tools)</h2>
+                <h2 className="text-base font-bold text-slate-900">Complete RICE MCP Tool Registry ({RICE_MCP_TOOLS.length} Tools)</h2>
                 <p className="text-xs text-slate-500">
-                  Every tool available via stdio (<code className="font-mono">rice-mcp</code>), FastAPI (<code className="font-mono">rice-web</code>), and HTTP JSON-RPC (<code className="font-mono">/api/rice-mcp/rpc</code>).
+                  Every tool available via stdio (<code className="font-mono">rice-mcp</code>), FastAPI (<code className="font-mono">rice-web</code>), and HTTP JSON-RPC (<code className="font-mono">/api/rice-mcp/rpc</code>). Double-duty STEM &amp; village agronomist training sandbox.
                 </p>
               </div>
               <input
@@ -746,7 +813,7 @@ export default function RiceMcpStudio() {
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <h2 className="text-base font-bold text-slate-900">4 MCP Resources</h2>
+            <h2 className="text-base font-bold text-slate-900">{RICE_MCP_RESOURCES.length} MCP Resources</h2>
             <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
               {RICE_MCP_RESOURCES.map((res) => (
                 <div key={res.uri} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3.5">
@@ -872,7 +939,7 @@ export default function RiceMcpStudio() {
               />
             </div>
             <p className="mt-1.5 text-xs text-slate-600">
-              Runs all 35 tools + full Sentinel-2 GeoTIFF COG reader + SQLite Farm Twin locally from{' '}
+              Runs core Python tools + full Sentinel-2 GeoTIFF COG reader + SQLite Farm Twin locally from{' '}
               <code className="font-mono text-[11px]">Premchandyadav369/rice-mcp</code>.
             </p>
             <pre className="mt-3 overflow-auto rounded-xl bg-slate-950 p-3.5 font-mono text-[11px] text-emerald-100">
@@ -899,13 +966,37 @@ export default function RiceMcpStudio() {
             <pre className="mt-3 overflow-auto rounded-xl bg-slate-950 p-3.5 font-mono text-[11px] text-emerald-100">
               {httpRpcCurlSnippet}
             </pre>
-            <div className="mt-3 flex items-center gap-2 rounded-lg border border-slate-200 bg-[#FAF8F2] p-2.5 text-xs text-slate-700">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-[#0A3B1E]" aria-hidden="true" />
-              <span>
-                Set <code className="font-mono">RICE_MCP_URL</code> in Vercel env to proxy traffic automatically to a dedicated Python{' '}
-                <code className="font-mono">rice-web</code> instance.
-              </span>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-[#FAF8F2] p-2.5 text-xs text-slate-700">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-[#0A3B1E]" aria-hidden="true" />
+                <span>
+                  Set <code className="font-mono">RICE_MCP_URL</code> to proxy to a dedicated Python{' '}
+                  <code className="font-mono">rice-web</code> instance.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={runLiveRpcSelfTest}
+                disabled={rpcTesting}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#0A3B1E] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#082d17] disabled:opacity-60"
+              >
+                <Play className="h-3 w-3" aria-hidden="true" />
+                <span>{rpcTesting ? 'Testing JSON-RPC...' : 'Test Live JSON-RPC'}</span>
+              </button>
             </div>
+            {rpcLog.length > 0 && (
+              <div className="mt-3 space-y-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs">
+                {rpcLog.map((item) => (
+                  <div key={item.method} className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+                    <span className="font-semibold text-slate-900">
+                      {item.ok ? '✓' : '✕'} {item.method}
+                    </span>
+                    <span className="text-slate-600">{item.summary}</span>
+                    <span className="text-emerald-800">{item.ms} ms</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

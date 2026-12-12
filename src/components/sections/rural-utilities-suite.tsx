@@ -52,9 +52,11 @@ export default function RuralUtilitiesSuite() {
   const isTe = lang === 'te';
   const [subTab, setSubTab] = useState<UtilTab>('solar');
 
-  // 1. PM-KUSUM Solar Pump controls
+  // 1. PM-KUSUM Solar Pump & Agrivoltaics controls
+  const [energyMode, setEnergyMode] = useState<'pump' | 'agrivoltaics'>('agrivoltaics');
   const [depthFt, setDepthFt] = useState<number>(180);
   const [dieselHoursDay, setDieselHoursDay] = useState<number>(4);
+  const [kwPerAcre, setKwPerAcre] = useState<number>(10);
 
   // 2. Packhouse crate sizer
   const [harvestQuintals, setHarvestQuintals] = useState<number>(Math.round(activePlot.acres * 35));
@@ -82,7 +84,7 @@ export default function RuralUtilitiesSuite() {
   const marketWin = MARKET_WINDOWS[activePlot.crop] ?? MARKET_WINDOWS.Tomato;
 
   const tabs: { id: UtilTab; label: string; icon: typeof Sun }[] = [
-    { id: 'solar', label: isTe ? 'PM-KUSUM సోలార్ పంప్' : 'PM-KUSUM Solar Pump', icon: Sun },
+    { id: 'solar', label: isTe ? 'అగ్రివోల్టాయిక్స్ & సోలార్ పంప్' : 'Agrivoltaics & Solar Energy', icon: Sun },
     { id: 'bio', label: isTe ? 'జీవామృతం & సేంద్రీయ తయారీ' : 'On-Farm Bio-Input Recipes', icon: Sprout },
     { id: 'calendar', label: isTe ? 'మండి ధర సీజన్ క్యాలెండర్' : 'Arrival & Price Arbitrage Calendar', icon: CalendarRange },
     { id: 'packhouse', label: isTe ? 'ప్యాక్‌హౌస్ & క్రేట్ ప్లానర్' : 'Packhouse & Crate Sizer', icon: PackageCheck },
@@ -131,76 +133,161 @@ export default function RuralUtilitiesSuite() {
         </div>
       </div>
 
-      {/* 1. PM-KUSUM Solar Pump */}
+      {/* 1. Agrivoltaics Canopy & PM-KUSUM Solar Pump */}
       {subTab === 'solar' && (
         <div className="rice-panel-enter mt-5 grid gap-5 lg:grid-cols-3">
           <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/70 p-5">
-            <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-slate-500">
-              Borewell &amp; Diesel Replacement
+            <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-white p-1">
+              <button
+                type="button"
+                onClick={() => setEnergyMode('agrivoltaics')}
+                className={`cursor-pointer rounded-md px-2 py-1 text-[11px] font-semibold ${
+                  energyMode === 'agrivoltaics' ? 'bg-[#0A3B1E] text-white' : 'text-slate-600'
+                }`}
+              >
+                Agrivoltaics
+              </button>
+              <button
+                type="button"
+                onClick={() => setEnergyMode('pump')}
+                className={`cursor-pointer rounded-md px-2 py-1 text-[11px] font-semibold ${
+                  energyMode === 'pump' ? 'bg-[#0A3B1E] text-white' : 'text-slate-600'
+                }`}
+              >
+                PM-KUSUM Pump
+              </button>
             </div>
-            <div>
-              <div className="flex justify-between text-xs font-medium text-slate-700">
-                <span>Borewell Head Depth (ft)</span>
-                <span className="font-mono font-semibold tabular-nums">{depthFt} ft</span>
-              </div>
-              <input
-                type="range"
-                min={60}
-                max={420}
-                step={20}
-                value={depthFt}
-                onChange={(e) => setDepthFt(Number(e.target.value))}
-                className="mt-1.5 w-full accent-[#0A3B1E]"
-              />
-            </div>
-            <div>
-              <div className="flex justify-between text-xs font-medium text-slate-700">
-                <span>Current Pumping Hours / Day</span>
-                <span className="font-mono font-semibold tabular-nums">{dieselHoursDay} hrs</span>
-              </div>
-              <input
-                type="range"
-                min={2}
-                max={10}
-                step={1}
-                value={dieselHoursDay}
-                onChange={(e) => setDieselHoursDay(Number(e.target.value))}
-                className="mt-1.5 w-full accent-[#0A3B1E]"
-              />
-            </div>
+
+            {energyMode === 'agrivoltaics' ? (
+              <>
+                <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                  Dual-Use Land + Clean Power ({acres} ac)
+                </div>
+                <div>
+                  <div className="flex justify-between text-xs font-medium text-slate-700">
+                    <span>Elevated Solar Array (kW / ac)</span>
+                    <span className="font-mono font-semibold tabular-nums">{kwPerAcre} kW/ac</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={4}
+                    max={20}
+                    step={2}
+                    value={kwPerAcre}
+                    onChange={(e) => setKwPerAcre(Number(e.target.value))}
+                    className="mt-1.5 w-full accent-[#0A3B1E]"
+                  />
+                </div>
+                <p className="text-[11px] leading-relaxed text-slate-600">
+                  Panels shade under-canopy horticulture to cut soil evaporation by <strong>36%</strong> while powering borewell drip pumps, village micro-cold rooms, and grid exports.
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                  Borewell &amp; Diesel Replacement
+                </div>
+                <div>
+                  <div className="flex justify-between text-xs font-medium text-slate-700">
+                    <span>Borewell Head Depth (ft)</span>
+                    <span className="font-mono font-semibold tabular-nums">{depthFt} ft</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={60}
+                    max={850}
+                    step={20}
+                    value={depthFt}
+                    onChange={(e) => setDepthFt(Number(e.target.value))}
+                    className="mt-1.5 w-full accent-[#0A3B1E]"
+                  />
+                </div>
+                <div>
+                  <div className="flex justify-between text-xs font-medium text-slate-700">
+                    <span>Current Pumping Hours / Day</span>
+                    <span className="font-mono font-semibold tabular-nums">{dieselHoursDay} hrs</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={2}
+                    max={10}
+                    step={1}
+                    value={dieselHoursDay}
+                    onChange={(e) => setDieselHoursDay(Number(e.target.value))}
+                    className="mt-1.5 w-full accent-[#0A3B1E]"
+                  />
+                </div>
+              </>
+            )}
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3 lg:col-span-2">
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <div className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
-                Recommended Pump Size
+          {energyMode === 'agrivoltaics' ? (
+            <div className="grid gap-3 sm:grid-cols-3 lg:col-span-2">
+              <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-5">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-amber-900">
+                  Clean Generation ({acres} ac)
+                </div>
+                <div className="mt-2 font-mono text-2xl font-semibold text-slate-950 tabular-nums">
+                  {Math.round(kwPerAcre * acres * 1450).toLocaleString('en-IN')} kWh
+                </div>
+                <div className="mt-1 text-xs text-amber-900">
+                  {(kwPerAcre * acres).toFixed(0)} kW installed · {((kwPerAcre * acres * 1450 * 0.716) / 1000).toFixed(1)} tCO₂/yr avoided
+                </div>
               </div>
-              <div className="mt-2 font-mono text-2xl font-semibold text-slate-950 tabular-nums">
-                {recommendedHp} HP Solar
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-5">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-emerald-800">
+                  Net Solar Power Revenue
+                </div>
+                <div className="mt-2 font-mono text-2xl font-semibold text-emerald-950 tabular-nums">
+                  ₹{Math.round(kwPerAcre * acres * 1450 * 4.5 * 0.84).toLocaleString('en-IN')}/yr
+                </div>
+                <div className="mt-1 text-xs text-emerald-800">
+                  Powers pumps + micro-cold + feeder export
+                </div>
               </div>
-              <div className="mt-1 text-xs text-slate-600">{solarKwp} kWp PV Array</div>
+              <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-5">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-sky-900">
+                  Aquifer Water Saved / Yr
+                </div>
+                <div className="mt-2 font-mono text-2xl font-semibold text-slate-950 tabular-nums">
+                  {(1.25 * acres).toFixed(2)} ML
+                </div>
+                <div className="mt-1 text-xs text-sky-800">-36% canopy evaporation loss</div>
+              </div>
             </div>
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-5">
-              <div className="font-mono text-[10px] uppercase tracking-wider text-emerald-800">
-                Net Cost After 60% Subsidy
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-3 lg:col-span-2">
+              <div className="rounded-xl border border-slate-200 bg-white p-5">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                  Recommended Pump Size
+                </div>
+                <div className="mt-2 font-mono text-2xl font-semibold text-slate-950 tabular-nums">
+                  {recommendedHp} HP Solar
+                </div>
+                <div className="mt-1 text-xs text-slate-600">{solarKwp} kWp PV Array</div>
               </div>
-              <div className="mt-2 font-mono text-2xl font-semibold text-emerald-950 tabular-nums">
-                ₹{farmerShareInr.toLocaleString('en-IN')}
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-5">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-emerald-800">
+                  Net Cost After 60% Subsidy
+                </div>
+                <div className="mt-2 font-mono text-2xl font-semibold text-emerald-950 tabular-nums">
+                  ₹{farmerShareInr.toLocaleString('en-IN')}
+                </div>
+                <div className="mt-1 text-xs text-emerald-800">
+                  Subsidy saves ₹{kusumSubsidy60Pct.toLocaleString('en-IN')}
+                </div>
               </div>
-              <div className="mt-1 text-xs text-emerald-800">
-                Subsidy saves ₹{kusumSubsidy60Pct.toLocaleString('en-IN')}
+              <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-5">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-amber-900">
+                  Diesel Fuel Saved / Year
+                </div>
+                <div className="mt-2 font-mono text-2xl font-semibold text-slate-950 tabular-nums">
+                  ₹{annualDieselSavedInr.toLocaleString('en-IN')}
+                </div>
+                <div className="mt-1 text-xs text-amber-900">Payback ~{paybackYears} yrs</div>
               </div>
             </div>
-            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-5">
-              <div className="font-mono text-[10px] uppercase tracking-wider text-amber-900">
-                Diesel Fuel Saved / Year
-              </div>
-              <div className="mt-2 font-mono text-2xl font-semibold text-slate-950 tabular-nums">
-                ₹{annualDieselSavedInr.toLocaleString('en-IN')}
-              </div>
-              <div className="mt-1 text-xs text-amber-900">Payback ~{paybackYears} yrs</div>
-            </div>
-          </div>
+          )}
         </div>
       )}
 
