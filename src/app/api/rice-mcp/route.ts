@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getEnvKey } from '@/lib/env';
 import {
+  RICE_MCP_PROMPTS,
   RICE_MCP_RESOURCES,
   RICE_MCP_TOOLS,
   callUpstreamOrServerless,
+  getPromptPayload,
   getResourcePayload,
   runAgriBenchServerless,
 } from '@/lib/rice-mcp-engine';
@@ -14,7 +16,16 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const action = searchParams.get('action');
   const resourceUri = searchParams.get('resource');
+  const promptName = searchParams.get('prompt');
   const upstreamUrl = getEnvKey('RICE_MCP_URL').replace(/\/+$/, '');
+
+  if (promptName) {
+    const promptData = getPromptPayload(promptName);
+    if (!promptData) {
+      return NextResponse.json({ error: `Unknown MCP prompt: ${promptName}` }, { status: 404 });
+    }
+    return NextResponse.json({ name: promptName, prompt: promptData });
+  }
 
   if (action === 'agribench') {
     if (upstreamUrl) {
@@ -52,14 +63,16 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     service: 'rice-mcp-studio-gateway',
-    version: '1.1.0',
+    version: '1.2.0',
     engine: upstreamHealthy ? 'rice-mcp-upstream' : 'nextjs-serverless-mirror',
     upstream_configured: Boolean(upstreamUrl),
     upstream_healthy: upstreamHealthy,
     tools_count: RICE_MCP_TOOLS.length,
     resources_count: RICE_MCP_RESOURCES.length,
+    prompts_count: RICE_MCP_PROMPTS.length,
     tools: RICE_MCP_TOOLS,
     resources: RICE_MCP_RESOURCES,
+    prompts: RICE_MCP_PROMPTS,
   });
 }
 

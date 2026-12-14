@@ -16,6 +16,8 @@ import {
   ArrowLeftRight,
   RefreshCw,
   Compass,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -72,6 +74,7 @@ export default function DigitalTwinMultiverse() {
   const [compareRealityId, setCompareRealityId] = useState<string>('R1');
   const [autoCycle, setAutoCycle] = useState<boolean>(false);
   const [syncedRlRegime, setSyncedRlRegime] = useState<WeatherRegime>('stochastic');
+  const [speaking, setSpeaking] = useState<boolean>(false);
 
   const handleHubChange = (id: string) => {
     selectHubById(id);
@@ -366,6 +369,25 @@ export default function DigitalTwinMultiverse() {
     URL.revokeObjectURL(url);
   };
 
+  const toggleSpeakSummary = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
+    const text = isTe
+      ? `${plot.hubName} లో ${acres} ఎకరాల ${plot.crop}. ${activeReality.name}: నికర ఆదాయం ₹${activeReality.netProfit.toLocaleString('en-IN')}. నీటి వినియోగం ${activeReality.waterKl} వేల లీటర్లు.`
+      : `${plot.hubName}, ${acres} acres ${plot.crop} under ${irrigationMode}. Active branch ${activeReality.name}: net profit ${activeReality.netProfit} rupees, water used ${activeReality.waterKl} kiloliters, carbon ${activeReality.carbonTco2} tons CO2.`;
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = isTe ? 'te-IN' : 'en-IN';
+    utter.onend = () => setSpeaking(false);
+    utter.onerror = () => setSpeaking(false);
+    window.speechSynthesis.cancel();
+    setSpeaking(true);
+    window.speechSynthesis.speak(utter);
+  };
+
   return (
     <div key={lang} className="rice-lang-fade mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
       {/* Top Command Header */}
@@ -428,6 +450,15 @@ export default function DigitalTwinMultiverse() {
           >
             {autoCycle ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 text-emerald-700" />}
             <span>{autoCycle ? 'Pause Branch Cycle' : 'Play All-Branch Simulation'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleSpeakSummary}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50"
+          >
+            {speaking ? <VolumeX className="h-3.5 w-3.5 text-rose-600" /> : <Volume2 className="h-3.5 w-3.5 text-[#0F5132]" />}
+            <span>{speaking ? 'Stop Voice' : isTe ? 'వాయిస్ సారాంశం' : 'Listen Summary'}</span>
           </button>
 
           <button

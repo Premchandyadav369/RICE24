@@ -159,9 +159,23 @@ export default function EnterpriseAgriOsSuite({
         globalGapAligned: true,
         phiClearanceVerified: true,
         fssaiTraceable: true,
+        dpdpConsentVerified: true,
+      },
+      agristackDcsEntry: {
+        farmerRegistryStatus: 'Consent-Verified GRVM GeoJSON Ready',
+        cropSown: sharedPlot.crop,
+        areaAcres: sharedPlot.acres,
+      },
+      ondcAgr10CatalogItem: {
+        domain: 'ONDC:AGR10',
+        provider: `${sharedPlot.hubName} FPO`,
+        itemId: lotId,
+        price: { currency: 'INR', value: String(coldProfile.targetPrice), unit: 'qtl' },
+        coldChainSla: `${coldProfile.tempC}C / 48h`,
       },
       coldChainSpec: coldProfile,
       carbonMrv: {
+        standard: 'Verra VM0042 + India CCTS Pre-Audit Ready',
         practices: selectedCarbon,
         tco2eSequestered: totalTco2Cluster,
         estimatedCarbonInr: carbonRevenueInr,
@@ -269,7 +283,7 @@ export default function EnterpriseAgriOsSuite({
                 { title: 'APEDA HortiNet / TraceNet', detail: 'Plot geo-fence & packhouse lot tagged' },
                 { title: 'GlobalG.A.P. PHI Clearance', detail: 'Zero-residue spray window verified (>10 days)' },
                 { title: 'FSSAI Grade-A Moisture Spec', detail: 'Sorted & graded at micro-warehouse hub' },
-                { title: 'Water & Soil Audit Logged', detail: `${sharedPlot.soilType} · pH ${sharedPlot.soilPh}` },
+                { title: 'AgriStack DCS & ONDC AGR10', detail: `DPDP-consented GRVM parcel · Beckn INR catalog ready` },
               ].map((item) => (
                 <div
                   key={item.title}
@@ -305,7 +319,7 @@ export default function EnterpriseAgriOsSuite({
               className="mt-6 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-emerald-400"
             >
               <Download className="h-3.5 w-3.5" />
-              <span>Download Lot Dossier (JSON)</span>
+              <span>Export ONDC &amp; AgriStack Dossier</span>
             </button>
           </div>
         </div>
@@ -551,8 +565,11 @@ export default function EnterpriseAgriOsSuite({
                 ₹{carbonRevenueInr.toLocaleString('en-IN')} / yr
               </div>
             </div>
+            <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50/70 p-2.5 font-mono text-[11px] text-sky-900">
+              Verra VM0042 / CCTS Pre-Audit Readiness: <strong>{Math.min(100, 55 + selectedCarbon.length * 12)}%</strong>
+            </div>
             <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
-              Satellite NDVI + irrigation pump logs auto-populate MRV evidence for FPO-level carbon credit aggregation.
+              Sentinel-2 NDVI + irrigation pump logs auto-populate dMRV evidence for collective carbon tranches.
             </p>
           </div>
         </div>

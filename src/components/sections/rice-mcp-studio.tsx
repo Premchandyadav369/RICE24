@@ -11,6 +11,7 @@ import {
   Database,
   FileCode2,
   FlaskConical,
+  GraduationCap,
   Layers,
   Play,
   Satellite,
@@ -18,10 +19,13 @@ import {
   ShieldCheck,
   Sparkles,
   Terminal,
+  Volume2,
+  VolumeX,
   Wrench,
 } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
 import {
+  RICE_MCP_PROMPTS,
   RICE_MCP_RESOURCES,
   RICE_MCP_TOOLS,
   type McpToolDescriptor,
@@ -191,10 +195,10 @@ const PRESET_CALLS: Array<{
   {
     id: 'agrivoltaics',
     tool: 'get_agrivoltaics_plan',
-    title: 'Agrivoltaics & Solar Shade',
-    titleTe: 'అగ్రివోల్టాయిక్స్ & సోలార్ నీడ',
-    subtitle: 'Dual-use solar kWh + 36% shade water saving + CO2 offset',
-    defaultArgs: { location: 'Chittoor', crop: 'tomato', area_acres: 2, solar_kw_per_acre: 10, tariff_inr_per_kwh: 4.8 },
+    title: 'Agrivoltaics (LER & GCR)',
+    titleTe: 'అగ్రివోల్టాయిక్స్ (LER & GCR)',
+    subtitle: 'Open-Meteo GHI + 30% GCR -> LER>1.5 + 36% water cut + PV cooling',
+    defaultArgs: { location: 'Chittoor', crop: 'turmeric', area_acres: 2, solar_kw_per_acre: 10, gcr_pct: 30, tariff_inr_per_kwh: 3.4 },
   },
   {
     id: 'integrated_acre',
@@ -213,6 +217,30 @@ const PRESET_CALLS: Array<{
     defaultArgs: { block_acres: 30, member_families: 12, crop: 'mango', solar_kw_per_acre: 10, land_share_pct: 55, labor_share_pct: 30, scale_target_acres: 600 },
   },
   {
+    id: 'agristack',
+    tool: 'generate_agristack_dcs_bundle',
+    title: 'AgriStack DCS & DPDP Passport',
+    titleTe: 'అగ్రిస్టాక్ DCS & DPDP పాస్‌పోర్ట్',
+    subtitle: 'Consent-gated Farmer ID, GRVM GeoJSON polygon & Crop Sown log',
+    defaultArgs: { farmer_id: 'IN-AP-FID-2026-04918', location: 'Palamaner', crop: 'Tomato', season: 'Rabi 2026-27', area_acres: 2.4, soil_ph: 6.6, consent_granted: true },
+  },
+  {
+    id: 'dmrv',
+    tool: 'audit_block_dmrv',
+    title: 'Verra VM0042 dMRV Auditor',
+    titleTe: 'Verra VM0042 కార్బన్ dMRV ఆడిట్',
+    subtitle: 'Sentinel-2 STAC pass check + AWD/zero-till/burn VVB pre-audit score',
+    defaultArgs: { location: 'Nuzvid', block_acres: 30, crop: 'paddy', awd_enabled: true, zero_till: true, no_residue_burn: true, synthetic_n_reduction_pct: 25, solar_kw_per_acre: 10, carbon_price_usd: 20 },
+  },
+  {
+    id: 'ondc',
+    tool: 'export_ondc_catalog_item',
+    title: 'ONDC Beckn Collective Lot',
+    titleTe: 'ONDC నెట్‌వర్క్ పంట కేటలాగ్',
+    subtitle: 'ONDC:AGR10 Beckn JSON item with QR passport & cold-chain SLA',
+    defaultArgs: { lot_id: 'RICE-LOT-NUZ-2026', commodity: 'Mango', origin_location: 'Nuzvid', quantity_qtl: 30, unit_price_inr_per_qtl: 4800, cold_stored: true },
+  },
+  {
     id: 'doctor',
     tool: 'diagnose_crop_symptoms',
     title: 'Crop Doctor + CIBRC Guard',
@@ -220,6 +248,18 @@ const PRESET_CALLS: Array<{
     subtitle: 'Microclimate-grounded symptom triage with banned-chemical guard',
     defaultArgs: { crop: 'mango', location: 'Nuzvid', symptoms: 'Black sunken spots on ripening fruits after humid mornings' },
   },
+];
+
+const STEM_LAB_MISSIONS: Array<{
+  id: string;
+  badge: string;
+  title: string;
+  presetId: string;
+}> = [
+  { id: 'm1', badge: 'Mission 1', title: 'Agrivoltaics & LER Audit', presetId: 'agrivoltaics' },
+  { id: 'm2', badge: 'Mission 2', title: 'Satellite NDVI & Soil Card', presetId: 'ndvi' },
+  { id: 'm3', badge: 'Mission 3', title: 'VM0042 Carbon dMRV Audit', presetId: 'dmrv' },
+  { id: 'm4', badge: 'Mission 4', title: 'AgriStack DCS + ONDC Export', presetId: 'agristack' },
 ];
 
 export default function RiceMcpStudio() {
@@ -249,12 +289,19 @@ export default function RiceMcpStudio() {
   const [runningTool, setRunningTool] = useState(false);
   const [toolError, setToolError] = useState<string | null>(null);
   const [toolResult, setToolResult] = useState<{ engine: string; envelope: ToolEnvelope } | null>(null);
+  const requestSeqRef = useRef(0);
 
   // Catalog state
   const [catalogSearch, setCatalogSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [activeResourceUri, setActiveResourceUri] = useState<string | null>(null);
   const [resourceData, setResourceData] = useState<unknown>(null);
+  const [activePromptName, setActivePromptName] = useState<string | null>(null);
+  const [promptData, setPromptData] = useState<unknown>(null);
+
+  // STEM Missions & Voice Readout state
+  const [completedMissions, setCompletedMissions] = useState<string[]>([]);
+  const [speaking, setSpeaking] = useState(false);
 
   // AgriBench & Live RPC Tester state
   const [benchLoading, setBenchLoading] = useState(false);
@@ -331,6 +378,7 @@ export default function RiceMcpStudio() {
 
   const executeTool = useCallback(
     async (toolName: string, args: Record<string, unknown>) => {
+      const reqId = ++requestSeqRef.current;
       setRunningTool(true);
       setToolError(null);
       try {
@@ -340,15 +388,23 @@ export default function RiceMcpStudio() {
           body: JSON.stringify({ tool: toolName, args }),
         });
         const json = await res.json();
+        if (reqId !== requestSeqRef.current) return;
         if (!res.ok) {
           setToolError(json?.error || `HTTP ${res.status}`);
         } else {
           setToolResult(json);
+          const m = STEM_LAB_MISSIONS.find((x) => PRESET_CALLS.find((p) => p.id === x.presetId)?.tool === toolName);
+          if (m) {
+            setCompletedMissions((prev) => (prev.includes(m.id) ? prev : [...prev, m.id]));
+          }
         }
       } catch (err) {
+        if (reqId !== requestSeqRef.current) return;
         setToolError(err instanceof Error ? err.message : 'Network error calling /api/rice-mcp');
       } finally {
-        setRunningTool(false);
+        if (reqId === requestSeqRef.current) {
+          setRunningTool(false);
+        }
       }
     },
     []
@@ -377,7 +433,9 @@ export default function RiceMcpStudio() {
       { method: 'initialize', params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'studio-selftest', version: '1.0' } } },
       { method: 'tools/list', params: {} },
       { method: 'resources/list', params: {} },
-      { method: 'tools/call', params: { name: 'get_agrivoltaics_plan', arguments: { location: 'Chittoor', area_acres: 2, solar_kw_per_acre: 10 } } },
+      { method: 'prompts/list', params: {} },
+      { method: 'prompts/get', params: { name: 'plan_agrivoltaics_block', arguments: { location: 'Chittoor', crop: 'turmeric', block_acres: '30' } } },
+      { method: 'tools/call', params: { name: 'get_agrivoltaics_plan', arguments: { location: 'Chittoor', area_acres: 2, solar_kw_per_acre: 10, gcr_pct: 30 } } },
     ];
     const nextLog: Array<{ method: string; ms: number; summary: string; ok: boolean }> = [];
     for (const c of checks) {
@@ -393,6 +451,8 @@ export default function RiceMcpStudio() {
         if (c.method === 'initialize') summary = `protocol=${j.result?.protocolVersion}`;
         else if (c.method === 'tools/list') summary = `${j.result?.tools?.length ?? 0} tools registered`;
         else if (c.method === 'resources/list') summary = `${j.result?.resources?.length ?? 0} resources`;
+        else if (c.method === 'prompts/list') summary = `${j.result?.prompts?.length ?? 0} prompts`;
+        else if (c.method === 'prompts/get') summary = `messages=${j.result?.messages?.length ?? 0}`;
         else if (c.method === 'tools/call') summary = `isError=${Boolean(j.result?.isError)} (live envelope returned)`;
         nextLog.push({ method: c.method, ms: Math.round(performance.now() - t0), summary, ok: res.ok && !j.error && !j.result?.isError });
       } catch (e) {
@@ -408,6 +468,38 @@ export default function RiceMcpStudio() {
     const res = await fetch(`/api/rice-mcp?resource=${encodeURIComponent(uri)}`);
     const json = await res.json();
     setResourceData(json.data ?? json);
+  };
+
+  const loadPrompt = async (name: string) => {
+    setActivePromptName(name);
+    const res = await fetch(`/api/rice-mcp?prompt=${encodeURIComponent(name)}`);
+    const json = await res.json();
+    setPromptData(json.prompt ?? json);
+  };
+
+  const toggleVoiceReadout = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
+    if (!toolResult?.envelope) return;
+    const e = toolResult.envelope;
+    const entries = Object.entries(e.data)
+      .filter(([, v]) => typeof v === 'string' || typeof v === 'number')
+      .slice(0, 5)
+      .map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v}`)
+      .join('. ');
+    const text = `RICE MCP result for ${e.tool.replace(/_/g, ' ')}. Source: ${e.provenance.source}. Confidence ${e.confidence.level}. ${entries}`;
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = isTe ? 'te-IN' : 'en-IN';
+    utter.rate = 1.0;
+    utter.onend = () => setSpeaking(false);
+    utter.onerror = () => setSpeaking(false);
+    window.speechSynthesis.cancel();
+    setSpeaking(true);
+    window.speechSynthesis.speak(utter);
   };
 
   const selectTab = (tabId: StudioTabId) => {
@@ -494,7 +586,7 @@ export default function RiceMcpStudio() {
             </h1>
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0A3B1E]">
               <Server className="h-3 w-3" aria-hidden="true" />
-              {RICE_MCP_TOOLS.length} MCP Tools · {RICE_MCP_RESOURCES.length} Resources
+              {RICE_MCP_TOOLS.length} Tools · {RICE_MCP_RESOURCES.length} Resources · {RICE_MCP_PROMPTS.length} Prompts
             </span>
           </div>
           <p className="max-w-3xl text-sm text-slate-600">
@@ -557,8 +649,47 @@ export default function RiceMcpStudio() {
         })}
       </div>
 
-      {/* TAB 1: PLAYGROUND */}
+      {/* TAB 1: PLAYGROUND + STEM FIELD LAB MISSIONS */}
       <div role="tabpanel" aria-labelledby="tab-playground" hidden={activeTab !== 'playground'}>
+        {/* Rural STEM Fellow Guided Missions Bar */}
+        <div className="mb-5 rounded-2xl border border-amber-200/80 bg-[#FAF8F2] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
+              <GraduationCap className="h-4 w-4 text-[#0A3B1E]" aria-hidden="true" />
+              <span>{isTe ? 'గ్రామీణ STEM ఫీల్డ్ ల్యాబ్ మిషన్లు' : 'Village STEM Field Lab Missions'}</span>
+              <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10px] text-[#0A3B1E]">
+                {completedMissions.length}/{STEM_LAB_MISSIONS.length} Verified
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {STEM_LAB_MISSIONS.map((m) => {
+                const done = completedMissions.includes(m.id);
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      const preset = PRESET_CALLS.find((p) => p.id === m.presetId);
+                      if (preset) {
+                        handleSelectPreset(preset.id);
+                        executeTool(preset.tool, preset.defaultArgs);
+                      }
+                    }}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      done
+                        ? 'border-emerald-400 bg-emerald-50 text-emerald-950'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-[#0A3B1E]'
+                    }`}
+                  >
+                    <span className="font-mono font-bold text-[#0A3B1E]">{done ? '✓' : m.badge}</span>
+                    <span>{m.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left Control Column */}
           <div className="space-y-4 lg:col-span-5">
@@ -711,17 +842,27 @@ export default function RiceMcpStudio() {
                     ))}
                 </div>
 
-                {/* Raw ToolEnvelope JSON with Accessible Copy Button */}
+                {/* Raw ToolEnvelope JSON with Accessible Copy & Bharat-VISTAAR Voice Readout */}
                 <div>
-                  <div className="mb-2 flex items-center justify-between">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-slate-700">
                       ToolEnvelope JSON Output (<code className="font-mono">{env.tool}</code>)
                     </span>
-                    <CopyTextButton
-                      text={jsonOutputString}
-                      label="Copy JSON"
-                      ariaLabel={`Copy JSON response for ${env.tool}`}
-                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={toggleVoiceReadout}
+                        className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:border-[#0A3B1E] hover:text-[#0A3B1E]"
+                      >
+                        {speaking ? <VolumeX className="h-3.5 w-3.5 text-rose-600" aria-hidden="true" /> : <Volume2 className="h-3.5 w-3.5 text-[#0A3B1E]" aria-hidden="true" />}
+                        <span>{speaking ? 'Stop Voice' : isTe ? 'వినండి' : 'Listen Summary'}</span>
+                      </button>
+                      <CopyTextButton
+                        text={jsonOutputString}
+                        label="Copy JSON"
+                        ariaLabel={`Copy JSON response for ${env.tool}`}
+                      />
+                    </div>
                   </div>
                   <pre className="max-h-96 overflow-auto rounded-xl bg-slate-950 p-4 font-mono text-[11px] leading-relaxed text-emerald-100">
                     {jsonOutputString}
@@ -847,6 +988,45 @@ export default function RiceMcpStudio() {
               </div>
             )}
           </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 className="text-base font-bold text-slate-900">{RICE_MCP_PROMPTS.length} MCP Workflow Prompts</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Served via JSON-RPC <code className="font-mono">prompts/list</code> &amp; <code className="font-mono">prompts/get</code>.
+            </p>
+            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+              {RICE_MCP_PROMPTS.map((pr) => (
+                <div key={pr.name} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3.5">
+                  <div>
+                    <code className="font-mono text-xs font-bold text-[#0A3B1E]">{pr.name}</code>
+                    <p className="mt-1 text-xs text-slate-600">{pr.description}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => loadPrompt(pr.name)}
+                    className="shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-[#FAF8F2] px-2.5 py-1 text-xs font-semibold text-slate-800 hover:border-[#0A3B1E]"
+                  >
+                    Inspect
+                  </button>
+                </div>
+              ))}
+            </div>
+            {activePromptName && (
+              <div className="mt-4">
+                <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-700">
+                  <span>Prompt: {activePromptName}</span>
+                  <CopyTextButton
+                    text={JSON.stringify(promptData, null, 2)}
+                    label="Copy Prompt JSON"
+                    ariaLabel={`Copy JSON for prompt ${activePromptName}`}
+                  />
+                </div>
+                <pre className="max-h-64 overflow-auto rounded-xl bg-slate-950 p-4 font-mono text-[11px] text-emerald-100">
+                  {JSON.stringify(promptData, null, 2)}
+                </pre>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -960,8 +1140,12 @@ export default function RiceMcpStudio() {
               />
             </div>
             <p className="mt-1.5 text-xs text-slate-600">
-              Supports <code className="font-mono">initialize</code>, <code className="font-mono">tools/list</code>,{' '}
-              <code className="font-mono">tools/call</code>, and <code className="font-mono">resources/read</code> directly on this website.
+              Supports <code className="font-mono">initialize</code>, <code className="font-mono">tools/*</code>,{' '}
+              <code className="font-mono">resources/*</code>, <code className="font-mono">prompts/*</code>, plus auto-discovery at{' '}
+              <a href="/.well-known/mcp.json" target="_blank" rel="noreferrer" className="font-mono text-[#0A3B1E] underline">
+                /.well-known/mcp.json
+              </a>
+              .
             </p>
             <pre className="mt-3 overflow-auto rounded-xl bg-slate-950 p-3.5 font-mono text-[11px] text-emerald-100">
               {httpRpcCurlSnippet}

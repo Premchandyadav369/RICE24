@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  RICE_MCP_PROMPTS,
   RICE_MCP_RESOURCES,
   RICE_MCP_TOOLS,
   callUpstreamOrServerless,
+  getPromptPayload,
   getResourcePayload,
 } from '@/lib/rice-mcp-engine';
 
@@ -27,10 +29,11 @@ export async function GET() {
   return NextResponse.json({
     protocol: 'Model Context Protocol (JSON-RPC 2.0 over HTTP POST)',
     server: 'rice-agriculture-mcp',
-    version: '1.1.0',
-    methods: ['initialize', 'ping', 'tools/list', 'tools/call', 'resources/list', 'resources/read'],
+    version: '1.2.0',
+    methods: ['initialize', 'ping', 'tools/list', 'tools/call', 'resources/list', 'resources/read', 'prompts/list', 'prompts/get'],
     tools_count: RICE_MCP_TOOLS.length,
     resources_count: RICE_MCP_RESOURCES.length,
+    prompts_count: RICE_MCP_PROMPTS.length,
   });
 }
 
@@ -51,8 +54,8 @@ export async function POST(req: NextRequest) {
     case 'initialize':
       return rpcOk(id, {
         protocolVersion: '2024-11-05',
-        capabilities: { tools: {}, resources: {} },
-        serverInfo: { name: 'rice-agriculture-mcp', version: '1.1.0' },
+        capabilities: { tools: {}, resources: {}, prompts: {} },
+        serverInfo: { name: 'rice-agriculture-mcp', version: '1.2.0' },
       });
 
     case 'notifications/initialized':
@@ -70,7 +73,8 @@ export async function POST(req: NextRequest) {
             type: 'object',
             properties: Object.fromEntries(
               t.parameters.map((p) => {
-                const isBool = p.includes('cold_chain') || p.includes('prefer_');
+                const isBool =
+                  p.includes('cold_') || p.includes('prefer_') || p.includes('enabled') || p.includes('zero_till') || p.includes('no_residue') || p.includes('consent_granted');
                 const isNum =
                   /acres|days|pct|lat|lon|ph|kg|tree|qtl|cost|price|kw|tariff|families|margin|income/i.test(p) &&
                   !isBool;
@@ -123,6 +127,22 @@ export async function POST(req: NextRequest) {
       return rpcOk(id, {
         contents: [{ uri, mimeType: 'application/json', text: JSON.stringify(payload, null, 2) }],
       });
+    }
+
+    case 'prompts/list':
+      return rpcOk(id, { prompts: RICE_MCP_PROMPTS });
+
+    case 'prompts/get': {
+      const name = String(params.name || '');
+      const promptArgs =
+        params.arguments && typeof params.arguments === 'object'
+          ? Object.fromEntries(Object.entries(params.arguments as Record<string, unknown>).map(([k, v]) => [k, String(v ?? '')]))
+          : {};
+      const payload = getPromptPayload(name, promptArgs);
+      if (!payload) {
+        return rpcError(id, -32602, `Prompt not found: ${name}`);
+      }
+      return rpcOk(id, payload);
     }
 
     default:
