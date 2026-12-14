@@ -30,12 +30,12 @@ const PERSONA_MODES: Record<
     icon: Sprout,
     headlineEn: 'Stop gambling with your harvest. Own every drop to final rupee.',
     headlineTe: 'వాతావరణం, మండి ధరలతో జూదం ఆపండి — ప్రతి ఎకరా లాభం మీ చేతిలో.',
-    kickerEn: 'Grow smarter. Cool within 10 km. Never dump at farmgate prices again.',
-    kickerTe: 'సరైన సాగు · 10 కి.మీ. శీతల నిల్వ · దళారుల కోత లేని మండి విక్రయం.',
+    kickerEn: '60-Second Voice Wedge · 10 km Solar Micro-Cold · 70% Instant WHR Cash.',
+    kickerTe: '60-సెకన్ల వాయిస్ వెడ్జ్ · 10 కి.మీ. సోలార్ శీతల నిల్వ · 70% తక్షణ WHR రుణం.',
     subtextEn:
-      'Live satellite ET₀ irrigation, AI leaf & pest doctor, micro cold storage, and pan-India net-after-freight mandi prices—united in one English & Telugu OS.',
+      'Live satellite ET₀ irrigation, AI leaf & pest doctor, solar micro-cold storage, and instant T+0 UPI escrow settlement—built as a rural System of Action in English & Telugu.',
     subtextTe:
-      'ఉపగ్రహ ET₀ నీటిపారుదల, AI ఆకు & పురుగుల వైద్యం, గ్రామ శీతల నిల్వ మరియు రవాణా పోను నికర మండి ధరలు అన్నీ ఒక్క తెలుగు & English వేదికలో.',
+      'ఉపగ్రహ ET₀ నీటిపారుదల, AI ఆకు & పురుగుల వైద్యం, సోలార్ శీతల నిల్వ మరియు T+0 UPI ఎస్క్రో చెల్లింపులు — అన్నీ ఒక్క తెలుగు & English సిస్టమ్ ఆఫ్ యాక్షన్ వేదికలో.',
     primaryCtaEn: 'Explore Live Platform',
     primaryCtaTe: 'లైవ్ ప్లాట్‌ఫామ్ చూడండి',
   },

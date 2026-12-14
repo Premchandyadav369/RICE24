@@ -26,9 +26,11 @@ import {
   Cpu,
   Sun,
   Compass as CompassIcon,
+  Landmark,
 } from 'lucide-react';
 import FarmerDecisionCentre from './farmer-decision-centre';
 import AgronomyWorkbench from './agronomy-workbench';
+import { EmbeddedFintechEngine } from './embedded-fintech-engine';
 import { WorkspaceErrorBoundary } from '../layout/workspace-error-boundary';
 import MarketplaceDashboardSection from './marketplace-dashboard-section';
 import CropPlannerSection from './crop-planner-section';
@@ -84,7 +86,8 @@ type TabKey =
   | 'inputs-plotter'
   | 'references'
   | 'rural-utils'
-  | 'gmaps';
+  | 'gmaps'
+  | 'fintech';
 
 type DomainKey = 'field' | 'agronomy-hub' | 'markets' | 'finance-ops' | 'intelligence';
 
@@ -143,9 +146,9 @@ export default function PlatformShowcase() {
     },
     {
       id: 'finance-ops',
-      label: isTe ? '4. పథకాలు, ఖాతా & సోలార్' : '4. Schemes, Khata & Solar',
+      label: isTe ? '4. పథకాలు, ఫిన్‌టెక్ & సోలార్' : '4. Fintech, Schemes & Solar',
       icon: ShieldCheck,
-      items: ['schemes', 'khata', 'rural-utils', 'voice'],
+      items: ['fintech', 'schemes', 'khata', 'rural-utils', 'voice'],
     },
     {
       id: 'intelligence',
@@ -173,6 +176,7 @@ export default function PlatformShowcase() {
     { id: 'b2b', domain: 'markets', label: isTe ? 'B2B, యంత్రాలు & రుణం' : 'B2B RFQs, CHC & Credit', icon: Handshake, url: 'b2b-credit' },
     { id: 'enterprise', domain: 'markets', label: isTe ? 'FPO, QR ట్రేసింగ్ & కార్బన్' : 'FPO, QR Export & Carbon', icon: Layers, url: 'enterprise-agrios' },
 
+    { id: 'fintech', domain: 'finance-ops', label: isTe ? '70% WHR & టేక్-రేట్ ఫిన్‌టెక్' : 'Embedded Fintech & Take-Rate', icon: Landmark, url: 'embedded-fintech' },
     { id: 'schemes', domain: 'finance-ops', label: isTe ? 'పథకాలు & పంట బీమా' : 'Schemes & PMFBY Insurance', icon: ShieldCheck, url: 'schemes-pmfby' },
     { id: 'khata', domain: 'finance-ops', label: isTe ? 'ఖాతా, ట్యాంక్-మిక్స్ & డెయిరీ' : 'Khata, Tank-Mix & Dairy', icon: BookOpen, url: 'khata-ops' },
     { id: 'rural-utils', domain: 'finance-ops', label: isTe ? 'సోలార్ పంప్, జీవామృతం & క్రేట్లు' : 'PM-KUSUM Solar, Bio-Prep & Crates', icon: Sun, url: 'rural-utilities' },
@@ -450,6 +454,7 @@ export default function PlatformShowcase() {
           <WorkspaceErrorBoundary key={activeTab} label={`Workspace (${activeTab.toUpperCase()})`}>
             <div className="rice-panel-enter">
               {activeTab === 'decision' && <FarmerDecisionCentre onNavigateTab={(t) => setActiveTab(t as TabKey)} />}
+              {activeTab === 'fintech' && <EmbeddedFintechEngine />}
               {activeTab === 'gis' && <IndiaPalantirMap onContextChange={handleContextChange} />}
               {activeTab === 'ontology' && <PalantirOntologySuite sharedPlot={sharedPlot} />}
               {activeTab === 'intel' && <RegionalIntelSuite sharedPlot={sharedPlot} />}
@@ -494,7 +499,7 @@ export default function PlatformShowcase() {
                 Groq LPU &amp; Whisper: Active
               </span>
             </div>
-            <div className="hidden text-slate-400 sm:block">Press keys 1–5 for domains or Cmd+K for all 21 workspaces</div>
+            <div className="hidden text-slate-400 sm:block">Press keys 1–5 for domains or Cmd+K for all 23 workspaces</div>
           </div>
         </div>
       </div>

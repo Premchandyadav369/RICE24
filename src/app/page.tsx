@@ -6,6 +6,7 @@ import AnimatedWeatherDashboard from '@/components/sections/animated-weather-das
 import SystemArchitectureTreesSection from '@/components/sections/system-architecture-trees';
 import TeamSection from '@/components/sections/team-section';
 import CompetitivePositioningSection from '@/components/sections/competitive-positioning-section';
+import { VentureThesisStudio } from '@/components/sections/venture-thesis-studio';
 import {
   HowItWorksSection,
   MissionAndImprovementsSection,
@@ -41,6 +42,7 @@ export default function HomePage() {
       {/* 6. Mission, Impact Calculators & Compounding Flywheel Moats */}
       <MissionAndImprovementsSection />
       <CompetitivePositioningSection />
+      <VentureThesisStudio />
       <ImpactCalculatorsSection />
       <FlywheelAndMoatsSection />
 
