@@ -32,6 +32,7 @@ const WORKSPACE_ITEMS: { id: string; label: string; detail: string }[] = [
   { id: 'farming', label: 'Nursery, Rotation & Fertigation', detail: 'Crop calendar, EC/pH tank doser, pro-tray spacing & symptom triage' },
   { id: 'inputs-plotter', label: 'Pesticides, Organic & Plotting', detail: 'CIBRC & NPOP Organic directory + Unrestricted custom field plotter' },
   { id: 'references', label: 'Agri References & ICAR (వ్యవసాయ ప్రమాణాలు)', detail: 'ICAR, ANGRAU, TNAU, FAO-56 ET₀, ISRIC & APEDA citations' },
+  { id: 'customer-ops', label: 'Customer Ops Desk (Farmer Cold/CHC, FPO Indent & Buyer E-Way)', detail: 'Reserve micro-cold crates, CHC tractors, bulk input pools, dividends & weighbridge E-Way bills' },
   { id: 'fintech', label: 'Embedded Fintech, 70% WHR & Take-Rate Studio', detail: 'System of Action underwriting, e-NWR 70% credit, T+0 escrow & 3x+ a16z fintech multiplier' },
   { id: 'rural-utils', label: 'PM-KUSUM Solar, Bio-Prep & Crates', detail: 'Solar HP & 60% subsidy, ZBNF recipes, price calendar & crate sizer' },
   { id: 'gmaps', label: 'Google Maps Satellite, Places & Routes', detail: 'Interactive @vis.gl/react-google-maps, Cold Storage search & Routes v2' },

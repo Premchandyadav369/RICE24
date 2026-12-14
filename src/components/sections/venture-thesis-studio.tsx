@@ -183,8 +183,8 @@ export function VentureThesisStudio() {
     window.speechSynthesis.speak(utterance);
   };
 
-  const jumpToFintechTab = () => {
-    window.dispatchEvent(new CustomEvent('rice:switch-tab', { detail: 'fintech' }));
+  const jumpToTab = (tabId: string) => {
+    window.dispatchEvent(new CustomEvent('rice:switch-tab', { detail: tabId }));
     const el = document.getElementById('platform');
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
@@ -212,14 +212,24 @@ export function VentureThesisStudio() {
                 : 'Middlemen do not own transport—they own the farmer’s 48-hour spoilage and working-capital clock. Win dense 10 km rural blocks with zero-typing WhatsApp voice onboarding, then capture 3x–4x SaaS+Fintech economics.'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={jumpToFintechTab}
-            className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3 text-xs sm:text-sm font-extrabold text-slate-950 hover:bg-emerald-400 transition"
-          >
-            {isTe ? 'ఫిన్‌టెక్ & టేక్-రేట్ స్టూడియో తెరవండి' : 'Open Fintech & Take-Rate Studio'}
-            <ArrowUpRight className="h-4 w-4" />
-          </button>
+          <div className="flex flex-wrap gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => jumpToTab('customer-ops')}
+              className="inline-flex items-center gap-2 rounded-2xl border border-emerald-400/40 bg-emerald-950/70 px-4 py-3 text-xs sm:text-sm font-bold text-emerald-200 hover:bg-emerald-900/80 transition"
+            >
+              {isTe ? 'రైతు / FPO / కొనుగోలుదారు ఆపరేషన్స్' : 'Farmer / FPO / Buyer Ops'}
+              <ArrowUpRight className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => jumpToTab('fintech')}
+              className="inline-flex items-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3 text-xs sm:text-sm font-extrabold text-slate-950 hover:bg-emerald-400 transition"
+            >
+              {isTe ? 'ఫిన్‌టెక్ & టేక్-రేట్ స్టూడియో తెరవండి' : 'Open Fintech & Take-Rate Studio'}
+              <ArrowUpRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         {/* Thiel 3-Pillar Monopoly Cards */}

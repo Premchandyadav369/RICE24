@@ -31,6 +31,7 @@ import {
 import FarmerDecisionCentre from './farmer-decision-centre';
 import AgronomyWorkbench from './agronomy-workbench';
 import { EmbeddedFintechEngine } from './embedded-fintech-engine';
+import { CustomerOperationsSuite } from './customer-operations-suite';
 import { WorkspaceErrorBoundary } from '../layout/workspace-error-boundary';
 import MarketplaceDashboardSection from './marketplace-dashboard-section';
 import CropPlannerSection from './crop-planner-section';
@@ -87,7 +88,8 @@ type TabKey =
   | 'references'
   | 'rural-utils'
   | 'gmaps'
-  | 'fintech';
+  | 'fintech'
+  | 'customer-ops';
 
 type DomainKey = 'field' | 'agronomy-hub' | 'markets' | 'finance-ops' | 'intelligence';
 
@@ -142,7 +144,7 @@ export default function PlatformShowcase() {
       id: 'markets',
       label: isTe ? '3. మార్కెట్ & B2B' : '3. Markets & Cold-Chain',
       icon: TrendingUp,
-      items: ['mandi', 'b2b', 'enterprise'],
+      items: ['customer-ops', 'mandi', 'b2b', 'enterprise'],
     },
     {
       id: 'finance-ops',
@@ -172,6 +174,7 @@ export default function PlatformShowcase() {
     { id: 'modern', domain: 'agronomy-hub', label: isTe ? 'ఆధునిక సాగు & ఖర్చు' : 'Polyhouse, Hydroponics & ROI', icon: Sparkles, url: 'modern-farming' },
     { id: 'planner', domain: 'agronomy-hub', label: isTe ? 'AI పంట సలహాదారు' : 'AI Crop Advisor', icon: Sprout, url: 'crop-advisor' },
 
+    { id: 'customer-ops', domain: 'markets', label: isTe ? 'రైతు, FPO & E-Way ఆపరేషన్స్' : 'Customer Ops: Cold, CHC & E-Way', icon: Handshake, url: 'customer-ops' },
     { id: 'mandi', domain: 'markets', label: isTe ? 'మండి నికర ధర' : 'Mandi Realization', icon: TrendingUp, url: 'mandi-index' },
     { id: 'b2b', domain: 'markets', label: isTe ? 'B2B, యంత్రాలు & రుణం' : 'B2B RFQs, CHC & Credit', icon: Handshake, url: 'b2b-credit' },
     { id: 'enterprise', domain: 'markets', label: isTe ? 'FPO, QR ట్రేసింగ్ & కార్బన్' : 'FPO, QR Export & Carbon', icon: Layers, url: 'enterprise-agrios' },
@@ -454,6 +457,7 @@ export default function PlatformShowcase() {
           <WorkspaceErrorBoundary key={activeTab} label={`Workspace (${activeTab.toUpperCase()})`}>
             <div className="rice-panel-enter">
               {activeTab === 'decision' && <FarmerDecisionCentre onNavigateTab={(t) => setActiveTab(t as TabKey)} />}
+              {activeTab === 'customer-ops' && <CustomerOperationsSuite />}
               {activeTab === 'fintech' && <EmbeddedFintechEngine />}
               {activeTab === 'gis' && <IndiaPalantirMap onContextChange={handleContextChange} />}
               {activeTab === 'ontology' && <PalantirOntologySuite sharedPlot={sharedPlot} />}
@@ -499,7 +503,7 @@ export default function PlatformShowcase() {
                 Groq LPU &amp; Whisper: Active
               </span>
             </div>
-            <div className="hidden text-slate-400 sm:block">Press keys 1–5 for domains or Cmd+K for all 23 workspaces</div>
+            <div className="hidden text-slate-400 sm:block">Press keys 1–5 for domains or Cmd+K for all 24 workspaces</div>
           </div>
         </div>
       </div>

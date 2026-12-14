@@ -1,0 +1,275 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+export const dynamic = 'force-dynamic';
+
+type ActionType = 'indent_pool' | 'book_cold_or_chc' | 'assay_and_eway' | 'fpo_dividend_audit';
+
+interface CropSpec {
+  hsn: string;
+  targetTempC: number;
+  targetRhPct: number;
+  standardMoisturePct: number;
+  basePricePerQ: number;
+}
+
+const CROP_SPECS: Record<string, CropSpec> = {
+  'Tomato (Hybrid)': { hsn: '07020000', targetTempC: 12.5, targetRhPct: 88, standardMoisturePct: 92, basePricePerQ: 2450 },
+  'Paddy (Sona Masoori)': { hsn: '10063010', targetTempC: 18.0, targetRhPct: 60, standardMoisturePct: 14, basePricePerQ: 2369 },
+  'Red Chilli': { hsn: '09042110', targetTempC: 10.0, targetRhPct: 65, standardMoisturePct: 11, basePricePerQ: 16800 },
+  'Banganapalli Mango': { hsn: '08045020', targetTempC: 13.0, targetRhPct: 90, standardMoisturePct: 82, basePricePerQ: 4800 },
+  'Yellow Maize': { hsn: '10059000', targetTempC: 16.0, targetRhPct: 58, standardMoisturePct: 14, basePricePerQ: 2225 },
+  'Groundnut': { hsn: '12024210', targetTempC: 15.0, targetRhPct: 60, standardMoisturePct: 9, basePricePerQ: 6783 },
+};
+
+const COLD_CHAMBERS = [
+  { id: 'chamber-palamaner-1', name: 'Palamaner Solar Micro-Cold A1', capacityCrates: 1200, occupiedCrates: 740, solarBackupPct: 94, ratePerCrateDay: 3.2 },
+  { id: 'chamber-madanapalle-2', name: 'Madanapalle Pre-Cooler Unit B2', capacityCrates: 2000, occupiedCrates: 1380, solarBackupPct: 88, ratePerCrateDay: 3.5 },
+  { id: 'chamber-chittoor-3', name: 'Chittoor Ripening & Hold C1', capacityCrates: 1600, occupiedCrates: 620, solarBackupPct: 91, ratePerCrateDay: 3.8 },
+];
+
+const CHC_FLEET = [
+  { id: 'chc-tractor-45', name: '45HP Tractor + Rotavator', unit: 'hour', fpoRateInr: 620, openMarketRateInr: 900, nextSlot: 'Tomorrow 06:30 AM' },
+  { id: 'chc-drone-10l', name: 'DGCA 10L Bio-Sprayer Drone', unit: 'acre', fpoRateInr: 380, openMarketRateInr: 550, nextSlot: 'Today 04:30 PM' },
+  { id: 'chc-harvester', name: 'Multi-Crop Harvester + Baler', unit: 'acre', fpoRateInr: 1650, openMarketRateInr: 2300, nextSlot: 'Tomorrow 08:00 AM' },
+  { id: 'chc-reefer-mini', name: 'Solar EV Reefer Pickup (2.5 MT)', unit: 'trip', fpoRateInr: 1150, openMarketRateInr: 1750, nextSlot: 'Today 05:15 PM' },
+];
+
+function clamp(n: unknown, fallback: number, min: number, max: number): number {
+  const num = typeof n === 'number' ? n : Number(n);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(max, Math.max(min, num));
+}
+
+function getSpec(crop: string): CropSpec {
+  if (CROP_SPECS[crop]) return CROP_SPECS[crop];
+  const matchedKey = Object.keys(CROP_SPECS).find((k) => crop.toLowerCase().includes(k.split(' ')[0].toLowerCase()));
+  return matchedKey ? CROP_SPECS[matchedKey] : CROP_SPECS['Tomato (Hybrid)'];
+}
+
+function deterministicCode(prefix: string, seed: string): string {
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const num = (hash >>> 0).toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
+  return `${prefix}-${num}`;
+}
+
+export async function GET() {
+  return NextResponse.json({
+    service: 'rice-customer-operations-os',
+    status: 'ready',
+    actions: ['indent_pool', 'book_cold_or_chc', 'assay_and_eway', 'fpo_dividend_audit'],
+    coldChambers: COLD_CHAMBERS.map((c) => ({
+      ...c,
+      vacantCrates: c.capacityCrates - c.occupiedCrates,
+    })),
+    chcFleet: CHC_FLEET,
+    supportedCrops: Object.keys(CROP_SPECS),
+  });
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const action = (typeof body.action === 'string' ? body.action : 'indent_pool') as ActionType;
+    const hubName = typeof body.hubName === 'string' && body.hubName.trim() ? body.hubName.trim().slice(0, 80) : 'Palamaner Hub';
+    const crop = typeof body.crop === 'string' && body.crop.trim() ? body.crop.trim().slice(0, 64) : 'Tomato (Hybrid)';
+    const spec = getSpec(crop);
+
+    if (action === 'indent_pool') {
+      const farmersCount = Math.round(clamp(body.farmersCount, 145, 5, 5000));
+      const ureaBagsPerFarm = clamp(body.ureaBagsPerFarm, 4, 0, 50);
+      const dapBagsPerFarm = clamp(body.dapBagsPerFarm, 2, 0, 50);
+      const bioKitsPerFarm = clamp(body.bioKitsPerFarm, 2, 0, 25);
+      const creditDeductFromHarvest = Boolean(body.creditDeductFromHarvest ?? true);
+
+      const retailTotalPerFarmInr = Math.round(ureaBagsPerFarm * 267 + dapBagsPerFarm * 1350 + bioKitsPerFarm * 480);
+      const bulkDiscountPct = farmersCount >= 200 ? 22 : farmersCount >= 100 ? 18 : farmersCount >= 40 ? 14 : 9;
+      const pooledTotalInr = Math.round(farmersCount * retailTotalPerFarmInr * (1 - bulkDiscountPct / 100));
+      const retailAggregateInr = farmersCount * retailTotalPerFarmInr;
+      const totalClusterSavingsInr = Math.max(0, retailAggregateInr - pooledTotalInr);
+      const savingsPerFarmerInr = Math.round(totalClusterSavingsInr / farmersCount);
+      const sahukarInterestAvoidedInr = creditDeductFromHarvest ? Math.round(pooledTotalInr * 0.14) : 0;
+
+      const indentId = deterministicCode('IND', `${hubName}-${farmersCount}-${ureaBagsPerFarm}-${dapBagsPerFarm}`);
+
+      return NextResponse.json({
+        action,
+        status: 'pooled',
+        indentId,
+        hubName,
+        farmersCount,
+        totalBags: Math.round(farmersCount * (ureaBagsPerFarm + dapBagsPerFarm)),
+        totalBioKits: Math.round(farmersCount * bioKitsPerFarm),
+        bulkDiscountPct,
+        retailAggregateInr,
+        pooledTotalInr,
+        totalClusterSavingsInr,
+        savingsPerFarmerInr,
+        sahukarInterestAvoidedInr,
+        repaymentMode: creditDeductFromHarvest ? 'Harvest Escrow Auto-Offset (0% Upfront)' : 'UPI Collect on Dispatch',
+        licenseCompliance: 'Fertilizer Control Order (FCO) Form-O Mapped · Zero Ghost Quotas',
+      });
+    }
+
+    if (action === 'book_cold_or_chc') {
+      const mode = body.bookingType === 'chc' ? 'chc' : 'cold';
+      if (mode === 'cold') {
+        const chamberId = typeof body.chamberId === 'string' ? body.chamberId : COLD_CHAMBERS[0].id;
+        const chamber = COLD_CHAMBERS.find((c) => c.id === chamberId) ?? COLD_CHAMBERS[0];
+        const crates = Math.round(clamp(body.crates, 80, 5, 600));
+        const holdDays = Math.round(clamp(body.holdDays, 14, 3, 150));
+        const storageFeeInr = Math.round(crates * holdDays * chamber.ratePerCrateDay);
+        const estimatedWeightQ = Number((crates * 0.22).toFixed(1)); // ~22 kg/crate
+        const whrAdvanceEligibleInr = Math.round(estimatedWeightQ * spec.basePricePerQ * 0.7);
+        const enwrReceiptId = deterministicCode('eNWR', `${chamber.id}-${crates}-${holdDays}-${crop}`);
+
+        return NextResponse.json({
+          action,
+          bookingType: 'cold',
+          status: 'confirmed',
+          enwrReceiptId,
+          chamberName: chamber.name,
+          crates,
+          estimatedWeightQ,
+          holdDays,
+          targetTempC: spec.targetTempC,
+          targetRhPct: spec.targetRhPct,
+          solarBackupPct: chamber.solarBackupPct,
+          storageFeeInr,
+          whrAdvanceEligibleInr,
+          alertRule: `SMS/WhatsApp alert armed if chamber > ${(spec.targetTempC + 1.8).toFixed(1)}°C`,
+        });
+      }
+
+      const fleetId = typeof body.fleetId === 'string' ? body.fleetId : CHC_FLEET[0].id;
+      const asset = CHC_FLEET.find((f) => f.id === fleetId) ?? CHC_FLEET[0];
+      const units = clamp(body.units, 3, 1, 50);
+      const fpoTotalInr = Math.round(asset.fpoRateInr * units);
+      const openMarketTotalInr = Math.round(asset.openMarketRateInr * units);
+      const savedInr = openMarketTotalInr - fpoTotalInr;
+      const bookingSlipId = deterministicCode('CHC', `${asset.id}-${units}-${hubName}`);
+
+      return NextResponse.json({
+        action,
+        bookingType: 'chc',
+        status: 'dispatched',
+        bookingSlipId,
+        assetName: asset.name,
+        unit: asset.unit,
+        units,
+        scheduledSlot: asset.nextSlot,
+        fpoTotalInr,
+        openMarketTotalInr,
+        savedInr,
+        settlementMode: 'Deduct from FPO Khata / UPI QR at Operator Gate',
+      });
+    }
+
+    if (action === 'assay_and_eway') {
+      const buyerName =
+        typeof body.buyerName === 'string' && body.buyerName.trim()
+          ? body.buyerName.trim().slice(0, 64)
+          : 'Reliance Fresh FPO Desk';
+      const grossWeightKg = clamp(body.grossWeightKg, 4200, 100, 50000);
+      const tareWeightKg = clamp(body.tareWeightKg, 200, 0, grossWeightKg - 50);
+      const netWeightKg = Math.round(grossWeightKg - tareWeightKg);
+      const netQuintals = Number((netWeightKg / 100).toFixed(2));
+      const moisturePct = clamp(body.moisturePct, spec.standardMoisturePct, 4, 98);
+      const defectPct = clamp(body.defectPct, 2.2, 0, 35);
+      const transportKm = clamp(body.transportKm, 85, 5, 2200);
+      const baseOfferPerQ = clamp(body.baseOfferPerQ, spec.basePricePerQ, 400, 80000);
+
+      const moistureExcess = Math.max(0, Number((moisturePct - spec.standardMoisturePct).toFixed(1)));
+      const grade: 'Grade A (Export / Organized Retail)' | 'Grade B (FAQ Standard)' | 'Fair (Processing Only)' =
+        defectPct <= 3 && moistureExcess <= 1.5
+          ? 'Grade A (Export / Organized Retail)'
+          : defectPct <= 7 && moistureExcess <= 4
+          ? 'Grade B (FAQ Standard)'
+          : 'Fair (Processing Only)';
+
+      const qualityMultiplier =
+        grade.startsWith('Grade A') ? 1.06 : grade.startsWith('Grade B') ? 1.0 : 0.89;
+      const assayedPricePerQ = Math.round(baseOfferPerQ * qualityMultiplier);
+      const grossInvoiceInr = Math.round(netQuintals * assayedPricePerQ);
+      const apmcCessInr = Math.round(grossInvoiceInr * 0.01); // 1% FPO / e-NAM market fee
+      const fpoPatronageRetentionInr = Math.round(grossInvoiceInr * 0.015);
+      const netFarmerUpiPayoutInr = grossInvoiceInr - apmcCessInr - fpoPatronageRetentionInr;
+
+      // E-Way Bill required in India when taxable consignment exceeds Rs 50,000 (exempt for raw fresh veg/grain GST-free, still issued as movement gate pass for FPO transit)
+      const ewayRequired = grossInvoiceInr >= 50000;
+      const ewayNumber = deterministicCode('EWB', `${buyerName}-${crop}-${netWeightKg}-${transportKm}`);
+      const weighbridgeSlipId = deterministicCode('WBS', `${hubName}-${buyerName}-${netWeightKg}`);
+      const validityDays = Math.max(1, Math.ceil(transportKm / 200));
+
+      return NextResponse.json({
+        action,
+        status: 'assayed_and_cleared',
+        weighbridgeSlipId,
+        ewayNumber,
+        ewayRequired,
+        ewayTaxNote: ewayRequired
+          ? `Over ₹50k threshold · Fresh/raw HSN ${spec.hsn} GST Exempt Gate Pass · Valid ${validityDays}d (${transportKm} km)`
+          : `Under ₹50k threshold · APMC Intra-District Delivery Challan Generated`,
+        buyerName,
+        crop,
+        hsnCode: spec.hsn,
+        netWeightKg,
+        netQuintals,
+        moisturePct,
+        defectPct,
+        grade,
+        baseOfferPerQ,
+        assayedPricePerQ,
+        grossInvoiceInr,
+        apmcCessInr,
+        fpoPatronageRetentionInr,
+        netFarmerUpiPayoutInr,
+        settlementRail: 'T+0 Instant UPI Escrow + Digital Assay Certificate',
+      });
+    }
+
+    // action === 'fpo_dividend_audit'
+    const activeMembers = Math.round(clamp(body.activeMembers, 280, 10, 10000));
+    const dbtLinkedPct = clamp(body.dbtLinkedPct, 94, 40, 100);
+    const annualSurplusInr = clamp(body.annualSurplusInr, 1850000, 50000, 100000000);
+    const shareCapitalPerMemberInr = clamp(body.shareCapitalPerMemberInr, 2000, 500, 50000);
+
+    const statutoryReserveInr = Math.round(annualSurplusInr * 0.25); // Producer Company statutory reserve transfer
+    const distributablePoolInr = annualSurplusInr - statutoryReserveInr;
+    const equityDividendPoolInr = Math.round(distributablePoolInr * 0.25);
+    const patronageBonusPoolInr = distributablePoolInr - equityDividendPoolInr;
+
+    const avgPayoutPerMemberInr = Math.round(distributablePoolInr / activeMembers);
+    const dbtClearedCount = Math.round((activeMembers * dbtLinkedPct) / 100);
+    const failedDbtCount = activeMembers - dbtClearedCount;
+    const unclaimedSuspenseInr = failedDbtCount * avgPayoutPerMemberInr;
+
+    return NextResponse.json({
+      action: 'fpo_dividend_audit',
+      status: 'audited',
+      fpoEntity: `${hubName} Farmer Producer Co. Ltd.`,
+      activeMembers,
+      totalShareCapitalInr: activeMembers * shareCapitalPerMemberInr,
+      annualSurplusInr,
+      statutoryReserveInr,
+      equityDividendPoolInr,
+      patronageBonusPoolInr,
+      avgPayoutPerMemberInr,
+      dbtClearedCount,
+      failedDbtCount,
+      unclaimedSuspenseInr,
+      complianceChecklist: [
+        { code: 'MCA-AOC4', title: 'Producer Co. Audited Financials & AGM Minutes', ready: true },
+        { code: 'DBT-NPCI', title: `Aadhaar/NPCI Mapper (${dbtLinkedPct}% Verified Active Accounts)`, ready: dbtLinkedPct >= 90 },
+        { code: 'GST-3B', title: 'APMC Cess & Exempt Agri-Supply Reconciliation', ready: true },
+        { code: 'FCO-LEDGER', title: 'Input Stock vs Member Khata Zero-Variance Check', ready: true },
+      ],
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Customer operation failed';
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}
