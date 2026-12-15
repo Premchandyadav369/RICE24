@@ -7,6 +7,7 @@ import SystemArchitectureTreesSection from '@/components/sections/system-archite
 import TeamSection from '@/components/sections/team-section';
 import CompetitivePositioningSection from '@/components/sections/competitive-positioning-section';
 import { VentureThesisStudio } from '@/components/sections/venture-thesis-studio';
+import { InvestorDataRoom } from '@/components/sections/investor-data-room';
 import {
   HowItWorksSection,
   MissionAndImprovementsSection,
@@ -25,7 +26,7 @@ export default function HomePage() {
       {/* 1. Enterprise Gateway & Role Entry */}
       <HeroSection />
 
-      {/* 2. Core Operating System (21 Live Interconnected Workspaces + Telemetry Mesh) */}
+      {/* 2. Core Operating System (24 Live Interconnected Workspaces + Telemetry Mesh) */}
       <PlatformShowcase />
 
       {/* 3. System Flow & Interactive Architecture / Decision Trees */}
@@ -46,7 +47,8 @@ export default function HomePage() {
       <ImpactCalculatorsSection />
       <FlywheelAndMoatsSection />
 
-      {/* 7. Unit Economics, Roadmaps & Governance */}
+      {/* 7. Institutional Data Room, Unit Economics, Roadmaps & Governance */}
+      <InvestorDataRoom embedded />
       <TractionSection />
       <TrustAndRoadmapSection />
 

@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Sprout, Building2, Landmark } from 'lucide-react';
+import { ArrowRight, Sprout, Building2, Landmark, TrendingUp } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
 
-type PersonaKey = 'farmer' | 'buyer' | 'lender';
+type PersonaKey = 'farmer' | 'buyer' | 'lender' | 'investor';
 
 const PERSONA_MODES: Record<
   PersonaKey,
@@ -22,6 +22,7 @@ const PERSONA_MODES: Record<
     subtextTe: string;
     primaryCtaEn: string;
     primaryCtaTe: string;
+    primaryHref: string;
   }
 > = {
   farmer: {
@@ -38,6 +39,7 @@ const PERSONA_MODES: Record<
       'ఉపగ్రహ ET₀ నీటిపారుదల, AI ఆకు & పురుగుల వైద్యం, సోలార్ శీతల నిల్వ మరియు T+0 UPI ఎస్క్రో చెల్లింపులు — అన్నీ ఒక్క తెలుగు & English సిస్టమ్ ఆఫ్ యాక్షన్ వేదికలో.',
     primaryCtaEn: 'Explore Live Platform',
     primaryCtaTe: 'లైవ్ ప్లాట్‌ఫామ్ చూడండి',
+    primaryHref: '#platform',
   },
   buyer: {
     labelEn: 'B2B & Export Buyer',
@@ -53,6 +55,7 @@ const PERSONA_MODES: Record<
       'APEDA & GlobalG.A.P. ప్రమాణాలు, శీతల గది టెలిమెట్రీ మరియు QR పాస్‌పోర్ట్‌తో FPO క్లస్టర్ల నుండి నేరుగా నాణ్యమైన పంటను సేకరించండి.',
     primaryCtaEn: 'Open B2B & Traceability Desk',
     primaryCtaTe: 'B2B & ట్రేసబిలిటీ తెరవండి',
+    primaryHref: '#platform',
   },
   lender: {
     labelEn: 'NBFC & Insurer',
@@ -68,6 +71,23 @@ const PERSONA_MODES: Record<
       'KCC & 70% వేర్‌హౌస్ రసీదు (WHR) అర్హత, PMFBY వాతావరణ హెచ్చరికలు మరియు మట్టి/NDVI చరిత్రను క్షణాల్లో ధృవీకరించండి.',
     primaryCtaEn: 'Inspect Farm Passport & Credit',
     primaryCtaTe: 'ఫార్మ్ పాస్‌పోర్ట్ పరిశీలించండి',
+    primaryHref: '#platform',
+  },
+  investor: {
+    labelEn: 'Investor & Partner',
+    labelTe: 'ఇన్వెస్టర్ & భాగస్వామి',
+    icon: TrendingUp,
+    headlineEn: 'The Operating System for Rural Acreage & Embedded Agrifintech.',
+    headlineTe: 'భారతీయ గ్రామీణ వ్యవసాయానికి ఆపరేటింగ్ సిస్టమ్ + ఫిన్‌టెక్ మౌలిక వసతులు.',
+    kickerEn: '3.4x–4.2x Fintech Take Rate · 280 Farms/Cluster · Zero Title Alienation.',
+    kickerTe: '3.4x–4.2x ఫిన్‌టెక్ టేక్-రేట్ · 280 రైతు క్లస్టర్లు · భూమి యాజమాన్య భద్రత.',
+    subtextEn:
+      'Four compounding cashflows on every pooled acre: precision crop margin, elevated agrivoltaic solar, 10 km micro-cold WHR arbitrage, and T+0 B2B UPI escrow.',
+    subtextTe:
+      'ప్రతి ఎకరాలో నాలుగు ఆదాయ వనరులు: ఆధునిక పంట దిగుబడి, సోలార్ శక్తి, కోల్డ్-స్టోర్ ఆర్బిట్రేజ్ మరియు డిజిటల్ B2B ఎస్క్రో.',
+    primaryCtaEn: 'Open Investor Data Room',
+    primaryCtaTe: 'ఇన్వెస్టర్ డేటా రూమ్ తెరవండి',
+    primaryHref: '/investors',
   },
 };
 
@@ -146,10 +166,18 @@ export default function HeroSection() {
             size="lg"
             className="h-11 rounded-lg bg-[#DF9F26] px-6 text-sm font-semibold text-slate-950 shadow-md transition-colors hover:bg-amber-400"
           >
-            <Link href="#platform">
+            <Link href={active.primaryHref}>
               {isTe ? active.primaryCtaTe : active.primaryCtaEn}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
+          </Button>
+          <Button
+            asChild
+            size="lg"
+            variant="outline"
+            className="h-11 rounded-lg border-amber-300/40 bg-emerald-950/60 px-5 text-sm font-semibold text-amber-200 backdrop-blur-md transition-colors hover:bg-emerald-900/80 hover:text-white"
+          >
+            <Link href="/investors">{isTe ? 'ఇన్వెస్టర్ డేటా రూమ్' : 'Investor Data Room'}</Link>
           </Button>
           <Button
             asChild

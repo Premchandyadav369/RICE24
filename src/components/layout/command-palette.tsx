@@ -75,6 +75,16 @@ export default function CommandPalette() {
 
     return [
       {
+        id: 'page-investors',
+        label: 'Institutional Investor Data Room & Pitch Deck',
+        category: 'Section' as const,
+        detail: 'TAM/SAM/SOM, 4-year cluster ARR modeler, take-rate waterfall & live diligence (/investors)',
+        action: () => {
+          window.location.href = '/investors';
+          setOpen(false);
+        },
+      },
+      {
         id: 'page-digital-twin',
         label: 'Farm Land Digital Twin (6 Parallel Realities)',
         category: 'Section' as const,

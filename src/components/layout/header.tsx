@@ -16,10 +16,9 @@ export default function Header() {
 
   const navLinks = [
     { href: '/#platform', label: isTe ? 'వేదిక' : 'Platform' },
+    { href: '/investors', label: isTe ? 'ఇన్వెస్టర్స్' : 'Investors' },
     { href: '/digital-twin', label: isTe ? 'డిజిటల్ ట్విన్' : 'Digital Twin' },
     { href: '/mcp', label: isTe ? 'MCP స్టూడియో' : 'RICE MCP' },
-    { href: '/#how-it-works', label: isTe ? 'ప్రక్రియ' : 'Flow' },
-    { href: '/#analytics', label: isTe ? 'విశ్లేషణ' : 'Analytics' },
     { href: '/#traction', label: isTe ? 'ఆర్థికం' : 'Economics' },
     { href: '/#team', label: isTe ? 'బృందం' : 'Team' },
   ];
