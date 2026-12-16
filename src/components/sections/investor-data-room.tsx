@@ -28,8 +28,9 @@ import {
   Zap,
 } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
+import { InvestorVisualFlows } from './investor-visual-flows';
 
-type RoomTab = 'memo' | 'modeler' | 'moat' | 'diligence';
+type RoomTab = 'visuals' | 'memo' | 'modeler' | 'moat' | 'diligence';
 
 interface LiveProbeResult {
   endpoint: string;
@@ -50,7 +51,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
   const { lang } = useRiceOs();
   const isTe = lang === 'te';
 
-  const [activeTab, setActiveTab] = useState<RoomTab>('memo');
+  const [activeTab, setActiveTab] = useState<RoomTab>('visuals');
   const [targetClusters, setTargetClusters] = useState<number>(18);
   const [raiseCr, setRaiseCr] = useState<number>(12);
   const [solarColdSharePct, setSolarColdSharePct] = useState<number>(45);
@@ -260,10 +261,11 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3">
             <div className="flex flex-wrap gap-2">
               {[
-                { id: 'memo' as RoomTab, label: '01 · Executive Memo & TAM', icon: Globe2 },
-                { id: 'modeler' as RoomTab, label: '02 · Capital & Rollout Modeler', icon: BarChart3 },
-                { id: 'moat' as RoomTab, label: '03 · 4-Stack Moat & Why Now', icon: Lock },
-                { id: 'diligence' as RoomTab, label: '04 · Live Technical Diligence', icon: Activity },
+                { id: 'visuals' as RoomTab, label: '01 · Visual System & Value Flow', icon: Layers },
+                { id: 'memo' as RoomTab, label: '02 · Executive Memo & TAM', icon: Globe2 },
+                { id: 'modeler' as RoomTab, label: '03 · Capital & Rollout Modeler', icon: BarChart3 },
+                { id: 'moat' as RoomTab, label: '04 · 4-Stack Moat & Why Now', icon: Lock },
+                { id: 'diligence' as RoomTab, label: '05 · Live Technical Diligence', icon: Activity },
               ].map((t) => {
                 const Icon = t.icon;
                 const active = activeTab === t.id;
@@ -297,6 +299,8 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
 
           {/* Room Tab Panels */}
           <div className="p-6 sm:p-8">
+            {activeTab === 'visuals' && <InvestorVisualFlows />}
+
             {activeTab === 'memo' && (
               <div className="grid gap-6 lg:grid-cols-12">
                 <div className="lg:col-span-7 space-y-5">
