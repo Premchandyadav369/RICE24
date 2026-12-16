@@ -8,17 +8,17 @@ import { ShoppingBag, Tractor, PiggyBank, CheckCircle2 } from 'lucide-react';
 import type { SharedPlotContext } from '@/types/rice-context';
 
 const B2B_RFQS = [
-  { id: 'rfq1', buyer: 'ITC Agri Business Division', region: 'Madanapalle / Palamaner (AP)', crop: 'Grade-A Processing Tomato', qtyMt: 50, offerPerQ: 3350, settlement: 'T+0 UPI Weighbridge' },
-  { id: 'rfq2', buyer: 'Reliance Fresh Procurement', region: 'Chittoor Fruit Corridor (AP)', crop: 'Banganapalli Mango', qtyMt: 25, offerPerQ: 5100, settlement: '24h Bank Transfer' },
-  { id: 'rfq3', buyer: 'Heritage Foods Silage Pool', region: 'Palamaner Dairy Belt (AP)', crop: 'Yellow Maize / Fodder', qtyMt: 40, offerPerQ: 2450, settlement: 'Weekly Settlement' },
-  { id: 'rfq4', buyer: 'Spices Board Export Cluster', region: 'Wayanad / Guntur (KL/AP)', crop: 'Black Pepper / Chilli', qtyMt: 15, offerPerQ: 15600, settlement: 'Escrow Verified' },
+  { id: 'rfq1', buyer: 'ITC Agri Business Division', region: 'Malwa (MP) / Deccan Corridor', crop: 'Grade-A Processing Tomato & Soybean', qtyMt: 80, offerPerQ: 4890, settlement: 'T+0 UPI Weighbridge' },
+  { id: 'rfq2', buyer: 'Reliance Fresh Procurement', region: 'Nashik (MH) / South Horti Hub', crop: 'Export Onion, Tomato & Mango', qtyMt: 45, offerPerQ: 3450, settlement: '24h Bank Escrow' },
+  { id: 'rfq3', buyer: 'National Dairy & Grain Pool', region: 'Karnal (HR) / Anand (GJ)', crop: 'Basmati Paddy, Wheat & Silage', qtyMt: 120, offerPerQ: 4150, settlement: 'e-NWR + T+0 UPI' },
+  { id: 'rfq4', buyer: 'Spices Board Export Cluster', region: 'Guntur (AP) / Wayanad (KL) / Jorhat (AS)', crop: 'Black Pepper, Chilli & Organic Ginger', qtyMt: 20, offerPerQ: 15600, settlement: 'Escrow Verified' },
 ];
 
 const CHC_MACHINERY = [
-  { id: 'chc1', name: '45HP Tractor + Keyline Subsoiler', hub: 'Palamaner CHC', rate: '₹650 / hour' },
-  { id: 'chc2', name: '10L Agri-Drone Bio-Sprayer', hub: 'Madanapalle FPO', rate: '₹420 / acre' },
-  { id: 'chc3', name: 'Groundnut Pod Stripper & Grader', hub: 'Punganur Hub', rate: '₹550 / hour' },
-  { id: 'chc4', name: 'Multi-Crop Paddy Harvester', hub: 'Thanjavur / Chittoor', rate: '₹1,800 / acre' },
+  { id: 'chc1', name: '45HP Tractor + Happy Seeder / Rotavator', hub: 'Punjab / Haryana / AP Hubs', rate: '₹620 / hour' },
+  { id: 'chc2', name: '10L DGCA Agri-Drone Bio-Sprayer', hub: 'Nashik / Indore / South FPOs', rate: '₹380 / acre' },
+  { id: 'chc3', name: 'Solar Mobile Grader & Pod Stripper', hub: 'Gujarat / Rayalaseema Belts', rate: '₹550 / hour' },
+  { id: 'chc4', name: 'Multi-Crop Combine Harvester', hub: 'Pan-India Cluster CHCs', rate: '₹1,650 / acre' },
 ];
 
 export default function B2bMachineryCreditSuite({ sharedPlot }: { sharedPlot?: SharedPlotContext }) {

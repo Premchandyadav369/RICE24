@@ -113,8 +113,8 @@ export default function HeroSection() {
           <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
           <span>
             {isTe
-              ? 'పలమనేరు నుండి ఆల్-ఇండియా వరకు · రైతు చేతికే అసలైన మండి బలం'
-              : 'Built in Palamaner for Bharat · Every Crop. Any Village. Zero Middleman Blindness.'}
+              ? '15 ICAR జోన్లు · భారత వ్యవసాయ విప్లవ OS · రైతు చేతికే అసలైన మండి & ఫిన్‌టెక్ బలం'
+              : 'All 15 ICAR Agro-Climatic Zones · Revolutionizing Indian Agriculture · Zero Middleman Blindness'}
           </span>
         </div>
 

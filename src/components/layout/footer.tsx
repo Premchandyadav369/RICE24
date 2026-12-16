@@ -42,11 +42,11 @@ export default function Footer() {
               </ul>
             </div>
             <div className="col-span-2 sm:col-span-1">
-              <div className="font-semibold text-slate-900">Operations HQ</div>
+              <div className="font-semibold text-slate-900">National Coverage</div>
               <ul className="mt-3 space-y-2 text-slate-500">
                 <li className="flex items-center gap-1.5">
                   <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                  <span>Palamaner, Chittoor, AP</span>
+                  <span>Pan-India (15 ICAR Zones)</span>
                 </li>
                 <li className="flex items-center gap-1.5">
                   <Phone className="h-3.5 w-3.5 text-slate-400" />

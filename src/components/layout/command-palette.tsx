@@ -75,6 +75,16 @@ export default function CommandPalette() {
 
     return [
       {
+        id: 'page-india-atlas',
+        label: 'Pan-India 15-Zone Agricultural Revolution Atlas',
+        category: 'Section' as const,
+        detail: 'Switch live across Indo-Gangetic, Malwa, Nashik, Gujarat, Assam & South corridors (#india-revolution)',
+        action: () => {
+          document.getElementById('india-revolution')?.scrollIntoView({ behavior: 'smooth' });
+          setOpen(false);
+        },
+      },
+      {
         id: 'page-investors',
         label: 'Institutional Investor Data Room & Pitch Deck',
         category: 'Section' as const,

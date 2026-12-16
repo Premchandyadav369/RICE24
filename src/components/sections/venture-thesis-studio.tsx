@@ -27,40 +27,40 @@ interface VoicePreset {
 
 const VOICE_PRESETS: VoicePreset[] = [
   {
-    id: 'tomato-whr',
-    labelEn: 'Tomato Glut + 70% WHR Hold',
-    labelTe: 'టమాటా నిల్వ + 70% WHR క్రెడిట్',
+    id: 'nashik-onion',
+    labelEn: 'Nashik Onion + 70% WHR Hold',
+    labelTe: 'నాసిక్ ఉల్లి నిల్వ + 70% WHR క్రెడిట్',
     promptEn:
-      'Harvesting 140 quintals tomato on 3.5 acres tomorrow. Spot mandi is ₹1,900/q. Should I store in solar cold hub, draw 70% WHR cash, and schedule drip fertigation?',
+      'Harvesting 160 quintals Lasalgaon onion on 3.5 acres tomorrow. Spot mandi is ₹1,750/q. Should I store in solar cold hub, draw 70% WHR cash, and hold 45 days?',
     promptTe:
-      'రేపు 3.5 ఎకరాల్లో 140 క్వింటాళ్ల టమాటా కోస్తున్నాం. మార్కెట్లో ₹1,900/q ఉంది. సోలార్ కోల్డ్ హబ్‌లో పెట్టి 70% WHR రుణం తీసుకొని ఎప్పుడు అమ్మాలి?',
-    crop: 'Tomato (Arka Rakshak)',
-    quintals: 140,
-    modalPricePerQ: 2450,
+      'రేపు 3.5 ఎకరాల్లో 160 క్వింటాళ్ల ఉల్లి/టమాటా కోస్తున్నాం. మార్కెట్లో ₹1,750/q ఉంది. సోలార్ కోల్డ్ హబ్‌లో పెట్టి 70% WHR రుణం తీసుకొని ఎప్పుడు అమ్మాలి?',
+    crop: 'Onion / Horticulture',
+    quintals: 160,
+    modalPricePerQ: 2650,
   },
   {
-    id: 'paddy-awd',
-    labelEn: 'Paddy AWD Water + Carbon + Solar',
-    labelTe: 'వరి AWD నీటి పొదుపు + కార్బన్',
+    id: 'karnal-paddy-awd',
+    labelEn: 'Karnal Basmati AWD + Carbon + Solar',
+    labelTe: 'వరి AWD నీటి పొదుపు + కార్బన్ + సోలార్',
     promptEn:
-      'My 4 acre paddy plot is at panicle initiation. How much water & kWh can Alternate Wetting and Drying + agrivoltaic shade save, plus carbon & WHR upside?',
+      'My 5 acre Karnal paddy plot is at panicle initiation. How much water & kWh can Alternate Wetting and Drying + agrivoltaic shade save, plus Verra carbon & WHR upside?',
     promptTe:
-      'నా 4 ఎకరాల వరి పొలం కంకి దశలో ఉంది. AWD పద్ధతి + అగ్రివోల్టాయిక్స్ ద్వారా నీరు, విద్యుత్, కార్బన్ క్రెడిట్ మరియు WHR ప్రయోజనాలు ఏమిటి?',
-    crop: 'Paddy (Sona Masoori)',
-    quintals: 110,
-    modalPricePerQ: 2320,
+      'నా 5 ఎకరాల వరి పొలం కంకి దశలో ఉంది. AWD పద్ధతి + అగ్రివోల్టాయిక్స్ ద్వారా నీరు, విద్యుత్, కార్బన్ క్రెడిట్ మరియు WHR ప్రయోజనాలు ఏమిటి?',
+    crop: 'Basmati Paddy',
+    quintals: 120,
+    modalPricePerQ: 4150,
   },
   {
-    id: 'mango-export',
-    labelEn: 'Pre-Cool Mango Export Escrow',
-    labelTe: 'మామిడి ఎక్స్‌పోర్ట్ ఎస్క్రో & ధర',
+    id: 'malwa-soy-escrow',
+    labelEn: 'Indore Soybean Assay + Escrow',
+    labelTe: 'సోయాబీన్ & మల్టీ-క్రాప్ ఎక్స్‌పోర్ట్ ఎస్క్రో',
     promptEn:
-      'Ready to pick 95 quintals Alphonso mango. Compare local spot sale vs 30-day solar pre-cooling + ONDC buyer escrow settlement with automated BNPL repayment.',
+      'Ready to dispatch 95 quintals graded soybean / mango. Compare spot mandi deduction vs solar pre-cooling + digital assay ONDC buyer escrow settlement.',
     promptTe:
-      '95 క్వింటాళ్ల మామిడి కోతకు సిద్ధంగా ఉంది. లోకల్ అమ్మకం vs 30 రోజుల సోలార్ కోల్డ్ స్టోరేజ్ + ONDC ఎస్క్రో సెటిల్‌మెంట్ లాభాన్ని లెక్కించండి.',
-    crop: 'Mango (Benishan / Alphonso)',
+      '95 క్వింటాళ్ల పంట కోతకు సిద్ధంగా ఉంది. లోకల్ అమ్మకం vs సోలార్ కోల్డ్ స్టోరేజ్ + డిజిటల్ ఎస్క్రో సెటిల్‌మెంట్ లాభాన్ని లెక్కించండి.',
+    crop: 'Soybean / Mango',
     quintals: 95,
-    modalPricePerQ: 4200,
+    modalPricePerQ: 4892,
   },
 ];
 

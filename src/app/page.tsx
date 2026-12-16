@@ -8,6 +8,7 @@ import TeamSection from '@/components/sections/team-section';
 import CompetitivePositioningSection from '@/components/sections/competitive-positioning-section';
 import { VentureThesisStudio } from '@/components/sections/venture-thesis-studio';
 import { InvestorDataRoom } from '@/components/sections/investor-data-room';
+import { IndiaAgriRevolutionAtlas } from '@/components/sections/india-agri-revolution-atlas';
 import {
   HowItWorksSection,
   MissionAndImprovementsSection,
@@ -28,6 +29,9 @@ export default function HomePage() {
 
       {/* 2. Core Operating System (24 Live Interconnected Workspaces + Telemetry Mesh) */}
       <PlatformShowcase />
+
+      {/* 2B. Pan-India 15 ICAR Agro-Climatic Zones & Multi-State Revolution Atlas */}
+      <IndiaAgriRevolutionAtlas />
 
       {/* 3. System Flow & Interactive Architecture / Decision Trees */}
       <HowItWorksSection />

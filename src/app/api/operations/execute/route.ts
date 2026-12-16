@@ -14,17 +14,23 @@ interface CropSpec {
 
 const CROP_SPECS: Record<string, CropSpec> = {
   'Tomato (Hybrid)': { hsn: '07020000', targetTempC: 12.5, targetRhPct: 88, standardMoisturePct: 92, basePricePerQ: 2450 },
+  'Basmati Paddy': { hsn: '10063020', targetTempC: 18.0, targetRhPct: 60, standardMoisturePct: 14, basePricePerQ: 4150 },
   'Paddy (Sona Masoori)': { hsn: '10063010', targetTempC: 18.0, targetRhPct: 60, standardMoisturePct: 14, basePricePerQ: 2369 },
+  'Onion': { hsn: '07031010', targetTempC: 1.5, targetRhPct: 68, standardMoisturePct: 86, basePricePerQ: 2650 },
+  'Soybean': { hsn: '12019000', targetTempC: 15.0, targetRhPct: 58, standardMoisturePct: 11, basePricePerQ: 4892 },
+  'Wheat': { hsn: '10019910', targetTempC: 16.0, targetRhPct: 55, standardMoisturePct: 12, basePricePerQ: 2425 },
   'Red Chilli': { hsn: '09042110', targetTempC: 10.0, targetRhPct: 65, standardMoisturePct: 11, basePricePerQ: 16800 },
-  'Banganapalli Mango': { hsn: '08045020', targetTempC: 13.0, targetRhPct: 90, standardMoisturePct: 82, basePricePerQ: 4800 },
-  'Yellow Maize': { hsn: '10059000', targetTempC: 16.0, targetRhPct: 58, standardMoisturePct: 14, basePricePerQ: 2225 },
+  'Mango': { hsn: '08045020', targetTempC: 13.0, targetRhPct: 90, standardMoisturePct: 82, basePricePerQ: 4800 },
+  'Ginger & Mustard': { hsn: '09101110', targetTempC: 13.0, targetRhPct: 65, standardMoisturePct: 80, basePricePerQ: 6800 },
   'Groundnut': { hsn: '12024210', targetTempC: 15.0, targetRhPct: 60, standardMoisturePct: 9, basePricePerQ: 6783 },
 };
 
 const COLD_CHAMBERS = [
-  { id: 'chamber-palamaner-1', name: 'Palamaner Solar Micro-Cold A1', capacityCrates: 1200, occupiedCrates: 740, solarBackupPct: 94, ratePerCrateDay: 3.2 },
-  { id: 'chamber-madanapalle-2', name: 'Madanapalle Pre-Cooler Unit B2', capacityCrates: 2000, occupiedCrates: 1380, solarBackupPct: 88, ratePerCrateDay: 3.5 },
-  { id: 'chamber-chittoor-3', name: 'Chittoor Ripening & Hold C1', capacityCrates: 1600, occupiedCrates: 620, solarBackupPct: 91, ratePerCrateDay: 3.8 },
+  { id: 'chamber-palamaner-1', name: 'Palamaner Solar Micro-Cold A1 (AP)', capacityCrates: 1200, occupiedCrates: 740, solarBackupPct: 94, ratePerCrateDay: 3.2 },
+  { id: 'chamber-nashik-2', name: 'Lasalgaon–Nashik CA Onion & Grape Cold (MH)', capacityCrates: 2600, occupiedCrates: 1640, solarBackupPct: 91, ratePerCrateDay: 3.4 },
+  { id: 'chamber-karnal-3', name: 'Karnal WDRA Silo & Solar Cold Grid (HR/PB)', capacityCrates: 3000, occupiedCrates: 1720, solarBackupPct: 89, ratePerCrateDay: 2.9 },
+  { id: 'chamber-indore-4', name: 'Malwa Soy & Potato Pre-Cooler Unit (MP)', capacityCrates: 2200, occupiedCrates: 1280, solarBackupPct: 90, ratePerCrateDay: 3.1 },
+  { id: 'chamber-jorhat-5', name: 'Jorhat Organic Spice Solar Dryer & Cold (AS)', capacityCrates: 1400, occupiedCrates: 680, solarBackupPct: 93, ratePerCrateDay: 3.5 },
 ];
 
 const CHC_FLEET = [

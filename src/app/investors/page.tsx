@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowLeft, Compass, Cpu, Sparkles } from 'lucide-react';
 import { InvestorDataRoom } from '@/components/sections/investor-data-room';
+import { IndiaAgriRevolutionAtlas } from '@/components/sections/india-agri-revolution-atlas';
 import { EmbeddedFintechEngine } from '@/components/sections/embedded-fintech-engine';
 import TeamSection from '@/components/sections/team-section';
 import { PartnersAndPilotSection } from '@/components/sections/yc-sections';
@@ -41,6 +42,8 @@ export default function InvestorsPage() {
       </div>
 
       <InvestorDataRoom />
+
+      <IndiaAgriRevolutionAtlas />
 
       <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-14">
         <EmbeddedFintechEngine />

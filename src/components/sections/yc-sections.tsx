@@ -242,7 +242,7 @@ export function PartnersAndPilotSection() {
           organization: org,
           phone,
           details: track,
-          district: org || 'Palamaner / Chittoor',
+          district: org || 'Pan-India Hub',
         }),
       });
       const data = await res.json();
@@ -253,7 +253,7 @@ export function PartnersAndPilotSection() {
       } catch {}
       toast({
         title: `Pilot Request Logged (${refId})`,
-        description: 'Our Chittoor operations team will reach out within 24 hours.',
+        description: 'Our Pan-India cluster engineering team will reach out within 24 hours.',
       });
     } catch {
       toast({
@@ -311,7 +311,7 @@ export function PartnersAndPilotSection() {
             Deploy RICE in your district or FPO.
           </h2>
           <p className="mt-3 text-base text-slate-600">
-            Start with a 50-farm geospatial & mandi pilot in Andhra Pradesh, Telangana, or across India.
+            Start with a 50-farm geospatial, clean-energy &amp; mandi pilot across any of India&apos;s 15 ICAR agro-climatic zones.
           </p>
 
           {submittedRef ? (

@@ -35,7 +35,7 @@ const FOUNDERS: FounderProfile[] = [
     focusTag: 'Field Operations, FPOs & Cold-Chain',
     pillar: 'Micro-Storage Hubs · OSRM Logistics · CHC Execution',
     description:
-      'Directs district-level rollout starting from Palamaner & Chittoor across South India—managing FPO clusters, cold-room utilization, and reliable pickup dispatch.',
+      'Directs multi-state cluster rollouts across Indo-Gangetic, Deccan, Western & Southern belts—managing FPO hubs, solar cold utilization, and reliable pickup dispatch.',
     icon: Truck,
     accentBg: 'bg-sky-900',
     accentText: 'text-sky-200',
@@ -74,14 +74,14 @@ export default function TeamSection() {
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
               {isTe
-                ? 'పలమనేరు & చిత్తూరు కేంద్రంగా, చిన్న రైతుల సాగును శాస్త్రీయ మరియు లాభదాయక వ్యవస్థగా మార్చడమే మా లక్ష్యం.'
-                : 'Rooted in Palamaner & Chittoor with one clear mandate: turn smallholder farming from distress-price gambling into predictable, data-backed enterprise infrastructure.'}
+                ? 'భారతదేశంలోని అన్ని ప్రధాన వ్యవసాయ క్లస్టర్లలో చిన్న రైతుల సాగును శాస్త్రీయ, సోలార్ మరియు లాభదాయక వ్యవస్థగా మార్చడమే మా లక్ష్యం.'
+                : 'Scaling from our South India proving ground across Maharashtra, Punjab, MP, Gujarat, Bihar & Assam—turning smallholder farming into predictable, data-backed enterprise infrastructure.'}
             </p>
           </div>
 
           <div className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-200 bg-white px-3 py-1.5 font-mono text-xs text-slate-700">
             <MapPin className="h-3.5 w-3.5 text-emerald-700" />
-            <span>{isTe ? 'ప్రధాన కార్యాలయం: పలమనేరు, AP' : 'HQ: Palamaner, Andhra Pradesh'}</span>
+            <span>{isTe ? 'ఆల్-ఇండియా: 15 ICAR జోన్లు' : 'Pan-India Ops • Launch Lab: AP'}</span>
           </div>
         </div>
 
