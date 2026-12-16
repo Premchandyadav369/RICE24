@@ -22,6 +22,7 @@ import {
   Layers,
   Lock,
   Printer,
+  Scale,
   ShieldCheck,
   Sparkles,
   SunMedium,
@@ -29,8 +30,9 @@ import {
 } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
 import { InvestorVisualFlows } from './investor-visual-flows';
+import { InvestorIcSuite } from './investor-ic-suite';
 
-type RoomTab = 'visuals' | 'memo' | 'modeler' | 'moat' | 'diligence';
+type RoomTab = 'visuals' | 'memo' | 'modeler' | 'moat' | 'diligence' | 'ic';
 
 interface LiveProbeResult {
   endpoint: string;
@@ -266,6 +268,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                 { id: 'modeler' as RoomTab, label: '03 · Capital & Rollout Modeler', icon: BarChart3 },
                 { id: 'moat' as RoomTab, label: '04 · 4-Stack Moat & Why Now', icon: Lock },
                 { id: 'diligence' as RoomTab, label: '05 · Live Technical Diligence', icon: Activity },
+                { id: 'ic' as RoomTab, label: '06 · IC Verdict, Risks & Term Sheet', icon: Scale },
               ].map((t) => {
                 const Icon = t.icon;
                 const active = activeTab === t.id;
@@ -486,7 +489,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                   {
                     icon: Zap,
                     title: '4. Deterministic AI Safety (Zero Hallucinations)',
-                    desc: 'All spray dosages, NPK limits, E-Way tax slabs, and credit ratios run through 41 deterministic MCP tools anchored to ICAR, FAO-56, AGMARKNET, and Verra VM0042.',
+                    desc: 'All spray dosages, NPK limits, E-Way tax slabs, and credit ratios run through 43 deterministic MCP tools anchored to ICAR, FAO-56, AGMARKNET, and Verra VM0042.',
                   },
                 ].map((m) => (
                   <div key={m.title} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
@@ -553,6 +556,8 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                 )}
               </div>
             )}
+
+            {activeTab === 'ic' && <InvestorIcSuite />}
           </div>
         </div>
       </div>

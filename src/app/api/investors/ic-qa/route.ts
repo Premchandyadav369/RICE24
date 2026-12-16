@@ -1,0 +1,153 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getEnvKey } from '@/lib/env';
+
+export const dynamic = 'force-dynamic';
+
+interface IcQuestionInput {
+  question?: string;
+  ticketCr?: number;
+  preMoneyCr?: number;
+  targetClusters?: number;
+}
+
+function deterministicIcAnswer(q: string): { topic: string; verdict: string; evidence: string } {
+  const lower = q.toLowerCase();
+  if (/capex|cold|hardware|asset|heavy|solar/.test(lower)) {
+    return {
+      topic: 'Asset-Light Cold & Solar Ownership Structure',
+      verdict: 'Zero equity balance-sheet capex trap: SPV / PM-KUSUM / Community Trusts own physical hardware.',
+      evidence:
+        'RICE co-deploys micro-cold and agrivoltaic hardware through Community Development Trusts, FPOs, and 60% government PM-KUSUM / AIF subsidies. RICE owns software, MCP AI orchestration, WHR underwriting rails, and escrow take-rates—sustaining >72% blended gross margins.',
+    };
+  }
+  if (/side.?sell|disintermediat|bypass|cash|loyalt/.test(lower)) {
+    return {
+      topic: 'Anti-Disintermediation & Closed-Loop Escrow Lock-In',
+      verdict: 'Working capital + 20% cheaper inputs + Day-1 WHR cash physically bind both harvest & buyer legs.',
+      evidence:
+        'Farmers receive zero-upfront discounted input BNPL and Day-1 70% e-NWR credit @ 11.5% p.a. (vs 36% informal rates). Because BNPL & WHR liens clear automatically when B2B buyers pay T+0 UPI into escrow, bypassing RICE forfeits Day-1 liquidity and off-peak price upside.',
+    };
+  }
+  if (/credit|npa|default|nbfc|license|rbi/.test(lower)) {
+    return {
+      topic: 'NBFC / NPA & Balance-Sheet Contagion Guard',
+      verdict: 'Originator & data-underwriter at Seed—partner NBFCs & KCC banks hold balance-sheet risk.',
+      evidence:
+        'Loans are collateralized by physical micro-cold e-NWR crates inside monitored hubs plus Sentinel-2/AgriStack telemetry. Partner NBFCs fund principal; RICE earns risk-free origination & servicing bps (1.5%).',
+    };
+  }
+  if (/dehaat|ninjacart|itc|compet|copy|moat/.test(lower)) {
+    return {
+      topic: 'Competitive Defense vs Legacy Aggregators',
+      verdict: 'Legacy platforms monetize thin 1–2% distribution margins; RICE stacks Energy + Cold + Fintech at 3.6% net capture.',
+      evidence:
+        'Horizontal aggregators absorb heavy cold-truck logistics losses. RICE keeps spoilage inside 10 km solar cold rooms (22% -> 4%), layers Agrivoltaic water/power savings, and embeds 4 revenue streams per pooled acre without alienating land titles.',
+    };
+  }
+  return {
+    topic: 'Seed-to-Series-A Execution & Cohort Economics',
+    verdict: 'Software + AI rails are TRL-8 verified today; capital deploys strictly into 5 -> 18 profitable FPO clusters.',
+    evidence:
+      '43 deterministic MCP tools, 13/13 AgriBench, offline PWA sync, KML/Soil Health Card OCR, and customer ops rails are production-live today. Each 600-acre cluster (280 farms) targets ₹10.1 Cr facilitated GMV and ~₹51L annual RICE take-rate revenue with <6 mo CAC payback.',
+  };
+}
+
+function computeValuationReturns(ticketCr: number, preMoneyCr: number, targetClusters: number) {
+  const safeTicket = Math.min(25, Math.max(0.5, ticketCr));
+  const safePre = Math.min(120, Math.max(15, preMoneyCr));
+  const postMoneyCr = safePre + safeTicket;
+  const ownershipPct = Number(((safeTicket / postMoneyCr) * 100).toFixed(2));
+
+  // Cluster run-rate ~ Rs 50.8L/yr per 600-ac cluster (3.6% of Rs 10.08 Cr GMV + energy/carbon)
+  const netArrAt18ClustersCr = Number(((18 * 50.8) / 100).toFixed(2)); // ~9.14 Cr ARR
+  const netArrAtTargetCr = Number(((targetClusters * 50.8) / 100).toFixed(2));
+
+  // Valuation at 8x Embedded Fintech/SaaS Net Revenue Multiple (vs 1.2x logistics GMV)
+  const seriesAValCr = Math.round(netArrAt18ClustersCr * 9);
+  const scaleExitValCr = Math.round(netArrAtTargetCr * 10);
+  // Assuming ~32% cumulative dilution across Series A + B
+  const dilutedOwnershipPct = Number((ownershipPct * 0.68).toFixed(2));
+  const impliedReturnMultiple = Number((((scaleExitValCr * dilutedOwnershipPct) / 100) / safeTicket).toFixed(1));
+
+  return {
+    ticketCr: safeTicket,
+    preMoneyCr: safePre,
+    postMoneyCr,
+    ownershipPct,
+    dilutedOwnershipPct,
+    netArrAt18ClustersCr,
+    seriesAValCr,
+    netArrAtTargetCr,
+    scaleExitValCr,
+    impliedReturnMultiple,
+  };
+}
+
+export async function GET() {
+  return NextResponse.json({
+    engine: 'rice-ic-committee-v1',
+    sampleReturns: computeValuationReturns(5, 35, 100),
+  });
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = (await req.json().catch(() => ({}))) as IcQuestionInput;
+    const question = String(body.question || '').trim() || 'How does RICE prevent farmer/buyer disintermediation?';
+    const returns = computeValuationReturns(
+      Number(body.ticketCr ?? 5),
+      Number(body.preMoneyCr ?? 35),
+      Number(body.targetClusters ?? 100)
+    );
+
+    const det = deterministicIcAnswer(question);
+    let aiElaboration = det.evidence;
+    let modelUsed = 'deterministic-ic-playbook';
+
+    const groqKey = getEnvKey('GROQ_API_KEY');
+    if (groqKey) {
+      try {
+        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${groqKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: 'llama-3.3-70b-versatile',
+            temperature: 0.2,
+            max_tokens: 240,
+            messages: [
+              {
+                role: 'user',
+                content: `You are answering a skeptical Seed/Series-A Venture Investment Committee partner evaluating RICE Bharat (Indian Agri-OS: 43 MCP tools, 600-acre pooled blocks preserving title, PM-KUSUM agrivoltaics, 10 km solar cold rooms, 70% e-NWR WHR loans @ 11.5% vs 36%, 3.6% net fintech+energy take-rate). Question: "${question}". Anchor concisely in 2 crisp honest sentences—distinguish software/infra readiness today from post-funding cluster rollout metrics.`,
+              },
+            ],
+          }),
+          signal: AbortSignal.timeout(5000),
+        });
+        if (res.ok) {
+          const j = await res.json();
+          const txt = j?.choices?.[0]?.message?.content?.trim();
+          if (txt) {
+            aiElaboration = txt;
+            modelUsed = 'groq-ic-partner-grounded';
+          }
+        }
+      } catch {
+        // Fallback to deterministic IC playbook
+      }
+    }
+
+    return NextResponse.json({
+      question,
+      topic: det.topic,
+      verdict: det.verdict,
+      answer: aiElaboration,
+      modelUsed,
+      returns,
+    });
+  } catch {
+    return NextResponse.json({ error: 'Unable to evaluate IC partner query' }, { status: 400 });
+  }
+}

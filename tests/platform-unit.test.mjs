@@ -48,6 +48,7 @@ test('Core production API routes & Investor Data Room exist cleanly', () => {
     'src/app/api/auth/session/route.ts',
     'src/app/api/whatsapp/webhook/route.ts',
     'src/app/api/fintech/underwrite/route.ts',
+    'src/app/api/investors/ic-qa/route.ts',
     'src/app/api/operations/execute/route.ts',
     'src/app/api/leaf-diagnose/route.ts',
     'src/app/api/rice-mcp/route.ts',
