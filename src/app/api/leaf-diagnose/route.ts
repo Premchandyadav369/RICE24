@@ -270,6 +270,59 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // 2.5 Optional HuggingFace Inference API (PlantVillage MobileNetV2 / custom HF_PLANT_MODEL_URL)
+    const hfKey = getEnvKey('HUGGINGFACE_API_KEY');
+    const hfModelUrl =
+      process.env.HF_PLANT_MODEL_URL ||
+      'https://api-inference.huggingface.co/models/linkanjarad/mobilenet_v2_1.0_224-plant-disease-identification';
+    if (imageBase64 && hfKey) {
+      const m = String(imageBase64).match(/^data:image\/[a-zA-Z0-9.+-]+;base64,(.+)$/);
+      if (m) {
+        try {
+          const binary = Buffer.from(m[1], 'base64');
+          const hfRes = await fetch(hfModelUrl, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${hfKey}`,
+              'Content-Type': 'application/octet-stream',
+            },
+            body: binary,
+            signal: AbortSignal.timeout(7000),
+          });
+          if (hfRes.ok) {
+            const preds = (await hfRes.json()) as Array<{ label?: string; score?: number }>;
+            if (Array.isArray(preds) && preds[0]?.label) {
+              const topLabel = preds[0].label;
+              const hfRanked = rankPathologyMatches({ crop, query: `${topLabel} ${customSymptom}`, visionHints });
+              const hfEntry = hfRanked[0].entry;
+              return NextResponse.json({
+                status: 'live-huggingface-cv',
+                model: `HuggingFace MobileNetV2 (${topLabel} · ${(Number(preds[0].score ?? 0) * 100).toFixed(0)}%)`,
+                datasetTag: hfEntry.datasetTag,
+                differentials: hfRanked.slice(0, 3).map((r) => `${r.entry.pathogen} (${r.entry.datasetTag})`),
+                visionHints: visionHints ?? null,
+                weather,
+                plotDoseSummary: buildScaledPlotDose(hfEntry, safeAcres),
+                diagnosis: {
+                  pathogen: hfEntry.pathogen,
+                  category: hfEntry.category,
+                  severity: computedSeverity,
+                  biological: hfEntry.biological,
+                  organic: hfEntry.organic,
+                  threshold: hfEntry.threshold,
+                  chemicalFallback: hfEntry.chemicalFallback,
+                  phiDays: hfEntry.phiDays,
+                  lookAlikeConfusion: hfEntry.lookAlikeConfusion,
+                },
+              });
+            }
+          }
+        } catch {
+          // Fall through cleanly to Groq LPU / Atlas
+        }
+      }
+    }
+
     // 3. Live Groq LPU Pathology & Pest Reasoning (supports ANY crop + ANY free-text symptom)
     const groqKey = getEnvKey('GROQ_API_KEY');
     if (groqKey) {

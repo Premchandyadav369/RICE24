@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { appendPilotRecord } from '@/lib/rice-persistent-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +30,7 @@ export async function POST(req: NextRequest) {
       receivedAt: new Date().toISOString(),
       ...parsed.data,
     };
+    appendPilotRecord(record);
 
     // Optional real-world webhook forwarding (n8n / Slack / Google Sheets / CRM)
     const webhookUrl = process.env.RICE_WEBHOOK_URL;

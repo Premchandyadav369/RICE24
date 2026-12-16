@@ -1,4 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import {
+  appendOperationRecord,
+  getStoreSnapshot,
+  reserveChamberCrates,
+} from '@/lib/rice-persistent-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,14 +68,14 @@ function deterministicCode(prefix: string, seed: string): string {
 }
 
 export async function GET() {
+  const snapshot = getStoreSnapshot();
   return NextResponse.json({
     service: 'rice-customer-operations-os',
     status: 'ready',
+    persistenceMode: snapshot.persistenceMode,
     actions: ['indent_pool', 'book_cold_or_chc', 'assay_and_eway', 'fpo_dividend_audit'],
-    coldChambers: COLD_CHAMBERS.map((c) => ({
-      ...c,
-      vacantCrates: c.capacityCrates - c.occupiedCrates,
-    })),
+    coldChambers: snapshot.chambers,
+    recentOperations: snapshot.recentOperations,
     chcFleet: CHC_FLEET,
     supportedCrops: Object.keys(CROP_SPECS),
   });
@@ -100,6 +105,15 @@ export async function POST(req: NextRequest) {
       const sahukarInterestAvoidedInr = creditDeductFromHarvest ? Math.round(pooledTotalInr * 0.14) : 0;
 
       const indentId = deterministicCode('IND', `${hubName}-${farmersCount}-${ureaBagsPerFarm}-${dapBagsPerFarm}`);
+      appendOperationRecord({
+        id: indentId,
+        action: 'indent_pool',
+        actorRole: 'FPO Manager',
+        hubName,
+        crop,
+        summary: `Pooled ${Math.round(farmersCount * (ureaBagsPerFarm + dapBagsPerFarm))} bags across ${farmersCount} farms (${bulkDiscountPct}% rebate)`,
+        amountInr: pooledTotalInr,
+      });
 
       return NextResponse.json({
         action,
@@ -123,14 +137,24 @@ export async function POST(req: NextRequest) {
     if (action === 'book_cold_or_chc') {
       const mode = body.bookingType === 'chc' ? 'chc' : 'cold';
       if (mode === 'cold') {
-        const chamberId = typeof body.chamberId === 'string' ? body.chamberId : COLD_CHAMBERS[0].id;
-        const chamber = COLD_CHAMBERS.find((c) => c.id === chamberId) ?? COLD_CHAMBERS[0];
+        const snapshot = getStoreSnapshot();
+        const chamberId = typeof body.chamberId === 'string' ? body.chamberId : snapshot.chambers[0].id;
         const crates = Math.round(clamp(body.crates, 80, 5, 600));
         const holdDays = Math.round(clamp(body.holdDays, 14, 3, 150));
+        const chamber = reserveChamberCrates(chamberId, crates);
         const storageFeeInr = Math.round(crates * holdDays * chamber.ratePerCrateDay);
         const estimatedWeightQ = Number((crates * 0.22).toFixed(1)); // ~22 kg/crate
         const whrAdvanceEligibleInr = Math.round(estimatedWeightQ * spec.basePricePerQ * 0.7);
         const enwrReceiptId = deterministicCode('eNWR', `${chamber.id}-${crates}-${holdDays}-${crop}`);
+        appendOperationRecord({
+          id: enwrReceiptId,
+          action: 'book_cold',
+          actorRole: 'Farmer',
+          hubName: chamber.name,
+          crop,
+          summary: `Reserved ${crates} crates × ${holdDays}d (${chamber.capacityCrates - chamber.occupiedCrates} free left)`,
+          amountInr: whrAdvanceEligibleInr,
+        });
 
         return NextResponse.json({
           action,
@@ -138,6 +162,7 @@ export async function POST(req: NextRequest) {
           status: 'confirmed',
           enwrReceiptId,
           chamberName: chamber.name,
+          remainingVacantCrates: Math.max(0, chamber.capacityCrates - chamber.occupiedCrates),
           crates,
           estimatedWeightQ,
           holdDays,
@@ -157,6 +182,15 @@ export async function POST(req: NextRequest) {
       const openMarketTotalInr = Math.round(asset.openMarketRateInr * units);
       const savedInr = openMarketTotalInr - fpoTotalInr;
       const bookingSlipId = deterministicCode('CHC', `${asset.id}-${units}-${hubName}`);
+      appendOperationRecord({
+        id: bookingSlipId,
+        action: 'book_chc',
+        actorRole: 'Farmer',
+        hubName,
+        crop,
+        summary: `Dispatched ${asset.name} (${units} ${asset.unit})`,
+        amountInr: fpoTotalInr,
+      });
 
       return NextResponse.json({
         action,
@@ -209,6 +243,15 @@ export async function POST(req: NextRequest) {
       const ewayNumber = deterministicCode('EWB', `${buyerName}-${crop}-${netWeightKg}-${transportKm}`);
       const weighbridgeSlipId = deterministicCode('WBS', `${hubName}-${buyerName}-${netWeightKg}`);
       const validityDays = Math.max(1, Math.ceil(transportKm / 200));
+      appendOperationRecord({
+        id: weighbridgeSlipId,
+        action: 'assay_and_eway',
+        actorRole: `B2B Buyer (${buyerName})`,
+        hubName,
+        crop,
+        summary: `${netQuintals} q · ${grade} · E-Way ${ewayNumber}`,
+        amountInr: netFarmerUpiPayoutInr,
+      });
 
       return NextResponse.json({
         action,
@@ -252,6 +295,15 @@ export async function POST(req: NextRequest) {
     const dbtClearedCount = Math.round((activeMembers * dbtLinkedPct) / 100);
     const failedDbtCount = activeMembers - dbtClearedCount;
     const unclaimedSuspenseInr = failedDbtCount * avgPayoutPerMemberInr;
+    appendOperationRecord({
+      id: deterministicCode('DIV', `${hubName}-${activeMembers}-${annualSurplusInr}`),
+      action: 'fpo_dividend_audit',
+      actorRole: 'FPO Board',
+      hubName,
+      crop,
+      summary: `Audited ${activeMembers} shareholders (${dbtLinkedPct}% DBT active)`,
+      amountInr: distributablePoolInr,
+    });
 
     return NextResponse.json({
       action: 'fpo_dividend_audit',

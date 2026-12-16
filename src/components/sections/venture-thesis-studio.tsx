@@ -7,6 +7,7 @@ import {
   Lock,
   MessageSquareText,
   Mic,
+  MicOff,
   Send,
   Sparkles,
   Volume2,
@@ -83,8 +84,76 @@ export function VentureThesisStudio() {
     isTe ? VOICE_PRESETS[0].promptTe : VOICE_PRESETS[0].promptEn
   );
   const [running, setRunning] = useState<boolean>(false);
+  const [recordingMic, setRecordingMic] = useState<boolean>(false);
+  const [recorderRef, setRecorderRef] = useState<MediaRecorder | null>(null);
+  const [waWebhookReply, setWaWebhookReply] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [execution, setExecution] = useState<WedgeExecutionResult | null>(null);
+
+  const toggleLiveVoiceMic = async () => {
+    if (recordingMic && recorderRef) {
+      recorderRef.stop();
+      setRecordingMic(false);
+      return;
+    }
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setErrorMsg('Browser audio recording not available in this context — type or pick a voice preset below.');
+      return;
+    }
+    try {
+      setErrorMsg(null);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      mr.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunks.push(ev.data);
+      };
+      mr.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const audioBlob = new Blob(chunks, { type: 'audio/webm' });
+        const form = new FormData();
+        form.append('audio', audioBlob, 'farmer-voice.webm');
+        form.append('lang', isTe ? 'te' : 'en');
+        try {
+          const tRes = await fetch('/api/ai/transcribe', { method: 'POST', body: form });
+          const tJson = await tRes.json();
+          if (tRes.ok && tJson.text) {
+            setCustomMessage(tJson.text);
+          } else {
+            setErrorMsg(tJson.error || 'Transcription unavailable; use typed/preset query.');
+          }
+        } catch {
+          setErrorMsg('Voice transcription failed; please check network.');
+        }
+      };
+      mr.start();
+      setRecorderRef(mr);
+      setRecordingMic(true);
+    } catch {
+      setErrorMsg('Microphone permission declined — select any 1-click sample prompt below.');
+    }
+  };
+
+  const testWhatsAppWebhook = async () => {
+    setErrorMsg(null);
+    try {
+      const r = await fetch('/api/whatsapp/webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from: '+91-9030822369',
+          text: customMessage.trim() || VOICE_PRESETS[0].promptEn,
+          language: isTe ? 'Telugu' : 'English',
+        }),
+      });
+      if (r.ok) {
+        const j = await r.json();
+        setWaWebhookReply(j.replyText || 'WhatsApp Webhook replied cleanly.');
+      }
+    } catch {
+      setErrorMsg('WhatsApp webhook preview failed.');
+    }
+  };
 
   const handleSelectPreset = (preset: VoicePreset) => {
     setSelectedPresetId(preset.id);
@@ -323,9 +392,21 @@ export function VentureThesisStudio() {
             </div>
             <button
               type="button"
+              onClick={() => void toggleLiveVoiceMic()}
+              className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl px-4 py-3 text-xs font-extrabold transition ${
+                recordingMic
+                  ? 'bg-rose-500 text-white animate-pulse'
+                  : 'border border-emerald-400/40 bg-emerald-950/70 text-emerald-200 hover:bg-emerald-900'
+              }`}
+            >
+              {recordingMic ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+              {recordingMic ? 'Stop Mic' : isTe ? 'మైక్ రికార్డ్' : 'Record Voice'}
+            </button>
+            <button
+              type="button"
               onClick={() => void runVoiceWedge()}
               disabled={running}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-6 py-3 text-sm font-extrabold text-slate-950 hover:bg-emerald-400 disabled:opacity-60 transition"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3 text-sm font-extrabold text-slate-950 hover:bg-emerald-400 disabled:opacity-60 transition"
             >
               <Send className="h-4 w-4" />
               {running
@@ -336,7 +417,23 @@ export function VentureThesisStudio() {
                 ? 'యాక్షన్ ప్లాన్ పొందండి'
                 : 'Execute 60s Action'}
             </button>
+            <button
+              type="button"
+              onClick={() => void testWhatsAppWebhook()}
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-white/20 bg-white/10 px-4 py-3 text-xs font-bold text-white hover:bg-white/20 transition"
+            >
+              WhatsApp API Test
+            </button>
           </div>
+
+          {waWebhookReply && (
+            <div className="mt-3 rounded-2xl border border-emerald-400/35 bg-slate-950/90 p-3.5 text-xs text-emerald-100">
+              <div className="font-mono text-[10px] font-bold uppercase text-amber-300">
+                POST /api/whatsapp/webhook Live Output (Meta Cloud API &amp; Twilio Ready)
+              </div>
+              <pre className="mt-1 whitespace-pre-wrap font-sans leading-relaxed">{waWebhookReply}</pre>
+            </div>
+          )}
 
           {errorMsg && (
             <div className="mt-3 rounded-xl border border-rose-400/40 bg-rose-500/10 px-4 py-2 text-xs text-rose-200">

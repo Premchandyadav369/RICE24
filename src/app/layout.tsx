@@ -4,6 +4,7 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import Header from '@/components/layout/header';
 import Footer from '@/components/layout/footer';
+import PwaRegister from '@/components/layout/pwa-register';
 import { RiceOsProvider } from '@/context/rice-os-context';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://rice24.vercel.app';
@@ -128,6 +129,7 @@ export default function RootLayout({
           <Header />
           <main className="flex-grow">{children}</main>
           <Footer />
+          <PwaRegister />
           <Toaster />
         </RiceOsProvider>
       </body>

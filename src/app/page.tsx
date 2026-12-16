@@ -27,6 +27,25 @@ export default function HomePage() {
       {/* 1. Enterprise Gateway & Role Entry */}
       <HeroSection />
 
+      {/* Executive Quick-Jump Strip */}
+      <div className="border-b border-slate-200 bg-white/95 py-2.5 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 sm:px-6 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5 font-medium text-slate-600">
+            <a href="#platform" className="rounded-md px-2.5 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Live 24-Workspace OS</a>
+            <a href="#india-revolution" className="rounded-md px-2.5 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">15-Zone India Atlas</a>
+            <a href="#venture-thesis" className="rounded-md px-2.5 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">60s Voice Wedge</a>
+            <a href="#investor-room" className="rounded-md px-2.5 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Investor Data Room</a>
+            <a href="#traction" className="rounded-md px-2.5 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Unit Economics</a>
+            <a href="#pilot" className="rounded-md px-2.5 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Deploy Pilot</a>
+          </div>
+          <div className="flex items-center gap-2 font-mono text-[11px]">
+            <a href="/investors" className="rounded-md bg-[#0A3B1E] px-2.5 py-1 font-bold text-white hover:bg-[#082d17]">/investors Deck</a>
+            <a href="/digital-twin" className="rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">/digital-twin</a>
+            <a href="/mcp" className="rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">/mcp (43 Tools)</a>
+          </div>
+        </div>
+      </div>
+
       {/* 2. Core Operating System (24 Live Interconnected Workspaces + Telemetry Mesh) */}
       <PlatformShowcase />
 

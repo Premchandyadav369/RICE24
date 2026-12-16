@@ -9,8 +9,10 @@ import {
   Search,
   ShieldCheck,
   AlertTriangle,
+  FileCode2,
 } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
+import { PlotImportShcScanner } from './plot-import-shc-scanner';
 
 const RealMapParcelPlotter = dynamic(() => import('./real-map-parcel-plotter'), {
   ssr: false,
@@ -21,7 +23,7 @@ const RealMapParcelPlotter = dynamic(() => import('./real-map-parcel-plotter'), 
   ),
 });
 
-type SubTab = 'directory' | 'plotter';
+type SubTab = 'directory' | 'plotter' | 'scanner';
 type InputCategory = 'All' | 'NPOP Organic / ZBNF' | 'Botanical / Biocontrol' | 'CIBRC Safe Chemical';
 
 interface AgriInputEntry {
@@ -283,6 +285,18 @@ export default function PesticidesOrganicPlottingSuite() {
             <MapIcon className="h-3.5 w-3.5 text-sky-700" />
             <span>Unrestricted Field &amp; Zone Plotter</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('scanner')}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+              subTab === 'scanner'
+                ? 'bg-white text-slate-950 shadow-xs ring-1 ring-slate-200'
+                : 'text-slate-600 hover:text-slate-950'
+            }`}
+          >
+            <FileCode2 className="h-3.5 w-3.5 text-amber-600" />
+            <span>KML Boundary &amp; Soil Card OCR</span>
+          </button>
         </div>
       </div>
 
@@ -422,6 +436,13 @@ export default function PesticidesOrganicPlottingSuite() {
             setColdPadPct(rem - Math.round(rem * 0.55));
           }}
         />
+      )}
+
+      {/* MODULE C: BHUNAKSHA KML/GEOJSON PARCEL IMPORTER & ICAR SOIL HEALTH CARD SCANNER */}
+      {subTab === 'scanner' && (
+        <div className="rice-panel-enter mt-5">
+          <PlotImportShcScanner />
+        </div>
       )}
     </div>
   );

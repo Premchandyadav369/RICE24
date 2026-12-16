@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { RiceLogo } from '@/components/icons/rice-logo';
 import CommandPalette from '@/components/layout/command-palette';
+import AuthSessionPill from '@/components/layout/auth-session-pill';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Menu, Languages } from 'lucide-react';
@@ -74,6 +75,7 @@ export default function Header() {
 
         <div className="hidden shrink-0 items-center gap-2 md:flex">
           {langToggle}
+          <AuthSessionPill />
           <CommandPalette />
           <Link
             href="/#pilot"

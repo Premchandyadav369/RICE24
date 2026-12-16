@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   BadgeCheck,
   Building2,
   CheckCircle2,
   ClipboardCheck,
+  Database,
   Download,
   FileText,
   PackagePlus,
@@ -17,8 +18,20 @@ import {
   Users,
 } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
+import { enqueueOfflineMutation } from '@/lib/offline-queue';
 
 type CustomerPersona = 'farmer' | 'fpo' | 'buyer';
+
+interface OperationLog {
+  id: string;
+  action: string;
+  actorRole: string;
+  hubName: string;
+  crop: string;
+  summary: string;
+  amountInr: number;
+  createdAt: string;
+}
 
 interface ColdChamber {
   id: string;
@@ -50,6 +63,8 @@ export function CustomerOperationsSuite() {
   const [persona, setPersona] = useState<CustomerPersona>('farmer');
   const [chambers, setChambers] = useState<ColdChamber[]>([]);
   const [fleet, setFleet] = useState<ChcAsset[]>([]);
+  const [recentOps, setRecentOps] = useState<OperationLog[]>([]);
+  const [persistenceMode, setPersistenceMode] = useState<string>('runtime-ledger');
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -83,22 +98,23 @@ export function CustomerOperationsSuite() {
   const [transportKm, setTransportKm] = useState(115);
   const [buyerResult, setBuyerResult] = useState<Record<string, unknown> | null>(null);
 
-  useEffect(() => {
-    let mounted = true;
-    fetch('/api/operations/execute')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!mounted || !data) return;
-        if (Array.isArray(data.coldChambers)) setChambers(data.coldChambers);
-        if (Array.isArray(data.chcFleet)) setFleet(data.chcFleet);
-      })
-      .catch(() => {
-        // Non-blocking fallback
-      });
-    return () => {
-      mounted = false;
-    };
+  const refreshOpsState = useCallback(async () => {
+    try {
+      const r = await fetch('/api/operations/execute');
+      if (!r.ok) return;
+      const data = await r.json();
+      if (Array.isArray(data.coldChambers)) setChambers(data.coldChambers);
+      if (Array.isArray(data.chcFleet)) setFleet(data.chcFleet);
+      if (Array.isArray(data.recentOperations)) setRecentOps(data.recentOperations);
+      if (typeof data.persistenceMode === 'string') setPersistenceMode(data.persistenceMode);
+    } catch {
+      // ignore offline
+    }
   }, []);
+
+  useEffect(() => {
+    void refreshOpsState();
+  }, [refreshOpsState]);
 
   const executeOperation = async (
     payload: Record<string, unknown>,
@@ -106,19 +122,27 @@ export function CustomerOperationsSuite() {
   ) => {
     setBusy(true);
     setErrorMsg(null);
+    const bodyPayload = {
+      hubName: activePlot.hubName,
+      crop: activePlot.crop,
+      ...payload,
+    };
     try {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        await enqueueOfflineMutation('/api/operations/execute', bodyPayload);
+        window.dispatchEvent(new Event('rice:offline-queued'));
+        setErrorMsg('Offline detected: saved transaction to IndexedDB sync queue.');
+        return;
+      }
       const res = await fetch('/api/operations/execute', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          hubName: activePlot.hubName,
-          crop: activePlot.crop,
-          ...payload,
-        }),
+        body: JSON.stringify(bodyPayload),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = (await res.json()) as Record<string, unknown>;
       setter(json);
+      void refreshOpsState();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Operation execution failed');
     } finally {
@@ -940,6 +964,35 @@ export function CustomerOperationsSuite() {
           </div>
         </div>
       )}
+
+      {/* Persistent Audit Ledger Strip */}
+      <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
+            <Database className="h-3.5 w-3.5 text-emerald-700" />
+            <span>Saved Cluster Audit Ledger ({recentOps.length})</span>
+          </div>
+          <span className="font-mono text-[10px] font-semibold text-emerald-800">{persistenceMode}</span>
+        </div>
+        {recentOps.length === 0 ? (
+          <p className="mt-2.5 text-xs text-slate-500">
+            Run any Farmer, FPO, or Buyer transaction above to commit live records into the cluster ledger.
+          </p>
+        ) : (
+          <div className="mt-2.5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {recentOps.slice(0, 6).map((op) => (
+              <div key={`${op.id}-${op.createdAt}`} className="rounded-xl border border-slate-200 bg-white p-2.5 text-[11px]">
+                <div className="flex items-center justify-between font-mono font-bold text-[#0A3B1E]">
+                  <span>{op.id}</span>
+                  <span>{inr(op.amountInr)}</span>
+                </div>
+                <div className="mt-0.5 font-semibold text-slate-800 truncate">{op.actorRole} · {op.hubName}</div>
+                <div className="text-slate-600 truncate">{op.summary}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
