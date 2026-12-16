@@ -248,6 +248,22 @@ const PRESET_CALLS: Array<{
     subtitle: 'Microclimate-grounded symptom triage with banned-chemical guard',
     defaultArgs: { crop: 'mango', location: 'Nuzvid', symptoms: 'Black sunken spots on ripening fruits after humid mornings' },
   },
+  {
+    id: 'pest-vision',
+    tool: 'detect_pest_and_disease',
+    title: 'PlantVillage + IP102 Scanner',
+    titleTe: 'ఆకు తెగులు & పురుగు స్కానర్',
+    subtitle: '28 PlantVillage & IP102 crop pathology classes with CV lesion severity & PHI',
+    defaultArgs: { crop: 'Wheat', symptom_or_pest: 'yellow orange stripes leaf rust', acres: 3, visual_lesion_pct: 24, rust_pct: 12 },
+  },
+  {
+    id: 'ipm-schedule',
+    tool: 'get_cibrc_ipm_schedule',
+    title: '3-Step CIBRC IPM & Tank Schedule',
+    titleTe: '3-దశల IPM & స్ప్రే షెడ్యూల్',
+    subtitle: 'Plot-scaled bio/organic spray calendar with Open-Meteo drift & PHI gate',
+    defaultArgs: { crop: 'Cotton', pathogen_or_pest: 'cotton-pink-bollworm', location: 'Indore', acres: 4, days_to_harvest: 25 },
+  },
 ];
 
 const STEM_LAB_MISSIONS: Array<{

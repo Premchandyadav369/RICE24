@@ -1,9 +1,13 @@
 export type PathologyCategory = 'Fungal' | 'Bacterial' | 'Viral / Vector' | 'Insect Pest';
 
+export type LesionVisualHint = 'necrosis' | 'chlorosis' | 'rust' | 'mildew' | 'insect';
+
 export interface PathologyEntry {
   id: string;
   crop: string;
   category: PathologyCategory;
+  datasetTag: string;
+  visualHint: LesionVisualHint;
   symptomLabel: string;
   symptomLabelTe: string;
   pathogen: string;
@@ -19,12 +23,25 @@ export interface PathologyEntry {
   lookAlikeConfusion: string;
 }
 
+export const CIBRC_BANNED_MOLECULES = [
+  'monocrotophos',
+  'endosulfan',
+  'phorate',
+  'carbaryl',
+  'carbofuran',
+  'methyl parathion',
+  'triazophos',
+  'methomyl',
+] as const;
+
 export const PLANT_PATHOLOGY_CATALOG: PathologyEntry[] = [
   {
     id: 'tomato-spots',
     crop: 'Tomato',
     category: 'Fungal',
-    symptomLabel: 'Tomato — Concentric brown spots on older leaves (Early Blight)',
+    datasetTag: 'PlantVillage · Tomato_Early_blight',
+    visualHint: 'necrosis',
+    symptomLabel: 'Tomato — Concentric brown target spots on older leaves (Early Blight)',
     symptomLabelTe: 'టమాటా — పాత ఆకులపై గోధుమ రంగు వలయ మచ్చలు',
     pathogen: 'Alternaria solani (Early Blight)',
     severityDefault: 'High',
@@ -42,6 +59,8 @@ export const PLANT_PATHOLOGY_CATALOG: PathologyEntry[] = [
     id: 'tomato-late-blight',
     crop: 'Tomato / Potato',
     category: 'Fungal',
+    datasetTag: 'PlantVillage · Tomato_Late_blight',
+    visualHint: 'mildew',
     symptomLabel: 'Tomato / Potato — Water-soaked dark lesions & white mildew underside',
     symptomLabelTe: 'టమాటా / బంగాళదుంప — తడిగా కుళ్ళిన మచ్చలు & తెల్లని బూజు (లేట్ బ్లైట్)',
     pathogen: 'Phytophthora infestans (Late Blight)',
@@ -60,6 +79,8 @@ export const PLANT_PATHOLOGY_CATALOG: PathologyEntry[] = [
     id: 'tomato-tylcv',
     crop: 'Tomato',
     category: 'Viral / Vector',
+    datasetTag: 'PlantVillage · Tomato_Yellow_Leaf_Curl_Virus',
+    visualHint: 'chlorosis',
     symptomLabel: 'Tomato — Upward leaf curling, stunted crown & yellow margins',
     symptomLabelTe: 'టమాటా — ఆకులు పైకి ముడుచుకోవడం & పసుపు మొజాయిక్ వైరస్',
     pathogen: 'Tomato Yellow Leaf Curl Virus (Whitefly Vector)',
@@ -75,10 +96,32 @@ export const PLANT_PATHOLOGY_CATALOG: PathologyEntry[] = [
     lookAlikeConfusion: 'Spraying fungicide will NOT cure a virus; target the whitefly vector.',
   },
   {
+    id: 'tomato-fruit-borer',
+    crop: 'Tomato',
+    category: 'Insect Pest',
+    datasetTag: 'IP102 · Helicoverpa / Tuta_absoluta',
+    visualHint: 'insect',
+    symptomLabel: 'Tomato — Leaf blotch mines & circular fruit boreholes (Leaf Miner / Borer)',
+    symptomLabelTe: 'టమాటా — ఆకు తొలుచు & కాయ తొలుచు పురుగు',
+    pathogen: 'Tuta absoluta & Helicoverpa armigera (Leaf Miner / Fruit Borer)',
+    severityDefault: 'High',
+    biological: '8 Pheromone traps/ac (Tuta-lure / Helilure) + Trichogramma achaeae cards + HaNPV (1 ml/L).',
+    organic: 'Azadirachtin 1500 ppm (4 ml/L) alternating with Bacillus thuringiensis (2 g/L).',
+    threshold: 'Spray when >1 larva/plant or >5 pheromone moths/trap/night.',
+    chemicalFallback: 'Chlorantraniliprole 18.5% SC (0.3 ml/L) or Spinetoram (0.5 ml/L)',
+    phiDays: 5,
+    doseSummaryPerAc: '60 ml active + 8 pheromone traps/ac',
+    waterLitersPerAc: 200,
+    weatherTrigger: 'Warm post-flowering canopy flush (>26°C)',
+    lookAlikeConfusion: 'Tuta absoluta mines transparent leaf blotches leaving epidermis intact; bacterial spots punch holes.',
+  },
+  {
     id: 'paddy-blast',
     crop: 'Paddy',
     category: 'Fungal',
-    symptomLabel: 'Paddy — Diamond / spindle-shaped grey-white leaf lesions',
+    datasetTag: 'RiceLeafDataset · Magnaporthe_Blast',
+    visualHint: 'necrosis',
+    symptomLabel: 'Paddy — Diamond / spindle-shaped grey-white leaf lesions (Leaf/Neck Blast)',
     symptomLabelTe: 'వరి — కంటి ఆకారపు బూడిద రంగు అగ్గి తెగులు మచ్చలు',
     pathogen: 'Magnaporthe oryzae (Leaf / Neck Blast)',
     severityDefault: 'High',
@@ -96,6 +139,8 @@ export const PLANT_PATHOLOGY_CATALOG: PathologyEntry[] = [
     id: 'paddy-bph',
     crop: 'Paddy',
     category: 'Insect Pest',
+    datasetTag: 'IP102 · Nilaparvata_lugens_BPH',
+    visualHint: 'insect',
     symptomLabel: 'Paddy — Circular yellowing & "Hopperburn" drying at base of clumps',
     symptomLabelTe: 'వరి — సుడి తెగులు / దోమ పోటు (గోధుమ రంగు పచ్చదోమ)',
     pathogen: 'Nilaparvata lugens (Brown Planthopper - BPH)',
@@ -114,6 +159,8 @@ export const PLANT_PATHOLOGY_CATALOG: PathologyEntry[] = [
     id: 'paddy-blb',
     crop: 'Paddy',
     category: 'Bacterial',
+    datasetTag: 'RiceLeafDataset · Bacterial_Leaf_Blight',
+    visualHint: 'chlorosis',
     symptomLabel: 'Paddy — Wavy straw-yellow drying from leaf tip along margins',
     symptomLabelTe: 'వరి — ఆకు చివరల నుండి అలలుగా ఎండిపోయే ఎండు తెగులు (BLB)',
     pathogen: 'Xanthomonas oryzae pv. oryzae (Bacterial Leaf Blight)',
@@ -121,7 +168,7 @@ export const PLANT_PATHOLOGY_CATALOG: PathologyEntry[] = [
     biological: 'Drain paddy water; spray fresh cow-dung slurry filtrate (20 g/L) or Bacillus.',
     organic: 'Copper hydroxide (2 g/L) + top-dress 15 kg MOP Potash to stiffen leaf tissue.',
     threshold: 'Avoid urea top-dress immediately upon noticing bacterial ooze droplets.',
-    chemicalFallback: 'Streptocycline + Copper Oxychloride (per CIBRC antibiotic stewardship)',
+    chemicalFallback: 'Copper Hydroxide 77% WP + Streptocycline stewardship per ICAR',
     phiDays: 15,
     doseSummaryPerAc: '500 g Copper + 15 kg MOP/ac',
     waterLitersPerAc: 200,
@@ -132,6 +179,8 @@ export const PLANT_PATHOLOGY_CATALOG: PathologyEntry[] = [
     id: 'paddy-stem-borer',
     crop: 'Paddy',
     category: 'Insect Pest',
+    datasetTag: 'IP102 · Scirpophaga_Yellow_Stem_Borer',
+    visualHint: 'insect',
     symptomLabel: 'Paddy — Dead Heart central shoot drying / White Earheads',
     symptomLabelTe: 'వరి — మొవ్వు ఎండిపోవడం / తెల్ల కంకి (కాండం తొలుచు పురుగు)',
     pathogen: 'Scirpophaga incertulas (Yellow Stem Borer)',
@@ -147,9 +196,151 @@ export const PLANT_PATHOLOGY_CATALOG: PathologyEntry[] = [
     lookAlikeConfusion: 'Pull dead central shoot gently—if it slides out cleanly with chewed base, it is Stem Borer.',
   },
   {
+    id: 'wheat-yellow-rust',
+    crop: 'Wheat',
+    category: 'Fungal',
+    datasetTag: 'ICAR_Wheat · Puccinia_striiformis',
+    visualHint: 'rust',
+    symptomLabel: 'Wheat — Bright yellow-orange powdery stripes parallel to leaf veins',
+    symptomLabelTe: 'గోధుమ — ఆకులపై పసుపు-నారింజ రంగు తుప్పు చారలు (ఎల్లో రస్ట్)',
+    pathogen: 'Puccinia striiformis (Yellow / Stripe Rust)',
+    severityDefault: 'High',
+    biological: 'Remove early yellow hotspot foci; avoid excess late irrigation boosting dew cooling.',
+    organic: 'Wettable Sulphur 80% WP (2.5 g/L) on border strips early morning.',
+    threshold: 'Urgent spray when powdery yellow stripes appear in cool Jan–Feb north winds.',
+    chemicalFallback: 'Propiconazole 25% EC (1 ml/L) or Tebuconazole 25.9% EC (1 ml/L)',
+    phiDays: 21,
+    doseSummaryPerAc: '200 ml Propiconazole in 200 L/ac',
+    waterLitersPerAc: 200,
+    weatherTrigger: 'Cool misty nights (7–15°C) + morning dew in Indo-Gangetic belt',
+    lookAlikeConfusion: 'Yellow Rust forms linear rows along veins; Brown Rust pustules scatter irregularly.',
+  },
+  {
+    id: 'wheat-aphid-ip102',
+    crop: 'Wheat',
+    category: 'Insect Pest',
+    datasetTag: 'IP102 · Wheat_Aphid_Sitobion',
+    visualHint: 'insect',
+    symptomLabel: 'Wheat — Dense green aphid colonies sucking earheads & curling flag leaf',
+    symptomLabelTe: 'గోధుమ — కంకులపై రసం పీల్చే పేనుబంక',
+    pathogen: 'Sitobion avenae / Rhopalosiphum maidis (Wheat Aphid)',
+    severityDefault: 'Moderate',
+    biological: 'Preserve Ladybird beetles (Coccinella) & syrphid flies; start on field bunds first.',
+    organic: 'Verticillium lecanii (5 g/L) + Neem oil 1500 ppm (3 ml/L).',
+    threshold: 'Spray ONLY if >10–15 aphids per earhead appear across 20 random tillers.',
+    chemicalFallback: 'Thiamethoxam 25% WG (0.2 g/L) or Imidacloprid 17.8% SL (0.25 ml/L) spot spray',
+    phiDays: 21,
+    doseSummaryPerAc: '40 g Thiamethoxam in 200 L/ac',
+    waterLitersPerAc: 200,
+    weatherTrigger: 'Cloudy mild Feb–Mar afternoons',
+    lookAlikeConfusion: 'Ladybird predator counts high (>2/earhead) eliminate aphids naturally without spraying.',
+  },
+  {
+    id: 'cotton-pink-bollworm',
+    crop: 'Cotton',
+    category: 'Insect Pest',
+    datasetTag: 'IP102 · Pectinophora_Pink_Bollworm',
+    visualHint: 'insect',
+    symptomLabel: 'Cotton — Rosette blooms & exit holes in maturing green bolls',
+    symptomLabelTe: 'పత్తి — గులాబీ రంగు పురుగు & కాయ రంధ్రాలు (పింక్ బోల్‌వార్మ్)',
+    pathogen: 'Pectinophora gossypiella (Pink Bollworm)',
+    severityDefault: 'High',
+    biological: 'Install 8–10 Gossyplure pheromone traps/ac; mass-trap moths from 45 DAS.',
+    organic: 'Neem Oil 1500 ppm (5 ml/L) on square/rosette blooms at 10-day intervals.',
+    threshold: 'Intervene immediately when trap catches exceed 8 male moths/trap/night for 3 nights.',
+    chemicalFallback: 'Profenofos 50% EC (2 ml/L) or Emamectin Benzoate per CIBRC stage guide',
+    phiDays: 14,
+    doseSummaryPerAc: '400 ml + pheromone lures/ac',
+    waterLitersPerAc: 200,
+    weatherTrigger: 'Peak boll formation (60–110 DAS) under warm humid evenings',
+    lookAlikeConfusion: 'Always inspect rosette flowers early morning; avoid extending cotton crop past 180 days.',
+  },
+  {
+    id: 'cotton-whitefly-clcv',
+    crop: 'Cotton',
+    category: 'Viral / Vector',
+    datasetTag: 'IP102 · Bemisia_Whitefly_CLCuV',
+    visualHint: 'chlorosis',
+    symptomLabel: 'Cotton — Sticky sooty honeydew, vein thickening & upward cup curl (CLCuV)',
+    symptomLabelTe: 'పత్తి — తెల్లదోమ & ఆకు ముడుత వైరస్',
+    pathogen: 'Bemisia tabaci Whitefly & Cotton Leaf Curl Virus',
+    severityDefault: 'High',
+    biological: '15 Yellow Sticky Traps/ac + Beauveria bassiana / Lecanicillium lecanii (5 g/L).',
+    organic: 'Nirma/fish-oil rosin soap (5 g/L) wash + Neem Oil 1500 ppm (4 ml/L) underside canopy.',
+    threshold: 'Act when >6 whitefly adults per leaf on upper/middle canopy.',
+    chemicalFallback: 'Pyriproxyfen 10% EC (2 ml/L) + Diafenthiuron 50% WP (1 g/L)',
+    phiDays: 14,
+    doseSummaryPerAc: '400 ml Pyriproxyfen + 15 traps/ac',
+    waterLitersPerAc: 200,
+    weatherTrigger: 'Warm dry humid breaks (>30°C + erratic drizzle)',
+    lookAlikeConfusion: 'Jassid hopperburn yellows & scorches leaf edges downward; whitefly leaves sticky sooty dew.',
+  },
+  {
+    id: 'cotton-american-bollworm',
+    crop: 'Cotton / Chickpea',
+    category: 'Insect Pest',
+    datasetTag: 'IP102 · Helicoverpa_armigera',
+    visualHint: 'insect',
+    symptomLabel: 'Cotton / Gram — Large ragged holes in pods/bolls with larval frass',
+    symptomLabelTe: 'పత్తి / శనగ — కాయ తొలుచు లద్దె పురుగు',
+    pathogen: 'Helicoverpa armigera (American Bollworm / Gram Pod Borer)',
+    severityDefault: 'High',
+    biological: '10 Bird perches/ac + Helilure pheromone traps (5/ac) + HaNPV bio-virus (1 ml/L).',
+    organic: 'Bacillus thuringiensis var. kurstaki (2 g/L) + NSKE 5% evening spray.',
+    threshold: 'Spray when >1 larva/plant or >5% fruiting bodies damaged.',
+    chemicalFallback: 'Indoxacarb 14.5% SC (0.8 ml/L) or Emamectin Benzoate 5% SG (0.4 g/L)',
+    phiDays: 14,
+    doseSummaryPerAc: '160 ml Indoxacarb + 10 perches/ac',
+    waterLitersPerAc: 200,
+    weatherTrigger: 'Cloudy flower-to-pod setting windows',
+    lookAlikeConfusion: 'Helicoverpa enters only the head inside pod/boll leaving its body outside; Pink Bollworm seals inside.',
+  },
+  {
+    id: 'soybean-girdle-beetle',
+    crop: 'Soybean',
+    category: 'Insect Pest',
+    datasetTag: 'ICAR_Soybean · Obereopsis_Girdle_Beetle',
+    visualHint: 'insect',
+    symptomLabel: 'Soybean — Two parallel ring cuts around stem/petiole & drooping top leaf',
+    symptomLabelTe: 'సోయాబీన్ — కాండంపై రెండు వలయ కోతలు (గిర్డిల్ బీటిల్)',
+    pathogen: 'Obereopsis brevis (Soybean Girdle Beetle)',
+    severityDefault: 'High',
+    biological: 'Hand-clip and destroy drooping girdled trifoliate shoots below lower ring.',
+    organic: 'Neem Oil 3000 ppm (3 ml/L) + Beauveria bassiana at 25–40 DAS.',
+    threshold: 'Intervene at >10% plants showing fresh double-ring stem girdling.',
+    chemicalFallback: 'Thiacloprid 21.7% SC (1.5 ml/L) or Chlorantraniliprole 18.5% SC (0.3 ml/L)',
+    phiDays: 21,
+    doseSummaryPerAc: '300 ml / 60 ml in 200 L/ac',
+    waterLitersPerAc: 200,
+    weatherTrigger: 'Alternating dry sunny breaks after heavy Kharif showers',
+    lookAlikeConfusion: 'Only Girdle Beetle creates 2 distinct horizontal ring cuts ~2 cm apart on the stem.',
+  },
+  {
+    id: 'soybean-yellow-mosaic',
+    crop: 'Soybean / Pulses',
+    category: 'Viral / Vector',
+    datasetTag: 'PlantVillage · Soybean_MYMV',
+    visualHint: 'chlorosis',
+    symptomLabel: 'Soybean / Blackgram — Bright yellow-green patchy mosaic on young trifoliates',
+    symptomLabelTe: 'సోయాబీన్ / మినుము — పసుపు మొజాయిక్ వైరస్',
+    pathogen: 'Mungbean Yellow Mosaic India Virus (MYMIV - Whitefly Vector)',
+    severityDefault: 'High',
+    biological: 'Rogue early infected plants immediately; deploy 15 Yellow Sticky Traps/ac.',
+    organic: 'Lecanicillium lecanii (5 g/L) + NSKE 5% vector control on adjacent healthy rows.',
+    threshold: 'Vector control required immediately at first symptomatic mosaic leaf in plot.',
+    chemicalFallback: 'Thiamethoxam + Lambda-cyhalothrin (0.3 ml/L) or Acetamiprid 20% SP (0.2 g/L)',
+    phiDays: 14,
+    doseSummaryPerAc: '60 ml + 15 yellow traps/ac',
+    waterLitersPerAc: 200,
+    weatherTrigger: 'High temperature spikes (>33°C) increasing whitefly flight',
+    lookAlikeConfusion: 'Iron chlorosis yellows top leaves uniformly across veins; MYMIV makes bold golden mosaic patches.',
+  },
+  {
     id: 'chilli-curl',
     crop: 'Red Chilli',
     category: 'Insect Pest',
+    datasetTag: 'IP102 · Thrips_YellowMite_Complex',
+    visualHint: 'insect',
     symptomLabel: 'Chilli — Upward leaf boat-curl, bronzing & silvery streaks (Thrips/Mites)',
     symptomLabelTe: 'మిరప — ఆకుల పైకి ముడుత (నల్లి & తామర పురుగులు)',
     pathogen: 'Scirtothrips dorsalis & Polyphagotarsonemus latus (Thrips-Mite Complex)',
@@ -168,6 +359,8 @@ export const PLANT_PATHOLOGY_CATALOG: PathologyEntry[] = [
     id: 'chilli-anthracnose',
     crop: 'Red Chilli',
     category: 'Fungal',
+    datasetTag: 'ICAR_Horti · Colletotrichum_FruitRot',
+    visualHint: 'necrosis',
     symptomLabel: 'Chilli — Sunken black necrotic rings on ripening red pods (Fruit Rot)',
     symptomLabelTe: 'మిరప — కాయలపై నల్లటి గుంట మచ్చలు / కాయ కుళ్ళు తెగులు',
     pathogen: 'Colletotrichum capsici (Anthracnose / Dieback)',
@@ -186,6 +379,8 @@ export const PLANT_PATHOLOGY_CATALOG: PathologyEntry[] = [
     id: 'maize-faw',
     crop: 'Maize',
     category: 'Insect Pest',
+    datasetTag: 'IP102 · Spodoptera_Fall_Armyworm',
+    visualHint: 'insect',
     symptomLabel: 'Maize — Ragged whorl shot-holes & sawdust-like frass inside funnel',
     symptomLabelTe: 'మొక్కజొన్న — సుడి ఆకులలో రంధ్రాలు & కత్తెర పురుగు (FAW)',
     pathogen: 'Spodoptera frugiperda (Fall Armyworm - FAW)',
@@ -201,27 +396,11 @@ export const PLANT_PATHOLOGY_CATALOG: PathologyEntry[] = [
     lookAlikeConfusion: 'FAW larvae have 4 distinct square black spots on the 8th abdominal segment + inverted "Y" on head.',
   },
   {
-    id: 'cotton-pink-bollworm',
-    crop: 'Cotton',
-    category: 'Insect Pest',
-    symptomLabel: 'Cotton — Rosette blooms & exit holes in maturing green bolls',
-    symptomLabelTe: 'పత్తి — గులాబీ రంగు పురుగు & కాయ రంధ్రాలు (పింక్ బోల్‌వార్మ్)',
-    pathogen: 'Pectinophora gossypiella (Pink Bollworm)',
-    severityDefault: 'High',
-    biological: 'Install 8–10 Gossyplure pheromone traps/ac; mass-trap moths from 45 DAS.',
-    organic: 'Neem Oil 1500 ppm (5 ml/L) on square/rosette blooms at 10-day intervals.',
-    threshold: 'Intervene immediately when trap catches exceed 8 male moths/trap/night for 3 nights.',
-    chemicalFallback: 'Profenofos 50% EC (2 ml/L) or Emamectin + Thiodicarb per CIBRC stage guide',
-    phiDays: 14,
-    doseSummaryPerAc: '400 ml + pheromone lures/ac',
-    waterLitersPerAc: 200,
-    weatherTrigger: 'Peak boll formation (60–110 DAS) under warm humid evenings',
-    lookAlikeConfusion: 'Always inspect rosette flowers early morning; avoid extending cotton crop past 180 days.',
-  },
-  {
     id: 'groundnut-tikka',
     crop: 'Groundnut',
     category: 'Fungal',
+    datasetTag: 'ICAR_Oilseeds · Cercospora_Tikka',
+    visualHint: 'necrosis',
     symptomLabel: 'Groundnut — Dark brown circular spots with bright yellow halo',
     symptomLabelTe: 'వేరుశనగ — పసుపు వలయంతో కూడిన నల్ల మచ్చలు (టిక్కా ఆకు మచ్చ)',
     pathogen: 'Cercospora arachidicola & Phaeoisariopsis personata (Tikka Leaf Spot)',
@@ -240,6 +419,8 @@ export const PLANT_PATHOLOGY_CATALOG: PathologyEntry[] = [
     id: 'onion-purple-blotch',
     crop: 'Onion',
     category: 'Fungal',
+    datasetTag: 'ICAR_DOGR · Alternaria_Purple_Blotch',
+    visualHint: 'necrosis',
     symptomLabel: 'Onion — Purplish sunken lesions with yellow rings on tubular leaves',
     symptomLabelTe: 'ఉల్లి — ఆకులపై ఊదా రంగు మచ్చలు (పర్పుల్ బ్లాచ్)',
     pathogen: 'Alternaria porri & Stemphylium vesicarium (Purple Blotch)',
@@ -255,9 +436,91 @@ export const PLANT_PATHOLOGY_CATALOG: PathologyEntry[] = [
     lookAlikeConfusion: 'Always pair a sticker/spreader so spray droplets do not roll off waxy cylindrical onion leaves.',
   },
   {
+    id: 'grape-downy-mildew',
+    crop: 'Grape',
+    category: 'Fungal',
+    datasetTag: 'PlantVillage · Grape_Downy_Mildew',
+    visualHint: 'mildew',
+    symptomLabel: 'Grape — Pale yellow "oil spots" on upper leaf & white downy tufts below',
+    symptomLabelTe: 'ద్రాక్ష — ఆకుపై నూనె మచ్చలు & కింద తెల్లని బూజు (డౌనీ మిల్డ్యూ)',
+    pathogen: 'Plasmopara viticola (Grape Downy Mildew)',
+    severityDefault: 'High',
+    biological: 'Bacillus subtilis (5 g/L) + Trichoderma canopy colonization pre-monsoon.',
+    organic: 'Bordeaux 0.5% or Potassium phosphonate salt during active shoot growth.',
+    threshold: 'Emergency spray before wet nights (>10 mm rain or 6h leaf wetness) near bunch bloom.',
+    chemicalFallback: 'Dimethomorph + Mancozeb (2 g/L) or Mandipropamid 23.4% SC (0.8 ml/L)',
+    phiDays: 14,
+    doseSummaryPerAc: '400 g active mix per acre vineyard',
+    waterLitersPerAc: 300,
+    weatherTrigger: 'Warm humid nights (>18°C) with persistent leaf wetness',
+    lookAlikeConfusion: 'Powdery mildew coats BOTH upper/lower sides dusty greyish-white; Downy forms white felt below oil spots.',
+  },
+  {
+    id: 'apple-scab-himachal',
+    crop: 'Apple',
+    category: 'Fungal',
+    datasetTag: 'PlantVillage · Apple_scab',
+    visualHint: 'necrosis',
+    symptomLabel: 'Apple — Olive-green velvety leaf lesions turning corky black on fruits',
+    symptomLabelTe: 'యాపిల్ — ఆకులు & కాయలపై ఆలివ్-నలుపు స్కాబ్ మచ్చలు',
+    pathogen: 'Venturia inaequalis (Apple Scab / Marssonina Blotch)',
+    severityDefault: 'High',
+    biological: 'Spray 5% Urea on fallen autumn leaf litter to accelerate decomposition & kill spores.',
+    organic: 'Lime sulphur / Copper oxychloride at Silver-Tip to Green-Tip bud break.',
+    threshold: 'Follow Mills Table infection hours (temp × leaf wetness) at pink-bud to walnut stage.',
+    chemicalFallback: 'Dodine 65% WP (1 g/L) or Captan 50% WP (2.5 g/L)',
+    phiDays: 21,
+    doseSummaryPerAc: '400 g–1 kg in 400 L orchard spray',
+    waterLitersPerAc: 400,
+    weatherTrigger: 'Cool spring drizzle (12–19°C) across Kashmir & Himachal orchards',
+    lookAlikeConfusion: 'Apple Cedar Rust forms bright orange horn-like projections; Scab stays velvety olive-black.',
+  },
+  {
+    id: 'mustard-aphid-ip102',
+    crop: 'Mustard',
+    category: 'Insect Pest',
+    datasetTag: 'IP102 · Lipaphis_Mustard_Aphid',
+    visualHint: 'insect',
+    symptomLabel: 'Mustard — Crinkled floral shoots crusted with dull green-yellow aphids',
+    symptomLabelTe: 'ఆవాలు — పూత కాడలపై దట్టమైన పేనుబంక',
+    pathogen: 'Lipaphis erysimi (Mustard Aphid)',
+    severityDefault: 'High',
+    biological: 'Yellow sticky traps (10/ac) + conserve Chrysoperla & Coccinella predators on border rows.',
+    organic: 'NSKE 5% or Azadirachtin 1500 ppm (3 ml/L) if colony builds pre-siliqua formation.',
+    threshold: 'Spray when >20–25 aphids/10 cm top central shoot on >30% plants.',
+    chemicalFallback: 'Imidacloprid 17.8% SL (0.25 ml/L) post-bee foraging hours (~5 PM)',
+    phiDays: 14,
+    doseSummaryPerAc: '50 ml after honeybee evening return',
+    waterLitersPerAc: 200,
+    weatherTrigger: 'Cloudy cool Feb spells favoring rapid viviparous cloning',
+    lookAlikeConfusion: 'Always spray late evening when pollinators/honeybees leave mustard blooms.',
+  },
+  {
+    id: 'sugarcane-red-rot',
+    crop: 'Sugarcane',
+    category: 'Fungal',
+    datasetTag: 'ICAR_IISR · Colletotrichum_Red_Rot',
+    visualHint: 'necrosis',
+    symptomLabel: 'Sugarcane — Withering 3rd/4th leaf, alcohol smell & white-banded red pith',
+    symptomLabelTe: 'చెరకు — ఆకులు వాడిపోవడం & లోపల ఎర్రటి తెల్ల చారలు (ఎర్ర కుళ్ళు)',
+    pathogen: 'Colletotrichum falcatum (Sugarcane Red Rot)',
+    severityDefault: 'High',
+    biological: 'Zero-tolerance clump uprooting; Trichoderma harzianum sett & furrow bio-fortification.',
+    organic: 'Moist Hot Air Therapy (MHAT) 54°C for setts + stop flood water running from sick clumps.',
+    threshold: 'Immediate roguing of affected clumps; burn trash & rotate with paddy/pulse.',
+    chemicalFallback: 'Thiophanate Methyl 70% WP (1 g/L) sett dip before planting (standing cane uncurable)',
+    phiDays: 30,
+    doseSummaryPerAc: 'Sett dip prevention before planting',
+    waterLitersPerAc: 250,
+    weatherTrigger: 'Monsoon waterlogging & infected seed cane transfer',
+    lookAlikeConfusion: 'Split cane lengthwise: Red Rot has distinctive white horizontal patches across red tissue + sour rum odor.',
+  },
+  {
     id: 'banana-sigatoka',
     crop: 'Banana',
     category: 'Fungal',
+    datasetTag: 'ICAR_NRCB · Banana_Sigatoka',
+    visualHint: 'necrosis',
     symptomLabel: 'Banana — Rusty brown streaks coalescing into scorched leaf margins',
     symptomLabelTe: 'అరటి — ఆకు అంచుల వెంబడి తుప్పు రంగు సిగటోకా మచ్చలు',
     pathogen: 'Pseudocercospora fijiensis / musicola (Yellow & Black Sigatoka)',
@@ -276,6 +539,8 @@ export const PLANT_PATHOLOGY_CATALOG: PathologyEntry[] = [
     id: 'mango-hopper-mildew',
     crop: 'Mango',
     category: 'Insect Pest',
+    datasetTag: 'IP102 · Idioscopus_Mango_Hopper',
+    visualHint: 'mildew',
     symptomLabel: 'Mango — Sticky honeydew, sooty black mold & white powder on panicles',
     symptomLabelTe: 'మామిడి — పూతపై తేనెమంచు, నల్ల బూజు & బూడిద తెగులు',
     pathogen: 'Idioscopus nitidulus (Mango Hopper) & Oidium mangiferae (Powdery Mildew)',
@@ -294,6 +559,8 @@ export const PLANT_PATHOLOGY_CATALOG: PathologyEntry[] = [
     id: 'turmeric-rhizome-rot',
     crop: 'Turmeric / Ginger',
     category: 'Fungal',
+    datasetTag: 'ICAR_IISR · Pythium_Rhizome_Rot',
+    visualHint: 'chlorosis',
     symptomLabel: 'Turmeric / Ginger — Lower leaf yellowing & soft foul-smelling collar rot',
     symptomLabelTe: 'పసుపు / అల్లం — దుంప కుళ్ళు తెగులు (రైజోమ్ రాట్)',
     pathogen: 'Pythium aphanidermatum (Rhizome Rot)',
@@ -308,14 +575,89 @@ export const PLANT_PATHOLOGY_CATALOG: PathologyEntry[] = [
     weatherTrigger: 'Waterlogging in clay/poor-drainage beds during peak rains',
     lookAlikeConfusion: 'Shoot borer also causes deadhearts, but Rhizome Rot shows watery brown mush at collar.',
   },
+  {
+    id: 'coconut-rhino-mite',
+    crop: 'Coconut',
+    category: 'Insect Pest',
+    datasetTag: 'ICAR_CPCRI · Oryctes_Rhinoceros',
+    visualHint: 'insect',
+    symptomLabel: 'Coconut — V-shaped clipped fronds & sawdust boredom at crown spindle',
+    symptomLabelTe: 'కొబ్బరి — V-ఆకారపు ఆకు కత్తిరింపు (రైనోసెరాస్ బీటిల్)',
+    pathogen: 'Oryctes rhinoceros (Rhinoceros Beetle) & Aceria Eriophyid Mite',
+    severityDefault: 'Moderate',
+    biological: 'Hook beetles manually with iron probe + treat manure pits with Metarhizium anisopliae.',
+    organic: 'Fill innermost 3–4 leaf axils with Neem cake (250 g) + fine sand mix quarterly.',
+    threshold: 'Apply naphthalene balls + neem sand in axil when V-cuts appear on new spears.',
+    chemicalFallback: 'Chlorantraniliprole 0.4% GR crown pocket placement per CPCRI advisories',
+    phiDays: 30,
+    doseSummaryPerAc: '250 g Neem cake + sand axil mix/palm',
+    waterLitersPerAc: 200,
+    weatherTrigger: 'Nearby decomposing compost heaps & rainy coastal spells',
+    lookAlikeConfusion: 'Red Palm Weevil wilts the central shoot inside without V-shaped symmetrical fan cuts.',
+  },
 ];
 
-export function matchPathologyEntry(symptomKey: string, crop: string): PathologyEntry {
-  const exact = PLANT_PATHOLOGY_CATALOG.find((p) => p.id === symptomKey);
-  if (exact) return exact;
-  const cropLower = crop.toLowerCase();
-  const byCrop = PLANT_PATHOLOGY_CATALOG.find((p) =>
-    cropLower.split(/[\s/,()]+/).some((tok) => tok.length > 2 && p.crop.toLowerCase().includes(tok))
-  );
-  return byCrop || PLANT_PATHOLOGY_CATALOG[0];
+export interface VisionPixelHints {
+  lesionAreaPct?: number;
+  necrosisPct?: number;
+  chlorosisPct?: number;
+  rustOrangePct?: number;
+  powderyWhitePct?: number;
+}
+
+export function rankPathologyMatches(params: {
+  symptomKey?: string;
+  query?: string;
+  crop?: string;
+  visionHints?: VisionPixelHints;
+}): Array<{ entry: PathologyEntry; score: number }> {
+  const key = (params.symptomKey || '').trim().toLowerCase();
+  const cropTokens = (params.crop || '')
+    .toLowerCase()
+    .split(/[\s/,()\-]+/)
+    .filter((t) => t.length > 2);
+  const queryTokens = (params.query || '')
+    .toLowerCase()
+    .split(/[\s/,()\-]+/)
+    .filter((t) => t.length > 2);
+
+  const hints = params.visionHints;
+  let dominantVisual: LesionVisualHint | null = null;
+  if (hints) {
+    const scores: Array<[LesionVisualHint, number]> = [
+      ['rust', Number(hints.rustOrangePct ?? 0) * 1.4],
+      ['mildew', Number(hints.powderyWhitePct ?? 0) * 1.3],
+      ['necrosis', Number(hints.necrosisPct ?? 0)],
+      ['chlorosis', Number(hints.chlorosisPct ?? 0)],
+    ];
+    scores.sort((a, b) => b[1] - a[1]);
+    if (scores[0][1] >= 4) dominantVisual = scores[0][0];
+  }
+
+  return PLANT_PATHOLOGY_CATALOG.map((entry) => {
+    let score = 0;
+    if (key && entry.id === key) score += 100;
+    const hay = `${entry.crop} ${entry.pathogen} ${entry.symptomLabel} ${entry.category} ${entry.datasetTag}`.toLowerCase();
+    for (const tok of cropTokens) {
+      if (entry.crop.toLowerCase().includes(tok)) score += 28;
+      else if (hay.includes(tok)) score += 10;
+    }
+    for (const tok of queryTokens) {
+      if (hay.includes(tok)) score += 18;
+    }
+    if (dominantVisual && entry.visualHint === dominantVisual) {
+      score += 14;
+    }
+    return { entry, score };
+  }).sort((a, b) => b.score - a.score);
+}
+
+export function matchPathologyEntry(
+  symptomKey: string,
+  crop: string,
+  query = '',
+  visionHints?: VisionPixelHints
+): PathologyEntry {
+  const ranked = rankPathologyMatches({ symptomKey, crop, query, visionHints });
+  return ranked[0]?.entry || PLANT_PATHOLOGY_CATALOG[0];
 }

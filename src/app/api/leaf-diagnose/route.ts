@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  CIBRC_BANNED_MOLECULES,
   PLANT_PATHOLOGY_CATALOG,
-  matchPathologyEntry,
+  rankPathologyMatches,
   type PathologyEntry,
+  type VisionPixelHints,
 } from '@/lib/plant-pathology-catalog';
 import { getEnvKey } from '@/lib/env';
 
@@ -19,43 +21,85 @@ interface WeatherSnapshot {
   note: string;
 }
 
-async function fetchWeatherSnapshot(lat?: number, lon?: number): Promise<WeatherSnapshot | null> {
-  const owmKey = getEnvKey('OPENWEATHER_API_KEY');
-  if (!owmKey || typeof lat !== 'number' || typeof lon !== 'number') return null;
+function buildWeatherNote(
+  stationName: string,
+  tempC: number,
+  humidityPct: number,
+  windKmh: number,
+  conditionMain: string,
+  precipNowMm = 0
+): WeatherSnapshot {
+  const rainActive = /rain|drizzle|thunder/i.test(conditionMain) || precipNowMm > 0.2;
+  const spraySafe = !rainActive && windKmh <= 14;
+  const blightFavoring = humidityPct >= 78 || rainActive;
 
+  const note = rainActive
+    ? `Active ${conditionMain} at ${stationName} — DO NOT spray now; wait for dry leaves + sticker.`
+    : windKmh > 14
+      ? `Wind ${windKmh} km/h risks spray drift — postpone foliar application until calm evening.`
+      : blightFavoring
+        ? `RH ${humidityPct}% favors fungal spores; prioritize biological/copper canopy coat while wind (${windKmh} km/h) is calm.`
+        : `Favorable spray window (${tempC}°C, RH ${humidityPct}%, wind ${windKmh} km/h).`;
+
+  return {
+    stationName,
+    tempC,
+    humidityPct,
+    windKmh,
+    conditionMain,
+    spraySafe,
+    blightFavoring,
+    note,
+  };
+}
+
+async function fetchWeatherSnapshot(lat?: number, lon?: number): Promise<WeatherSnapshot | null> {
+  if (typeof lat !== 'number' || typeof lon !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+    return null;
+  }
+
+  const owmKey = getEnvKey('OPENWEATHER_API_KEY');
+  if (owmKey) {
+    try {
+      const res = await fetch(
+        `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${encodeURIComponent(owmKey)}`,
+        { signal: AbortSignal.timeout(3500) }
+      );
+      if (res.ok) {
+        const cur = await res.json();
+        return buildWeatherNote(
+          cur?.name || 'Plot Station',
+          Number((cur?.main?.temp ?? 27).toFixed(1)),
+          Number(cur?.main?.humidity ?? 65),
+          Number(((Number(cur?.wind?.speed ?? 2.5)) * 3.6).toFixed(1)),
+          cur?.weather?.[0]?.main || 'Clear'
+        );
+      }
+    } catch {
+      // Fallback to Open-Meteo below
+    }
+  }
+
+  // Zero-key Open-Meteo Fallback (Always Live)
   try {
-    const res = await fetch(
-      `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${encodeURIComponent(owmKey)}`,
+    const omRes = await fetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code&timezone=auto`,
       { signal: AbortSignal.timeout(3500) }
     );
-    if (!res.ok) return null;
-    const cur = await res.json();
-    const tempC = Number((cur?.main?.temp ?? 27).toFixed(1));
-    const humidityPct = Number(cur?.main?.humidity ?? 65);
-    const windKmh = Number(((Number(cur?.wind?.speed ?? 2.5)) * 3.6).toFixed(1));
-    const conditionMain = cur?.weather?.[0]?.main || 'Clear';
-    const rainActive = /rain|drizzle|thunder/i.test(conditionMain);
-    const spraySafe = !rainActive && windKmh <= 14;
-    const blightFavoring = humidityPct >= 78 || rainActive;
-
-    const note = rainActive
-      ? `Active ${conditionMain} at ${cur?.name || 'plot'} — DO NOT spray now; wait for dry leaves + sticker.`
-      : windKmh > 14
-        ? `Wind ${windKmh} km/h risks spray drift — postpone foliar application until calm evening.`
-        : blightFavoring
-          ? `RH ${humidityPct}% favors fungal spores; prioritize biological/copper canopy coat while wind (${windKmh} km/h) is calm.`
-          : `Favorable spray window (${tempC}°C, RH ${humidityPct}%, wind ${windKmh} km/h).`;
-
-    return {
-      stationName: cur?.name || 'Plot Station',
-      tempC,
-      humidityPct,
-      windKmh,
-      conditionMain,
-      spraySafe,
-      blightFavoring,
-      note,
-    };
+    if (!omRes.ok) return null;
+    const om = await omRes.json();
+    const cur = om?.current;
+    if (!cur) return null;
+    const wCode = Number(cur.weather_code ?? 0);
+    const cond = wCode >= 60 ? 'Rain' : wCode >= 45 ? 'Overcast' : 'Clear';
+    return buildWeatherNote(
+      `Open-Meteo (${lat.toFixed(2)}, ${lon.toFixed(2)})`,
+      Number(Number(cur.temperature_2m ?? 27).toFixed(1)),
+      Number(cur.relative_humidity_2m ?? 65),
+      Number(Number(cur.wind_speed_10m ?? 8).toFixed(1)),
+      cond,
+      Number(cur.precipitation ?? 0)
+    );
   } catch {
     return null;
   }
@@ -67,18 +111,27 @@ function buildScaledPlotDose(entry: PathologyEntry, acres: number): string {
   return `${acres} ac plot: ${waterL.toLocaleString('en-IN')} L spray water (~${tanks16L} × 16L knapsack tanks) · Base rate: ${entry.doseSummaryPerAc}`;
 }
 
+function scrubCibrcBanned(text: string): string {
+  const hit = CIBRC_BANNED_MOLECULES.find((m) => text.toLowerCase().includes(m));
+  if (hit) {
+    return `[CIBRC Safety Guard scrubbed banned molecule '${hit}'] Escalate via licensed State Extension agronomist with approved selective chemistry.`;
+  }
+  return text;
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const {
       imageBase64,
       crop = 'Tomato',
-      symptomKey = 'tomato-spots',
+      symptomKey = '',
       customSymptom = '',
       acres = 2.0,
       lat,
       lon,
       lang = 'en',
+      visionHints,
     } = body as {
       imageBase64?: string;
       crop?: string;
@@ -88,12 +141,30 @@ export async function POST(req: NextRequest) {
       lat?: number;
       lon?: number;
       lang?: 'en' | 'te';
+      visionHints?: VisionPixelHints;
     };
 
     const safeAcres = Number.isFinite(Number(acres)) && Number(acres) > 0 ? Number(acres) : 2.0;
     const weather = await fetchWeatherSnapshot(lat, lon);
-    const catalogMatch = matchPathologyEntry(symptomKey, crop);
+    const ranked = rankPathologyMatches({
+      symptomKey,
+      crop,
+      query: customSymptom,
+      visionHints,
+    });
+    const catalogMatch = ranked[0].entry;
+    const differentials = ranked.slice(0, 3).map((r) => `${r.entry.pathogen} (${r.entry.datasetTag})`);
     const queryDesc = customSymptom.trim() || catalogMatch.symptomLabel;
+
+    const lesionPct = typeof visionHints?.lesionAreaPct === 'number' ? visionHints.lesionAreaPct : undefined;
+    const computedSeverity: 'High' | 'Moderate' | 'Low' =
+      typeof lesionPct === 'number'
+        ? lesionPct >= 22
+          ? 'High'
+          : lesionPct >= 8
+            ? 'Moderate'
+            : 'Low'
+        : catalogMatch.severityDefault;
 
     // 1. Optional local vLLM Vision (when VLLM_BASE_URL is explicitly configured and online)
     const vllmUrl = process.env.VLLM_BASE_URL;
@@ -113,7 +184,7 @@ export async function POST(req: NextRequest) {
                 content: [
                   {
                     type: 'text',
-                    text: `Indian agricultural pathologist. Diagnose this ${crop} leaf/pest photo. Reply ONLY as valid JSON: pathogen, category (Fungal|Bacterial|Viral / Vector|Insect Pest), severity (High|Moderate|Low), biological, organic, threshold, chemicalFallback, phiDays (number), lookAlikeConfusion.`,
+                    text: `Indian agricultural pathologist. Diagnose this ${crop} leaf/pest photo. Never recommend banned CIBRC pesticides (${CIBRC_BANNED_MOLECULES.join(', ')}). Reply ONLY as valid JSON: pathogen, category (Fungal|Bacterial|Viral / Vector|Insect Pest), severity (High|Moderate|Low), biological, organic, threshold, chemicalFallback, phiDays (number), lookAlikeConfusion.`,
                   },
                   { type: 'image_url', image_url: { url: imageBase64 } },
                 ],
@@ -129,9 +200,13 @@ export async function POST(req: NextRequest) {
           if (match) {
             const parsed = JSON.parse(match[0]);
             if (parsed?.pathogen) {
+              parsed.chemicalFallback = scrubCibrcBanned(String(parsed.chemicalFallback || ''));
               return NextResponse.json({
                 status: 'live-vision-vllm',
                 model: vllmModel,
+                datasetTag: catalogMatch.datasetTag,
+                differentials,
+                visionHints: visionHints ?? null,
                 weather,
                 plotDoseSummary: buildScaledPlotDose(catalogMatch, safeAcres),
                 diagnosis: parsed,
@@ -160,7 +235,7 @@ export async function POST(req: NextRequest) {
                   {
                     parts: [
                       {
-                        text: `You are an Indian ICAR/ANGRAU crop pathologist (${lang === 'te' ? 'reply values in natural Telugu except scientific names' : 'reply in crisp English'}). Crop: ${crop}. Extra farmer note: "${queryDesc}". Weather right now: ${weather?.note || 'Normal'}. Reply ONLY as valid JSON with keys: pathogen, category, severity, biological, organic, threshold, chemicalFallback, phiDays (number), lookAlikeConfusion.`,
+                        text: `You are an Indian ICAR crop pathologist & entomologist (${lang === 'te' ? 'reply values in natural Telugu except scientific names' : 'reply in crisp English'}). Crop: ${crop}. Extra farmer note: "${queryDesc}". Weather right now: ${weather?.note || 'Normal'}. Never recommend banned CIBRC pesticides (${CIBRC_BANNED_MOLECULES.join(', ')}). Reply ONLY as valid JSON with keys: pathogen, category, severity, biological, organic, threshold, chemicalFallback, phiDays (number), lookAlikeConfusion.`,
                       },
                       { inlineData: { mimeType: m[1], data: m[2] } },
                     ],
@@ -176,9 +251,13 @@ export async function POST(req: NextRequest) {
             const txt = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
             const parsed = JSON.parse(txt);
             if (parsed?.pathogen) {
+              parsed.chemicalFallback = scrubCibrcBanned(String(parsed.chemicalFallback || ''));
               return NextResponse.json({
                 status: 'live-gemini-vision',
                 model: 'gemini-2.5-flash (Vision)',
+                datasetTag: catalogMatch.datasetTag,
+                differentials,
+                visionHints: visionHints ?? null,
                 weather,
                 plotDoseSummary: buildScaledPlotDose(catalogMatch, safeAcres),
                 diagnosis: parsed,
@@ -194,7 +273,7 @@ export async function POST(req: NextRequest) {
     // 3. Live Groq LPU Pathology & Pest Reasoning (supports ANY crop + ANY free-text symptom)
     const groqKey = getEnvKey('GROQ_API_KEY');
     if (groqKey) {
-      for (const model of ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b']) {
+      for (const model of ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile']) {
         try {
           const langNote =
             lang === 'te'
@@ -209,17 +288,19 @@ export async function POST(req: NextRequest) {
             messages: [
               {
                 role: 'user',
-                content: `You are RICE Agri-OS Chief Indian Plant Pathologist & Entomologist (ICAR / ANGRAU / CIBRC / NPOP).
+                content: `You are RICE Agri-OS Chief Indian Plant Pathologist & Entomologist (ICAR / CIBRC / PlantVillage / IP102).
 Crop: "${crop}"
 Observed Symptom or Pest Query: "${queryDesc}"
+Canvas Pixel Signature: ${visionHints ? JSON.stringify(visionHints) : 'Not uploaded'}
 Farm Size: ${safeAcres} acres
 Weather Right Now: ${weather?.note || 'Check calm morning/evening window'}
+NEVER recommend banned CIBRC pesticides (${CIBRC_BANNED_MOLECULES.join(', ')}).
 ${langNote}
 Reply ONLY as valid JSON with keys:
 - pathogen (string: exact disease or insect scientific + common name)
 - category ("Fungal" | "Bacterial" | "Viral / Vector" | "Insect Pest")
 - severity ("High" | "Moderate" | "Low")
-- biological (string: Level 1 zero-chemical bio-control / traps dose per L)
+- biological (string: Level 1 zero-chemical bio-control / pheromone traps per L or acre)
 - organic (string: Level 2 NPOP botanical / copper / neem dose per L)
 - threshold (string: exact ETL spray threshold + when to escalate)
 - chemicalFallback (string: Level 3 CIBRC safe targeted molecule + dose per L)
@@ -246,9 +327,13 @@ Reply ONLY as valid JSON with keys:
             const raw = data?.choices?.[0]?.message?.content || '';
             const parsed = JSON.parse(raw);
             if (parsed?.pathogen && parsed?.biological) {
+              parsed.chemicalFallback = scrubCibrcBanned(String(parsed.chemicalFallback || ''));
               return NextResponse.json({
                 status: 'live-groq',
                 model: data?.model || model,
+                datasetTag: catalogMatch.datasetTag,
+                differentials,
+                visionHints: visionHints ?? null,
                 weather,
                 plotDoseSummary: buildScaledPlotDose(catalogMatch, safeAcres),
                 diagnosis: parsed,
@@ -261,17 +346,20 @@ Reply ONLY as valid JSON with keys:
       }
     }
 
-    // 4. Complete 16+ ICAR/ANGRAU Atlas Baseline Fallback (Zero Failure)
+    // 4. Complete PlantVillage + IP102 + ICAR 28-Protocol Deterministic Atlas Fallback (Zero Failure)
     return NextResponse.json({
-      status: 's4ag-atlas',
-      model: 's4ag 16-Protocol IPM Atlas',
+      status: 'plantvillage-ip102-atlas',
+      model: `PlantVillage + IP102 Deterministic CV & IPM (${PLANT_PATHOLOGY_CATALOG.length} Protocols)`,
       catalogCount: PLANT_PATHOLOGY_CATALOG.length,
+      datasetTag: catalogMatch.datasetTag,
+      differentials,
+      visionHints: visionHints ?? null,
       weather,
       plotDoseSummary: buildScaledPlotDose(catalogMatch, safeAcres),
       diagnosis: {
         pathogen: catalogMatch.pathogen,
         category: catalogMatch.category,
-        severity: catalogMatch.severityDefault,
+        severity: computedSeverity,
         biological: catalogMatch.biological,
         organic: catalogMatch.organic,
         threshold: catalogMatch.threshold,

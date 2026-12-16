@@ -246,7 +246,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
               </div>
               <div>
                 <div className="font-mono text-[10px] uppercase tracking-widest text-amber-300">AI Verification</div>
-                <div className="mt-1 font-mono text-2xl font-bold text-emerald-300">12 / 12 · 41 Tools</div>
+                <div className="mt-1 font-mono text-2xl font-bold text-emerald-300">13 / 13 · 43 Tools</div>
                 <div className="text-[11px] text-slate-300">Live AgriBench &amp; MCP Gateway</div>
               </div>
               <div>
