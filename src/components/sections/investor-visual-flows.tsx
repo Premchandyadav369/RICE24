@@ -152,6 +152,7 @@ export function InvestorVisualFlows() {
   const [selectedLayerId, setSelectedLayerId] = useState<AcreLayer['id']>('solar');
   const [flowStepIdx, setFlowStepIdx] = useState<number>(0);
   const [isPlayingFlow, setIsPlayingFlow] = useState<boolean>(true);
+  const [activeMarketTier, setActiveMarketTier] = useState<'tam' | 'sam' | 'som'>('som');
 
   useEffect(() => {
     if (!isPlayingFlow) return;
@@ -532,6 +533,187 @@ export function InvestorVisualFlows() {
                 Solar + Cold + WHR + Escrow
               </text>
             </svg>
+          </div>
+        </div>
+      </div>
+
+      {/* SECTION C: TAM / SAM / SOM Concentric Circles + Capital Use & Milestone Inflection */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-6 rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                MARKET OPPORTUNITY • CONCENTRIC TAM / SAM / SOM
+              </div>
+              <h3 className="mt-1 text-lg font-extrabold text-slate-900">
+                Bottoms-Up India Rural Market Capture
+              </h3>
+            </div>
+            <span className="rounded-lg bg-emerald-50 px-2.5 py-1 font-mono text-[11px] font-bold text-emerald-800">
+              Click Rings
+            </span>
+          </div>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-12 items-center">
+            <div className="sm:col-span-7">
+              <svg
+                viewBox="0 0 340 320"
+                role="img"
+                aria-label="Concentric TAM SAM SOM market size circles for Indian agriculture"
+                className="w-full h-auto select-none"
+              >
+                {/* Outer TAM Circle */}
+                <g onClick={() => setActiveMarketTier('tam')} className="cursor-pointer">
+                  <circle
+                    cx="165"
+                    cy="165"
+                    r="142"
+                    fill={activeMarketTier === 'tam' ? '#DCFCE7' : '#F1F5F9'}
+                    stroke={activeMarketTier === 'tam' ? '#0F5132' : '#CBD5E1'}
+                    strokeWidth={activeMarketTier === 'tam' ? 3 : 1.5}
+                  />
+                  <text x="165" y="45" textAnchor="middle" fill="#0F172A" fontSize="11" fontWeight="bold" fontFamily="monospace">
+                    TAM • ₹28L Cr ($335B)
+                  </text>
+                  <text x="165" y="59" textAnchor="middle" fill="#475569" fontSize="9.5">
+                    140M Landholders • Pan-India Agri
+                  </text>
+                </g>
+
+                {/* Middle SAM Circle */}
+                <g onClick={() => setActiveMarketTier('sam')} className="cursor-pointer">
+                  <circle
+                    cx="165"
+                    cy="192"
+                    r="96"
+                    fill={activeMarketTier === 'sam' ? '#A7F3D0' : '#E2E8F0'}
+                    stroke={activeMarketTier === 'sam' ? '#047857' : '#94A3B8'}
+                    strokeWidth={activeMarketTier === 'sam' ? 3 : 1.5}
+                  />
+                  <text x="165" y="118" textAnchor="middle" fill="#064E3B" fontSize="11" fontWeight="bold" fontFamily="monospace">
+                    SAM • ₹3.2L Cr ($38B)
+                  </text>
+                  <text x="165" y="131" textAnchor="middle" fill="#065F46" fontSize="9.5">
+                    10,000+ FPOs &amp; Cold Corridors
+                  </text>
+                </g>
+
+                {/* Inner SOM Core Circle */}
+                <g onClick={() => setActiveMarketTier('som')} className="cursor-pointer">
+                  <circle
+                    cx="165"
+                    cy="226"
+                    r="52"
+                    fill="#0A3B1E"
+                    stroke="#FBBF24"
+                    strokeWidth={activeMarketTier === 'som' ? 3.5 : 2}
+                  />
+                  <text x="165" y="216" textAnchor="middle" fill="#FDE68A" fontSize="10.5" fontWeight="bold" fontFamily="monospace">
+                    SOM (36m)
+                  </text>
+                  <text x="165" y="232" textAnchor="middle" fill="#FFFFFF" fontSize="12" fontWeight="bold">
+                    ₹1,008 Cr
+                  </text>
+                  <text x="165" y="246" textAnchor="middle" fill="#A7F3D0" fontSize="8.5" fontFamily="monospace">
+                    100 Clusters · 60k ac
+                  </text>
+                </g>
+              </svg>
+            </div>
+
+            <div className="sm:col-span-5 space-y-2.5">
+              {[
+                {
+                  id: 'tam' as const,
+                  title: 'TAM: ₹28L Cr GMV',
+                  sub: 'All Indian crop output, input spend, cold-chain loss recovery & agri credit across 140M farms.',
+                },
+                {
+                  id: 'sam' as const,
+                  title: 'SAM: ₹3.2L Cr Corridor',
+                  sub: 'Organized FPOs, horticulture, dairy belts & AgriStack-enabled grain clusters.',
+                },
+                {
+                  id: 'som' as const,
+                  title: 'SOM: ₹1,008 Cr GMV → ₹36+ Cr Net ARR',
+                  sub: '100 profitable 600-acre hubs (28,000 farms) @ 3.6% blended fintech + energy capture.',
+                },
+              ].map((tier) => (
+                <button
+                  key={tier.id}
+                  type="button"
+                  onClick={() => setActiveMarketTier(tier.id)}
+                  className={`w-full rounded-2xl border p-3 text-left transition ${
+                    activeMarketTier === tier.id
+                      ? 'border-emerald-600 bg-emerald-50 shadow-2xs'
+                      : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100'
+                  }`}
+                >
+                  <div className="text-xs font-extrabold text-slate-900">{tier.title}</div>
+                  <div className="mt-1 text-[11px] text-slate-600 leading-snug">{tier.sub}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Use of Funds + 4-Gate Valuation Inflection Timeline */}
+        <div className="lg:col-span-6 rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-800">
+              CAPITAL EFFICIENCY • USE OF FUNDS &amp; INFLECTION GATES
+            </div>
+            <h3 className="mt-1 text-lg font-extrabold text-slate-900">
+              How Every ₹1 Capital Compound Physical &amp; Software Lock-In
+            </h3>
+
+            {/* Use of Funds Visual Allocation Bar */}
+            <div className="mt-4">
+              <div className="flex h-5 w-full overflow-hidden rounded-full bg-slate-100">
+                <div className="bg-[#0A3B1E]" style={{ width: '38%' }} title="AI/MCP & Fintech 38%" />
+                <div className="bg-amber-400" style={{ width: '32%' }} title="Solar Cold & IoT Co-Deploy 32%" />
+                <div className="bg-sky-600" style={{ width: '20%' }} title="FPO Growth Wedge 20%" />
+                <div className="bg-slate-400" style={{ width: '10%' }} title="Regulatory & Reserve 10%" />
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
+                <div className="flex items-center gap-1.5 text-slate-700">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#0A3B1E]" />
+                  <span><strong>38%</strong> AI/MCP, DPI &amp; Fintech Rails</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-slate-700">
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+                  <span><strong>32%</strong> Solar Cold &amp; IoT (3x Subsidy Lever)</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-slate-700">
+                  <span className="h-2.5 w-2.5 rounded-full bg-sky-600" />
+                  <span><strong>20%</strong> FPO &amp; Pan-India Corridor GTM</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-slate-700">
+                  <span className="h-2.5 w-2.5 rounded-full bg-slate-400" />
+                  <span><strong>10%</strong> Escrow Reserve &amp; Compliance</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2.5 border-t border-slate-100 pt-4">
+            {[
+              { step: 'NOW', title: 'Platform Live', sub: '41 MCP Tools · 12/12 AgriBench' },
+              { step: 'MO 1–6', title: '5 Clusters', sub: '3,000 ac · WHR + Escrow Proof' },
+              { step: 'MO 7–14', title: '18 Clusters', sub: '10,800 ac · Series A Inflection' },
+              { step: 'MO 15–36', title: '100 Clusters', sub: '60,000 ac · ₹1,008 Cr GMV' },
+            ].map((gate, i) => (
+              <div
+                key={gate.step}
+                className={`rounded-2xl border p-3 ${
+                  i === 0 ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 bg-slate-50/70'
+                }`}
+              >
+                <div className="font-mono text-[10px] font-bold text-emerald-800">{gate.step}</div>
+                <div className="mt-1 text-xs font-extrabold text-slate-900">{gate.title}</div>
+                <div className="mt-0.5 text-[10.5px] text-slate-600 leading-tight">{gate.sub}</div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
