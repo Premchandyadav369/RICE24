@@ -1,6 +1,6 @@
 'use client';
 
-import { MapPin, ShieldCheck, Cpu, Truck, Network } from 'lucide-react';
+import { MapPin, ShieldCheck, Cpu, Truck, Network, GraduationCap, FlaskConical } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
 
 interface FounderProfile {
@@ -120,6 +120,57 @@ export default function TeamSection() {
               </div>
             );
           })}
+        </div>
+
+        {/* Faculty Mentor & Scientific Advisor Card */}
+        <div className="mt-8 rounded-2xl border border-amber-200/90 bg-white p-6 sm:p-7 shadow-xs">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex items-start gap-4">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0A3B1E] to-emerald-800 font-mono text-base font-bold text-amber-300 shadow-sm">
+                RS
+              </div>
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-900">
+                    <GraduationCap className="h-3 w-3 text-amber-700" />
+                    {isTe ? 'ఫ్యాకల్టీ మెంటర్ & శాస్త్రీయ సలహాదారు' : 'Faculty Mentor & Scientific Advisor'}
+                  </span>
+                  <span className="font-mono text-[11px] font-medium text-slate-500">
+                    VIT-AP University · Amaravati / Vijayawada, AP
+                  </span>
+                </div>
+
+                <h3 className="text-lg sm:text-xl font-bold tracking-tight text-slate-950">
+                  Dr. Rajarshi Sarkar
+                </h3>
+                <div className="text-xs font-semibold text-emerald-800">
+                  {isTe
+                    ? 'అసోసియేట్ ప్రొఫెసర్, రసాయన శాస్త్ర విభాగం (SAS), VIT-AP విశ్వవిద్యాలయం'
+                    : 'Associate Professor, Department of Chemistry · School of Advanced Sciences (SAS), VIT-AP University'}
+                </div>
+                <p className="mt-2 max-w-3xl text-xs sm:text-sm leading-relaxed text-slate-600">
+                  {isTe
+                    ? 'యూనివర్సిటీ ఆఫ్ అక్రోన్ (USA) నుండి కెమిస్ట్రీలో Ph.D., ప్రెసిడెన్సీ యూనివర్సిటీ నుండి M.Sc., మరియు సుప్రామాలిక్యులర్ కెమిస్ట్రీ, ఫంక్షనల్ మెటీరియల్స్, ఆర్గానిక్ క్యాటాలిసిస్ & కెమికల్ సెన్సింగ్ నిపుణులు — RICE మట్టి రసాయన శాస్త్రం, బయో-ఫార్ములేషన్లు మరియు సెన్సింగ్ ప్రమాణాలకు మార్గదర్శకత్వం వహిస్తున్నారు.'
+                    : 'Ph.D. in Chemistry (The University of Akron, Ohio, USA) and M.Sc. (Presidency University, Kolkata), with prior faculty & SERB-NPDF experience at NMIMS and Jadavpur University. Advises RICE on supramolecular functional materials, organic catalysis, chemical sensing protocols, and scientific rigor across soil & bio-input formulations.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 flex-col items-start lg:items-end gap-2">
+              <div className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 font-mono text-[11px] font-semibold text-emerald-900">
+                <FlaskConical className="h-3.5 w-3.5 text-emerald-700" />
+                <span>Chemistry · Sensing · Functional Materials</span>
+              </div>
+              <a
+                href="https://www.google.com/search?kgmid=%2Fg%2F11f0z5ymnl&q=rajarshi+sarkar+vitap+faculty+rajarshi+sarkar"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono text-[11px] font-semibold text-sky-800 hover:underline"
+              >
+                Academic &amp; Faculty Profile ↗
+              </a>
+            </div>
+          </div>
         </div>
       </div>
     </section>
