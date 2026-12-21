@@ -18,7 +18,6 @@ import {
   CheckCircle2,
   Download,
   FileSpreadsheet,
-  Globe,
   Globe2,
   Layers,
   Lock,
@@ -32,9 +31,8 @@ import {
 import { useRiceOs } from '@/context/rice-os-context';
 import { InvestorVisualFlows } from './investor-visual-flows';
 import { InvestorIcSuite } from './investor-ic-suite';
-import { GlobalProgramsStudio } from './global-programs-studio';
 
-type RoomTab = 'visuals' | 'memo' | 'modeler' | 'moat' | 'diligence' | 'ic' | 'programs';
+type RoomTab = 'visuals' | 'memo' | 'modeler' | 'moat' | 'diligence' | 'ic';
 
 interface LiveProbeResult {
   endpoint: string;
@@ -212,7 +210,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                 <p className="mt-2.5 text-sm sm:text-base text-slate-300 leading-relaxed">
                   {isTe
                     ? 'ఒకే 600-ఎకరాల క్లస్టర్‌లో నాలుగు ఆదాయ మార్గాలు — పంట దిగుబడి, సోలార్ కోల్డ్-చైన్, 70% WHR రుణం & కార్బన్ dMRV.'
-                    : 'We turn fragmented 1–3 acre holdings into bankable 30-acre operating blocks without taking land title away—capturing 3x–4x pure-SaaS unit economics through WHR credit, input BNPL, solar cold arbitrage, and T+0 B2B escrow.'}
+                    : 'AI-native AgriTech, Clean Energy, Robotics/Drone IPM, Micro-Cold Supply Chain & Embedded FinTech infrastructure. We turn fragmented 1–3 acre and arid/protected farms into bankable, climate-resilient clusters capturing 3x–4x pure-SaaS unit economics.'}
                 </p>
               </div>
 
@@ -271,7 +269,6 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                 { id: 'moat' as RoomTab, label: '04 · 4-Stack Moat & Why Now', icon: Lock },
                 { id: 'diligence' as RoomTab, label: '05 · Live Technical Diligence', icon: Activity },
                 { id: 'ic' as RoomTab, label: '06 · IC Verdict, Risks & Term Sheet', icon: Scale },
-                { id: 'programs' as RoomTab, label: '07 · Startup Qatar ($1.1M) & Global Grants', icon: Globe },
               ].map((t) => {
                 const Icon = t.icon;
                 const active = activeTab === t.id;
@@ -561,8 +558,6 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
             )}
 
             {activeTab === 'ic' && <InvestorIcSuite />}
-
-            {activeTab === 'programs' && <GlobalProgramsStudio />}
           </div>
         </div>
       </div>
