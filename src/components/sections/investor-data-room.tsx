@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   Download,
   FileSpreadsheet,
+  Globe,
   Globe2,
   Layers,
   Lock,
@@ -31,8 +32,9 @@ import {
 import { useRiceOs } from '@/context/rice-os-context';
 import { InvestorVisualFlows } from './investor-visual-flows';
 import { InvestorIcSuite } from './investor-ic-suite';
+import { GlobalProgramsStudio } from './global-programs-studio';
 
-type RoomTab = 'visuals' | 'memo' | 'modeler' | 'moat' | 'diligence' | 'ic';
+type RoomTab = 'visuals' | 'memo' | 'modeler' | 'moat' | 'diligence' | 'ic' | 'programs';
 
 interface LiveProbeResult {
   endpoint: string;
@@ -269,6 +271,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                 { id: 'moat' as RoomTab, label: '04 · 4-Stack Moat & Why Now', icon: Lock },
                 { id: 'diligence' as RoomTab, label: '05 · Live Technical Diligence', icon: Activity },
                 { id: 'ic' as RoomTab, label: '06 · IC Verdict, Risks & Term Sheet', icon: Scale },
+                { id: 'programs' as RoomTab, label: '07 · Startup Qatar ($1.1M) & Global Grants', icon: Globe },
               ].map((t) => {
                 const Icon = t.icon;
                 const active = activeTab === t.id;
@@ -558,6 +561,8 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
             )}
 
             {activeTab === 'ic' && <InvestorIcSuite />}
+
+            {activeTab === 'programs' && <GlobalProgramsStudio />}
           </div>
         </div>
       </div>

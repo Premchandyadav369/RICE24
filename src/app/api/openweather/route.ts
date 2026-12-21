@@ -50,21 +50,25 @@ function mapWmoToMain(code: number): { main: string; description: string } {
 async function buildOpenMeteoWeatherResponse(lat: number, lon: number, omData?: any) {
   let om = omData;
   if (!om) {
-    const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,cloud_cover,surface_pressure,wind_speed_10m,wind_direction_10m,weather_code&hourly=temperature_2m,precipitation_probability,precipitation,wind_speed_10m,weather_code,soil_moisture_0_to_1cm&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,et0_fao_evapotranspiration,weather_code,wind_speed_10m_max&timezone=Asia%2FKolkata&forecast_days=5`;
-    const r = await fetch(omUrl, { next: { revalidate: 300 }, signal: AbortSignal.timeout(7000) });
-    if (r.ok) om = await r.json();
+    try {
+      const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,cloud_cover,surface_pressure,wind_speed_10m,wind_direction_10m,weather_code&hourly=temperature_2m,precipitation_probability,precipitation,wind_speed_10m,weather_code,soil_moisture_0_to_1cm&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,et0_fao_evapotranspiration,weather_code,wind_speed_10m_max&timezone=Asia%2FKolkata&forecast_days=5`;
+      const r = await fetch(omUrl, { next: { revalidate: 300 }, signal: AbortSignal.timeout(7000) });
+      if (r.ok) om = await r.json();
+    } catch {
+      om = null;
+    }
   }
 
   const c = om?.current || {};
-  const tempC = Number((c.temperature_2m ?? 26.5).toFixed(1));
-  const feelsLikeC = Number((c.apparent_temperature ?? tempC).toFixed(1));
+  const tempC = Number(Number(c.temperature_2m ?? 26.5).toFixed(1));
+  const feelsLikeC = Number(Number(c.apparent_temperature ?? tempC).toFixed(1));
   const humidityPct = Number(c.relative_humidity_2m ?? 64);
-  const windKmh = Number((c.wind_speed_10m ?? 9.8).toFixed(1));
+  const windKmh = Number(Number(c.wind_speed_10m ?? 9.8).toFixed(1));
   const windDeg = Number(c.wind_direction_10m ?? 90);
   const cloudPct = Number(c.cloud_cover ?? 25);
   const pressureHpa = Math.round(Number(c.surface_pressure ?? 1012));
   const mapped = mapWmoToMain(Number(c.weather_code ?? 1));
-  const et0MmDay = Number((om?.daily?.et0_fao_evapotranspiration?.[0] ?? 4.2).toFixed(1));
+  const et0MmDay = Number(Number(om?.daily?.et0_fao_evapotranspiration?.[0] ?? 4.2).toFixed(1));
   const soilMoisturePct = Math.round((Number(om?.hourly?.soil_moisture_0_to_1cm?.[0]) || 0.25) * 100);
   const dewPointC = calcDewPointC(tempC, humidityPct);
   const dewSpreadC = Number((tempC - dewPointC).toFixed(1));
@@ -192,9 +196,10 @@ export async function GET(req: NextRequest) {
     const vpdKpa = calcVpdKpa(tempC, humidityPct);
 
     const et0MmDay = Number(
-      (Array.isArray(om?.daily?.et0_fao_evapotranspiration)
-        ? om.daily.et0_fao_evapotranspiration[0]
-        : 4.2
+      Number(
+        Array.isArray(om?.daily?.et0_fao_evapotranspiration)
+          ? (om.daily.et0_fao_evapotranspiration[0] ?? 4.2)
+          : 4.2
       ).toFixed(1)
     );
     const soilMoisturePct = Array.isArray(om?.hourly?.soil_moisture_0_to_1cm)
