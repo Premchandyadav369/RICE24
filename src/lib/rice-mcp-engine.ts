@@ -1,4 +1,5 @@
 import { getEnvKey } from '@/lib/env';
+import { getClusterCongestionAdjustments } from '@/lib/game-theory-engine';
 import {
   PLANT_PATHOLOGY_CATALOG,
   rankPathologyMatches,
@@ -2478,6 +2479,7 @@ export async function toolRecommendCrop(args: Record<string, unknown>): Promise<
   const season = String(args.season || 'kharif').toLowerCase();
   const ph = Number(args.soil_ph || 6.7);
   const texture = String(args.soil_texture || 'loam').toLowerCase();
+  const clusterAdjust = getClusterCongestionAdjustments(geo.name, season);
 
   const scored = CURATED_CROPS.map((c) => {
     let score = 55;
@@ -2488,7 +2490,26 @@ export async function toolRecommendCrop(args: Record<string, unknown>): Promise<
     } else if (['mango', 'groundnut', 'tomato', 'banana'].includes(c.crop_id)) {
       score += 10;
     }
-    return { crop_id: c.crop_id, name: c.name, score: Math.min(99, score), seasons: c.seasons, optimal_ph: c.optimal_ph, notes: c.notes };
+    const adj = clusterAdjust[c.crop_id];
+    const adjustedScore = adj ? Math.round(score * adj.congestionMultiplier) : score;
+    const supplySignal = !adj
+      ? 'Balanced Regional Supply'
+      : adj.congestionMultiplier < 0.88
+      ? 'Crowded Nearby — Stagger or Pivot'
+      : adj.congestionMultiplier < 0.98
+      ? 'Moderate Regional Acreage'
+      : 'Open Capacity Window';
+    return {
+      crop_id: c.crop_id,
+      name: c.name,
+      score: Math.min(99, adjustedScore),
+      agronomy_raw_score: Math.min(99, score),
+      recommended_sowing_window: adj?.recommendedWindow || 'W1_Mid',
+      regional_supply_signal: supplySignal,
+      seasons: c.seasons,
+      optimal_ph: c.optimal_ph,
+      notes: c.notes,
+    };
   }).sort((a, b) => b.score - a.score);
 
   return {

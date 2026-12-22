@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getEnvKey } from '@/lib/env';
+import { getStoreSnapshot } from '@/lib/rice-persistent-store';
 import {
   RICE_MCP_PROMPTS,
   RICE_MCP_RESOURCES,
@@ -88,6 +89,7 @@ export async function POST(req: NextRequest) {
         ? (body.args as Record<string, unknown>)
         : {};
 
+    getStoreSnapshot();
     const result = await callUpstreamOrServerless(tool, args);
     return NextResponse.json(result);
   } catch (err) {

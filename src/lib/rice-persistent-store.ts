@@ -33,10 +33,21 @@ export interface PersistentPilotRecord {
   details?: string;
 }
 
+export interface ClusterCropIntent {
+  hubId: string;
+  cropId: string;
+  season: string;
+  harvestWindow: 'W0_Early' | 'W1_Mid' | 'W2_Late';
+  committedAcres: number;
+  b2bContractAcres: number;
+  updatedAt: string;
+}
+
 interface StoreState {
   chambers: PersistentChamber[];
   operations: PersistentOperationRecord[];
   pilots: PersistentPilotRecord[];
+  clusterIntents: ClusterCropIntent[];
 }
 
 const INITIAL_CHAMBERS: PersistentChamber[] = [
@@ -45,6 +56,16 @@ const INITIAL_CHAMBERS: PersistentChamber[] = [
   { id: 'chamber-karnal-3', name: 'Karnal WDRA Silo & Solar Cold Grid (HR/PB)', capacityCrates: 3000, occupiedCrates: 1720, solarBackupPct: 89, ratePerCrateDay: 2.9 },
   { id: 'chamber-indore-4', name: 'Malwa Soy & Potato Pre-Cooler Unit (MP)', capacityCrates: 2200, occupiedCrates: 1280, solarBackupPct: 90, ratePerCrateDay: 3.1 },
   { id: 'chamber-jorhat-5', name: 'Jorhat Organic Spice Solar Dryer & Cold (AS)', capacityCrates: 1400, occupiedCrates: 680, solarBackupPct: 93, ratePerCrateDay: 3.5 },
+];
+
+const INITIAL_CLUSTER_INTENTS: ClusterCropIntent[] = [
+  { hubId: 'Palamaner / Madanapalle', cropId: 'tomato', season: 'kharif', harvestWindow: 'W0_Early', committedAcres: 185, b2bContractAcres: 60, updatedAt: '2026-12-20T09:00:00.000Z' },
+  { hubId: 'Palamaner / Madanapalle', cropId: 'tomato', season: 'kharif', harvestWindow: 'W1_Mid', committedAcres: 140, b2bContractAcres: 45, updatedAt: '2026-12-20T09:00:00.000Z' },
+  { hubId: 'Palamaner / Madanapalle', cropId: 'groundnut', season: 'kharif', harvestWindow: 'W1_Mid', committedAcres: 110, b2bContractAcres: 50, updatedAt: '2026-12-20T09:00:00.000Z' },
+  { hubId: 'Palamaner / Madanapalle', cropId: 'chilli', season: 'kharif', harvestWindow: 'W2_Late', committedAcres: 65, b2bContractAcres: 40, updatedAt: '2026-12-20T09:00:00.000Z' },
+  { hubId: 'Palamaner / Madanapalle', cropId: 'mango', season: 'kharif', harvestWindow: 'W0_Early', committedAcres: 90, b2bContractAcres: 35, updatedAt: '2026-12-20T09:00:00.000Z' },
+  { hubId: 'Guntur', cropId: 'chilli', season: 'kharif', harvestWindow: 'W1_Mid', committedAcres: 240, b2bContractAcres: 120, updatedAt: '2026-12-20T09:00:00.000Z' },
+  { hubId: 'Guntur', cropId: 'cotton', season: 'kharif', harvestWindow: 'W2_Late', committedAcres: 190, b2bContractAcres: 90, updatedAt: '2026-12-20T09:00:00.000Z' },
 ];
 
 const STORE_FILE = path.join(os.tmpdir(), 'rice-bharat-runtime-store.json');
@@ -64,6 +85,10 @@ function loadStore(): StoreState {
           chambers: parsed.chambers,
           operations: parsed.operations,
           pilots: Array.isArray(parsed.pilots) ? parsed.pilots : [],
+          clusterIntents:
+            Array.isArray(parsed.clusterIntents) && parsed.clusterIntents.length > 0
+              ? parsed.clusterIntents
+              : INITIAL_CLUSTER_INTENTS.map((x) => ({ ...x })),
         };
         return globalThis.__riceRuntimeStore;
       }
@@ -75,6 +100,7 @@ function loadStore(): StoreState {
     chambers: INITIAL_CHAMBERS.map((c) => ({ ...c })),
     operations: [],
     pilots: [],
+    clusterIntents: INITIAL_CLUSTER_INTENTS.map((x) => ({ ...x })),
   };
   return globalThis.__riceRuntimeStore;
 }
@@ -136,6 +162,61 @@ export function appendOperationRecord(rec: Omit<PersistentOperationRecord, 'crea
   s.operations.unshift({ ...rec, createdAt: new Date().toISOString() });
   if (s.operations.length > 50) s.operations.length = 50;
   persistStore(s);
+}
+
+export function getClusterIntents(hubQuery?: string, season?: string): ClusterCropIntent[] {
+  const s = loadStore();
+  const hq = (hubQuery || '').toLowerCase();
+  const sz = (season || '').toLowerCase();
+  return s.clusterIntents.filter((item) => {
+    const hubMatch = !hq || item.hubId.toLowerCase().includes(hq) || hq.includes(item.hubId.toLowerCase().split(' ')[0]);
+    const seasonMatch = !sz || item.season.toLowerCase() === sz;
+    return hubMatch && seasonMatch;
+  });
+}
+
+export function commitClusterIntent(input: {
+  hubId: string;
+  cropId: string;
+  season?: string;
+  harvestWindow?: 'W0_Early' | 'W1_Mid' | 'W2_Late';
+  deltaAcres: number;
+  b2bContractAcresDelta?: number;
+}): ClusterCropIntent[] {
+  const s = loadStore();
+  const season = (input.season || 'kharif').toLowerCase();
+  const windowSlot = input.harvestWindow || 'W1_Mid';
+  const existing = s.clusterIntents.find(
+    (x) =>
+      x.hubId.toLowerCase() === input.hubId.toLowerCase() &&
+      x.cropId.toLowerCase() === input.cropId.toLowerCase() &&
+      x.season === season &&
+      x.harvestWindow === windowSlot
+  );
+  if (existing) {
+    existing.committedAcres = Math.max(0, existing.committedAcres + input.deltaAcres);
+    existing.b2bContractAcres = Math.max(0, existing.b2bContractAcres + (input.b2bContractAcresDelta || 0));
+    existing.updatedAt = new Date().toISOString();
+  } else {
+    s.clusterIntents.push({
+      hubId: input.hubId,
+      cropId: input.cropId.toLowerCase(),
+      season,
+      harvestWindow: windowSlot,
+      committedAcres: Math.max(0, input.deltaAcres),
+      b2bContractAcres: Math.max(0, input.b2bContractAcresDelta || 0),
+      updatedAt: new Date().toISOString(),
+    });
+  }
+  persistStore(s);
+  return getClusterIntents(input.hubId, season);
+}
+
+export function resetClusterIntents(): ClusterCropIntent[] {
+  const s = loadStore();
+  s.clusterIntents = INITIAL_CLUSTER_INTENTS.map((x) => ({ ...x }));
+  persistStore(s);
+  return s.clusterIntents;
 }
 
 export function appendPilotRecord(rec: PersistentPilotRecord) {
