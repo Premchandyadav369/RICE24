@@ -62,6 +62,7 @@ const COHORT_TIMELINE = [
 ];
 
 const SKEPTICAL_QUESTIONS = [
+  'Won’t recommending the same profitable crop crash local mandi prices?',
   'Why will farmers not side-sell offline after Season 1?',
   'Are you burning VC equity on cold-storage hardware capex?',
   'Do you carry NBFC lending balance-sheet default risk?',

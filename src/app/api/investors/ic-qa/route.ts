@@ -12,6 +12,14 @@ interface IcQuestionInput {
 
 function deterministicIcAnswer(q: string): { topic: string; verdict: string; evidence: string } {
   const lower = q.toLowerCase();
+  if (/same crop|glut|cobweb|crash|oversupply|nash|equilibrium/.test(lower)) {
+    return {
+      topic: 'Game-Theoretic Anti-Glut Coordination (Anti-Cobweb Moat)',
+      verdict: 'Stackelberg–Nash cluster allocation prevents synchronized supply crashes and lifts block profit +198.5% vs naive AI herding.',
+      evidence:
+        'Pure advisory apps create Cobweb price crashes by sending every grower into the #1 margin crop. RICE tracks committed cluster acreage inside recommend_crop, staggers harvests across W0/W+2/W+4 windows (1.72x absorption), reserves solar micro-cold + 70% e-NWR slots for quota-aligned blocks, and locks 30–50% onto B2B forward floors before seed release.',
+    };
+  }
   if (/capex|cold|hardware|asset|heavy|solar/.test(lower)) {
     return {
       topic: 'Asset-Light Cold & Solar Ownership Structure',

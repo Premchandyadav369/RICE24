@@ -31,8 +31,9 @@ import {
 import { useRiceOs } from '@/context/rice-os-context';
 import { InvestorVisualFlows } from './investor-visual-flows';
 import { InvestorIcSuite } from './investor-ic-suite';
+import { InvestorAntiglutSlide } from './investor-antiglut-slide';
 
-type RoomTab = 'visuals' | 'memo' | 'modeler' | 'moat' | 'diligence' | 'ic';
+type RoomTab = 'visuals' | 'memo' | 'modeler' | 'moat' | 'antiglut' | 'diligence' | 'ic';
 
 interface LiveProbeResult {
   endpoint: string;
@@ -266,9 +267,10 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                 { id: 'visuals' as RoomTab, label: '01 · Visual System & Value Flow', icon: Layers },
                 { id: 'memo' as RoomTab, label: '02 · Executive Memo & TAM', icon: Globe2 },
                 { id: 'modeler' as RoomTab, label: '03 · Capital & Rollout Modeler', icon: BarChart3 },
-                { id: 'moat' as RoomTab, label: '04 · 4-Stack Moat & Why Now', icon: Lock },
-                { id: 'diligence' as RoomTab, label: '05 · Live Technical Diligence', icon: Activity },
-                { id: 'ic' as RoomTab, label: '06 · IC Verdict, Risks & Term Sheet', icon: Scale },
+                { id: 'moat' as RoomTab, label: '04 · 5-Stack Moat & Why Now', icon: Lock },
+                { id: 'antiglut' as RoomTab, label: '05 · Game-Theory Anti-Glut Moat', icon: Scale },
+                { id: 'diligence' as RoomTab, label: '06 · Live Technical Diligence', icon: Activity },
+                { id: 'ic' as RoomTab, label: '07 · IC Verdict, Risks & Term Sheet', icon: ShieldCheck },
               ].map((t) => {
                 const Icon = t.icon;
                 const active = activeTab === t.id;
@@ -491,6 +493,11 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                     title: '4. Deterministic AI Safety (Zero Hallucinations)',
                     desc: 'All spray dosages, NPK limits, E-Way tax slabs, and credit ratios run through 43 deterministic MCP tools anchored to ICAR, FAO-56, AGMARKNET, and Verra VM0042.',
                   },
+                  {
+                    icon: Scale,
+                    title: '5. Game-Theoretic Anti-Glut Coordination',
+                    desc: 'Prevents Cobweb supply crashes when neighbors follow the same AI: cluster congestion scoring, 3-window GDD staggering, solar cold buffer & B2B forward floors double block welfare.',
+                  },
                 ].map((m) => (
                   <div key={m.title} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
                     <div className="flex items-center gap-2 text-sm font-bold text-[#0A3B1E]">
@@ -502,6 +509,8 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                 ))}
               </div>
             )}
+
+            {activeTab === 'antiglut' && <InvestorAntiglutSlide />}
 
             {activeTab === 'diligence' && (
               <div className="space-y-4">

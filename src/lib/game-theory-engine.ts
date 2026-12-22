@@ -223,6 +223,7 @@ export interface TwoByTwoPayoffCell {
 
 export interface GameTheoryEquilibriumResult {
   input: EquilibriumInput;
+  cobwebCropName: string;
   crops: CropEquilibriumRow[];
   summary: {
     naiveClusterProfitInrCr: number;
@@ -329,7 +330,21 @@ export function solveClusterGameEquilibrium(rawInput: Partial<EquilibriumInput>)
   const seasonCrops = GAME_CROP_CATALOG.filter(
     (c) => c.seasons.includes(input.season) || c.seasons.includes('perennial')
   );
-  const pool = seasonCrops.length >= 3 ? seasonCrops : GAME_CROP_CATALOG;
+  const rawPool = seasonCrops.length >= 3 ? seasonCrops : GAME_CROP_CATALOG;
+  const hq = input.hubName.toLowerCase();
+  // Hub-specific agronomic fit multiplier so different Indian agri-belts shift optimal equilibrium mix
+  const pool = rawPool.map((c) => {
+    let hubBoost = 1.0;
+    if (hq.includes('guntur') && ['chilli', 'cotton', 'maize'].includes(c.cropId)) hubBoost = 1.12;
+    else if ((hq.includes('karnal') || hq.includes('punjab')) && ['paddy', 'maize'].includes(c.cropId)) hubBoost = 1.16;
+    else if ((hq.includes('nashik') || hq.includes('lasalgaon')) && ['tomato', 'mango'].includes(c.cropId)) hubBoost = 1.1;
+    else if ((hq.includes('jorhat') || hq.includes('assam')) && ['chilli', 'paddy', 'banana'].includes(c.cropId)) hubBoost = 1.1;
+    else if ((hq.includes('palamaner') || hq.includes('madanapalle')) && ['tomato', 'mango', 'groundnut'].includes(c.cropId)) hubBoost = 1.06;
+    return {
+      ...c,
+      agronomicFit: clamp(Number((c.agronomicFit * hubBoost).toFixed(3)), 0.7, 1.05),
+    };
+  });
   const k = pool.length;
 
   // Baseline Naive capacity (no cold chain boost, 1 synchronous harvest dump, 0 forward contracts)
@@ -467,8 +482,8 @@ export function solveClusterGameEquilibrium(rawInput: Partial<EquilibriumInput>)
   const herfindahlStackelberg = Math.round(rows.reduce((s, r) => s + r.stackelbergSharePct * r.stackelbergSharePct, 0));
   const icCount = rows.filter((r) => r.isNashStable).length;
 
-  // Cobweb 8-Season Oscillation Trajectory (Top perishable crop vs RICE Damped Equilibrium)
-  const hero = pool[0]; // Tomato
+  // Cobweb 8-Season Oscillation Trajectory (Highest price-elasticity crop vs RICE Damped Equilibrium)
+  const hero = [...pool].sort((a, b) => b.priceElasticity - a.priceElasticity)[0] || pool[0];
   const cobwebTrajectory: CobwebSeasonPoint[] = [];
   let prevNaivePrice = hero.basePriceInrPerQtl * 1.18;
   let prevRicePrice = hero.basePriceInrPerQtl * 1.02;
@@ -579,6 +594,7 @@ export function solveClusterGameEquilibrium(rawInput: Partial<EquilibriumInput>)
 
   return {
     input,
+    cobwebCropName: hero.name,
     crops: rows,
     summary: {
       naiveClusterProfitInrCr: Number((naiveTotalInr / 1e7).toFixed(2)),

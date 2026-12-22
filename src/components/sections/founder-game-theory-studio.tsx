@@ -25,6 +25,7 @@ import {
   LogOut,
   Zap,
   CheckCircle2,
+  Download,
 } from 'lucide-react';
 import type { GameTheoryEquilibriumResult } from '@/lib/game-theory-engine';
 
@@ -155,6 +156,47 @@ export function FounderGameTheoryStudio({ initialAuthenticated }: FounderStudioP
     setData(null);
   }
 
+  function downloadAllocationCsv() {
+    if (!data) return;
+    const header = [
+      'Crop ID',
+      'Crop Name',
+      'Category',
+      'RICE Optimal Share (%)',
+      'RICE Optimal Acres',
+      'W0 Early Acres',
+      'W+2 Mid Acres',
+      'W+4 Late Acres',
+      'Expected Cleared Price (INR/Qtl)',
+      'Expected Net Profit (INR/Acre)',
+      'Shapley/B2B Transfer (INR/Acre)',
+      'Nash Stable (IC)',
+    ].join(',');
+    const lines = data.crops.map((r) =>
+      [
+        r.cropId,
+        `"${r.name}"`,
+        r.category,
+        r.stackelbergSharePct,
+        r.stackelbergAcres,
+        r.staggerSplit.W0_Early,
+        r.staggerSplit.W1_Mid,
+        r.staggerSplit.W2_Late,
+        r.stackelbergExpectedPriceInrQtl,
+        r.stackelbergNetProfitPerAcreInr,
+        r.incentiveCompatibleTransferInrAcre,
+        r.isNashStable ? 'YES' : 'REBALANCE',
+      ].join(',')
+    );
+    const blob = new Blob([[header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `RICE-FPO-Quota-Plan-${hubName.replace(/[^a-z0-9]+/gi, '-')}-${season}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   if (!authenticated) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#07130C] px-4 text-slate-100">
@@ -226,6 +268,14 @@ export function FounderGameTheoryStudio({ initialAuthenticated }: FounderStudioP
             </h1>
           </div>
           <div className="flex items-center gap-2.5">
+            <button
+              onClick={downloadAllocationCsv}
+              disabled={!data}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-700/60 bg-sky-900/40 px-3 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-800/50 disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export FPO Quota CSV
+            </button>
             <button
               onClick={() => solveEquilibrium()}
               disabled={loading}
@@ -564,7 +614,7 @@ export function FounderGameTheoryStudio({ initialAuthenticated }: FounderStudioP
         {data && activeTab === 'cobweb' && (
           <div className="rounded-2xl border border-emerald-900/60 bg-[#0D1E14] p-5">
             <h3 className="mb-1 text-sm font-bold text-white">
-              8-Season Cobweb Theorem Simulation (Top Perishable Modal Clearing Price ₹/qtl)
+              8-Season Cobweb Theorem Simulation — {data.cobwebCropName} (₹/qtl)
             </h3>
             <p className="mb-4 text-xs text-slate-400">
               Without cluster quotas, farmers chase Season t-1 peak prices, creating violent oversupply/undersupply cycles. RICE B2B floors + cold-buffer staggering damp price volatility.
