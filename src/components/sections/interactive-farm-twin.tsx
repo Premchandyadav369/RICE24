@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
 import type { WeatherRegime } from '@/lib/openenv-farm';
+import Farm3DSimulationCanvas from './farm-3d-simulation-canvas';
 
 type ConditionId = 'optimal' | 'drought' | 'blight' | 'glut' | 'export';
 type NodeId = 1 | 2 | 3 | 4 | 5 | 6;
@@ -646,8 +647,28 @@ export default function InteractiveFarmTwin({
 
       {/* Main Split: Interactive 6-Node Workflow Graph (Left 8) + Active Node Inspector (Right 4) */}
       <div className="grid lg:grid-cols-12">
-        {/* Left: Connected Workflow Canvas */}
-        <div className="relative bg-[#0C1410] p-4 text-white sm:p-6 lg:col-span-8 lg:border-r lg:border-slate-900/10">
+        {/* Left: 3D Live Spatial Twin + Connected Workflow Canvas */}
+        <div className="relative space-y-5 bg-[#0C1410] p-4 text-white sm:p-6 lg:col-span-8 lg:border-r lg:border-slate-900/10">
+          <Farm3DSimulationCanvas
+            title="Live 3D Spatial Farm, Agrivoltaics, Drone & Solar Cold Twin"
+            subtitle={`${activePlot.hubName} · Stage 0${executedUpTo}/06 · ${
+              CONDITION_PRESETS.find((p) => p.id === conditionId)?.label ?? 'Simulation'
+            }`}
+            crop={activePlot.crop}
+            acres={activePlot.acres}
+            irrigationMode={irrigationMode}
+            soilMoisturePct={soilMoisturePct}
+            ndvi={model.ndvi}
+            pestIdx={pestIdx}
+            tempC={tempC}
+            rainMm={rainMm}
+            windKmh={windKmh}
+            coldFillPct={executedUpTo >= 5 ? coldSharePct : Math.round(coldSharePct * 0.25)}
+            spraySafe={model.spraySafe}
+            droneActive={executedUpTo >= 4}
+            netProfitInr={model.netProfitInr}
+          />
+
           {/* Desktop Animated Flow Conduits Behind 3x2 Node Grid */}
           <div className="relative">
             <svg

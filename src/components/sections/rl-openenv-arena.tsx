@@ -37,6 +37,7 @@ import {
   type RlTrainingResult,
   type WeatherRegime,
 } from '@/lib/openenv-farm';
+import Farm3DSimulationCanvas from './farm-3d-simulation-canvas';
 
 export default function RlOpenEnvArena({
   externalRegime,
@@ -623,6 +624,26 @@ if __name__ == "__main__":
               </div>
             </div>
           </div>
+
+          {/* Compact Live 3D RL Episode Environment View */}
+          <Farm3DSimulationCanvas
+            compact
+            title={`Live 3D RL Observation State · Step ${obs.step}/12`}
+            subtitle={`Phenophase: ${obs.phenophase} · Action: ${action.irrigation} + ${action.pestControl}`}
+            crop={obs.crop}
+            acres={obs.acres}
+            irrigationMode={action.irrigation === 'drip_precision' ? 'solar-drip' : action.irrigation === 'flood' ? 'borewell' : 'rainfed'}
+            soilMoisturePct={obs.soilMoisturePct}
+            ndvi={obs.canopyNdvi}
+            pestIdx={obs.pestPressureIdx}
+            tempC={obs.weatherShock.toLowerCase().includes('drought') ? 39 : 28}
+            rainMm={obs.weatherShock.toLowerCase().includes('blight') || obs.weatherShock.toLowerCase().includes('storm') ? 38 : 6}
+            windKmh={obs.weatherShock.toLowerCase().includes('blight') || obs.weatherShock.toLowerCase().includes('storm') ? 22 : 9}
+            coldFillPct={Math.min(100, Math.round((obs.storedColdQuintals / Math.max(1, obs.acres * 22)) * 100))}
+            spraySafe={!obs.weatherShock.toLowerCase().includes('blight') && !obs.weatherShock.toLowerCase().includes('storm')}
+            droneActive={action.pestControl !== 'none'}
+            netProfitInr={currentNetProfit}
+          />
 
           {/* 4-Head Discrete Action Space Controls */}
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-xs">
