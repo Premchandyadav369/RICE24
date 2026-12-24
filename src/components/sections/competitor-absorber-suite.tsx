@@ -435,10 +435,10 @@ export function CompetitorAbsorberSuite({
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold ${
                   active
-                    ? 'bg-[#0A3B1E] text-white shadow-xs'
-                    : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                    ? 'border-[#0A3B1E] bg-[#0A3B1E] text-white shadow-xs'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -588,7 +588,9 @@ export function CompetitorAbsorberSuite({
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
                   <div className="text-[10px] font-mono uppercase text-emerald-800">Post-2020 Tree Loss</div>
-                  <div className="mt-1 text-sm font-extrabold text-emerald-900">{eudrResult.deforestationStatus}</div>
+                  <div className="mt-1 text-xs sm:text-sm font-extrabold text-emerald-900 break-words">
+                    {eudrResult.deforestationStatus === 'COMPLIANT_ZERO_LOSS' ? 'COMPLIANT · ZERO LOSS' : 'NEEDS POLYGON REVIEW'}
+                  </div>
                   <div className="text-[11px] text-emerald-800">{eudrResult.computedHectares} ha closed ring</div>
                 </div>
                 <div className={`rounded-xl border p-3.5 ${eudrResult.mrlExportGate === 'EXPORT_CLEARED' ? 'border-emerald-200 bg-emerald-50/70' : 'border-amber-200 bg-amber-50/70'}`}>
