@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { isFounderRequestAuthenticated } from '@/lib/founder-auth';
 import { solveClusterGameEquilibrium, type EquilibriumInput } from '@/lib/game-theory-engine';
 import {
-  commitClusterIntent,
+  commitClusterIntentAsync,
   getClusterIntents,
-  getStoreSnapshot,
-  resetClusterIntents,
+  hydrateStoreFromSupabase,
+  resetClusterIntentsAsync,
 } from '@/lib/rice-persistent-store';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   if (!isFounderRequestAuthenticated(req)) {
     return NextResponse.json({ error: 'Founder authentication required' }, { status: 401 });
   }
-  getStoreSnapshot();
+  await hydrateStoreFromSupabase();
   const sp = req.nextUrl.searchParams;
   const result = solveClusterGameEquilibrium({
     hubName: sp.get('hubName') || 'Palamaner / Madanapalle',
@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
   if (!isFounderRequestAuthenticated(req)) {
     return NextResponse.json({ error: 'Founder authentication required' }, { status: 401 });
   }
-  getStoreSnapshot();
+  await hydrateStoreFromSupabase();
   const body = (await req.json().catch(() => ({}))) as Partial<EquilibriumInput> & {
     action?: 'solve' | 'commit_intent' | 'reset_intents';
     cropId?: string;
@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
   };
 
   if (body.action === 'commit_intent' && body.cropId) {
-    commitClusterIntent({
+    await commitClusterIntentAsync({
       hubId: body.hubName || 'Palamaner / Madanapalle',
       cropId: body.cropId,
       season: body.season || 'kharif',
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
       b2bContractAcresDelta: Number(body.b2bContractAcresDelta || 0),
     });
   } else if (body.action === 'reset_intents') {
-    resetClusterIntents();
+    await resetClusterIntentsAsync();
   }
 
   const equilibrium = solveClusterGameEquilibrium(body);

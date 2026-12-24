@@ -37,6 +37,8 @@ export default function SuperAppOpsSuite({ sharedPlot }: { sharedPlot?: SharedPl
   const [entryLabel, setEntryLabel] = useState('');
   const [entryAmount, setEntryAmount] = useState('');
   const [expectedYieldQ, setExpectedYieldQ] = useState(55);
+  const [cloudSynced, setCloudSynced] = useState(false);
+  const activeHubKey = (sharedPlot?.hubId || 'palamaner').toLowerCase();
 
   // 2. Tank-Mix Calculator
   const [tankProtocol, setTankProtocol] = useState('neem');
@@ -86,13 +88,41 @@ export default function SuperAppOpsSuite({ sharedPlot }: { sharedPlot?: SharedPl
         localStorage.removeItem('rice_khata_v1');
       } catch {}
     }
-  }, []);
+    // Hydrate from Supabase Postgres Khata ledger (non-blocking)
+    fetch(`/api/khata?hubId=${encodeURIComponent(activeHubKey)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j?.synced) setCloudSynced(true);
+        if (Array.isArray(j?.entries) && j.entries.length > 0) {
+          setEntries(j.entries);
+          try {
+            localStorage.setItem('rice_khata_v1', JSON.stringify(j.entries));
+          } catch {}
+        }
+      })
+      .catch(() => {});
+  }, [activeHubKey]);
 
-  const persistKhata = (next: KhataEntry[]) => {
+  const persistKhata = (next: KhataEntry[], added?: KhataEntry, deletedId?: string) => {
     setEntries(next);
     try {
       localStorage.setItem('rice_khata_v1', JSON.stringify(next));
     } catch {}
+    if (added) {
+      fetch('/api/khata', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...added, hubId: activeHubKey }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (j?.synced) setCloudSynced(true);
+        })
+        .catch(() => {});
+    }
+    if (deletedId) {
+      fetch(`/api/khata?id=${encodeURIComponent(deletedId)}`, { method: 'DELETE' }).catch(() => {});
+    }
   };
 
   const exportKhataCsv = () => {
@@ -111,11 +141,15 @@ export default function SuperAppOpsSuite({ sharedPlot }: { sharedPlot?: SharedPl
     e.preventDefault();
     const amt = Number(entryAmount);
     if (!entryLabel.trim() || !amt) return;
-    const next: KhataEntry[] = [
-      { id: `k-${Date.now()}`, type: entryType, label: entryLabel, amount: amt, date: new Date().toISOString().slice(0, 10) },
-      ...entries,
-    ];
-    persistKhata(next);
+    const item: KhataEntry = {
+      id: `k-${Date.now()}`,
+      type: entryType,
+      label: entryLabel,
+      amount: amt,
+      date: new Date().toISOString().slice(0, 10),
+    };
+    const next: KhataEntry[] = [item, ...entries];
+    persistKhata(next, item);
     setEntryLabel('');
     setEntryAmount('');
   };
@@ -172,7 +206,14 @@ export default function SuperAppOpsSuite({ sharedPlot }: { sharedPlot?: SharedPl
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#0F5132]">
               <BookOpen className="h-4 w-4" />
-              <span>Farm Khata &amp; Break-Even P&amp;L Ledger (Saved Offline)</span>
+              <span>Farm Khata &amp; Break-Even P&amp;L Ledger</span>
+              <span
+                className={`rounded-full px-2 py-0.5 font-mono text-[10px] ${
+                  cloudSynced ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {cloudSynced ? 'Supabase Cloud Synced' : 'Offline Cache'}
+              </span>
             </div>
             <div className="flex items-center gap-2 font-mono text-xs text-slate-600">
               <span>
@@ -251,7 +292,7 @@ export default function SuperAppOpsSuite({ sharedPlot }: { sharedPlot?: SharedPl
                   </span>
                   <button
                     type="button"
-                    onClick={() => persistKhata(entries.filter((x) => x.id !== e.id))}
+                    onClick={() => persistKhata(entries.filter((x) => x.id !== e.id), undefined, e.id)}
                     className="text-slate-400 hover:text-rose-600"
                   >
                     <Trash2 className="h-3.5 w-3.5" />

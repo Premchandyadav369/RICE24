@@ -3,7 +3,7 @@
 import { cropPlanner, type CropPlannerInput, type CropPlannerOutput } from '@/ai/flows/crop-planner';
 import { z } from 'zod';
 import { getEnvKey } from '@/lib/env';
-import { getStoreSnapshot } from '@/lib/rice-persistent-store';
+import { getStoreSnapshot, hydrateStoreFromSupabase } from '@/lib/rice-persistent-store';
 import { getClusterCongestionAdjustments } from '@/lib/game-theory-engine';
 
 const CropPlannerServerInputSchema = z.object({
@@ -286,6 +286,7 @@ export async function getCropSuggestions(
   if (!validationResult.success) {
     return { success: false, error: validationResult.error };
   }
+  await hydrateStoreFromSupabase();
 
   const t0 = Date.now();
 

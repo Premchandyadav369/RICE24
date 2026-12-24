@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getStoreSnapshot } from '@/lib/rice-persistent-store';
+import { hydrateStoreFromSupabase } from '@/lib/rice-persistent-store';
 import {
   RICE_MCP_PROMPTS,
   RICE_MCP_RESOURCES,
@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
         return rpcError(id, -32602, 'Invalid params: missing tool name.');
       }
       try {
-        getStoreSnapshot();
+        await hydrateStoreFromSupabase();
         const res = await callUpstreamOrServerless(toolName, args);
         return rpcOk(id, {
           content: [{ type: 'text', text: JSON.stringify(res.envelope, null, 2) }],

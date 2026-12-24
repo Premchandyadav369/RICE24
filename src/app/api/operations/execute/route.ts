@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  appendOperationRecord,
-  commitClusterIntent,
+  appendOperationRecordAsync,
+  commitClusterIntentAsync,
   getClusterIntents,
   getStoreSnapshot,
-  reserveChamberCrates,
+  hydrateStoreFromSupabase,
+  reserveChamberCratesAsync,
 } from '@/lib/rice-persistent-store';
 import { getClusterCongestionAdjustments } from '@/lib/game-theory-engine';
 
@@ -78,6 +79,7 @@ function deterministicCode(prefix: string, seed: string): string {
 }
 
 export async function GET() {
+  await hydrateStoreFromSupabase();
   const snapshot = getStoreSnapshot();
   return NextResponse.json({
     service: 'rice-customer-operations-os',
@@ -101,6 +103,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    await hydrateStoreFromSupabase();
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
     const action = (typeof body.action === 'string' ? body.action : 'indent_pool') as ActionType;
     const hubName = typeof body.hubName === 'string' && body.hubName.trim() ? body.hubName.trim().slice(0, 80) : 'Palamaner Hub';
@@ -123,7 +126,7 @@ export async function POST(req: NextRequest) {
       const sahukarInterestAvoidedInr = creditDeductFromHarvest ? Math.round(pooledTotalInr * 0.14) : 0;
 
       const indentId = deterministicCode('IND', `${hubName}-${farmersCount}-${ureaBagsPerFarm}-${dapBagsPerFarm}`);
-      appendOperationRecord({
+      await appendOperationRecordAsync({
         id: indentId,
         action: 'indent_pool',
         actorRole: 'FPO Manager',
@@ -163,7 +166,7 @@ export async function POST(req: NextRequest) {
           : 'W2_Late'
       ) as 'W0_Early' | 'W1_Mid' | 'W2_Late';
 
-      const updatedIntents = commitClusterIntent({
+      const updatedIntents = await commitClusterIntentAsync({
         hubId: hubName,
         cropId: cropIdRaw,
         season,
@@ -174,7 +177,7 @@ export async function POST(req: NextRequest) {
       const congestion = getClusterCongestionAdjustments(hubName, season);
       const slotInfo = congestion[cropIdRaw];
       const intentLockId = deterministicCode('SOW', `${hubName}-${cropIdRaw}-${acres}-${harvestWindow}`);
-      appendOperationRecord({
+      await appendOperationRecordAsync({
         id: intentLockId,
         action: 'lock_sowing_intent',
         actorRole: 'Farmer / FPO Plot',
@@ -215,7 +218,7 @@ export async function POST(req: NextRequest) {
       const soloHireCostInr = Math.round(fullTruckCostInr * 0.78);
       const freightSavedInr = Math.max(0, soloHireCostInr - farmerFreightInr);
       const sharedTruckId = deterministicCode('TRK', `${hubName}-${destinationMandi}-${quantityQtl}`);
-      appendOperationRecord({
+      await appendOperationRecordAsync({
         id: sharedTruckId,
         action: 'post_shared_truck',
         actorRole: 'FPO Logistics Pool',
@@ -248,12 +251,12 @@ export async function POST(req: NextRequest) {
         const chamberId = typeof body.chamberId === 'string' ? body.chamberId : snapshot.chambers[0].id;
         const crates = Math.round(clamp(body.crates, 80, 5, 600));
         const holdDays = Math.round(clamp(body.holdDays, 14, 3, 150));
-        const chamber = reserveChamberCrates(chamberId, crates);
+        const chamber = await reserveChamberCratesAsync(chamberId, crates);
         const storageFeeInr = Math.round(crates * holdDays * chamber.ratePerCrateDay);
         const estimatedWeightQ = Number((crates * 0.22).toFixed(1)); // ~22 kg/crate
         const whrAdvanceEligibleInr = Math.round(estimatedWeightQ * spec.basePricePerQ * 0.7);
         const enwrReceiptId = deterministicCode('eNWR', `${chamber.id}-${crates}-${holdDays}-${crop}`);
-        appendOperationRecord({
+        await appendOperationRecordAsync({
           id: enwrReceiptId,
           action: 'book_cold',
           actorRole: 'Farmer',
@@ -292,7 +295,7 @@ export async function POST(req: NextRequest) {
       const openMarketTotalInr = Math.round(asset.openMarketRateInr * units);
       const savedInr = openMarketTotalInr - fpoTotalInr;
       const bookingSlipId = deterministicCode('CHC', `${asset.id}-${units}-${hubName}`);
-      appendOperationRecord({
+      await appendOperationRecordAsync({
         id: bookingSlipId,
         action: 'book_chc',
         actorRole: 'Farmer',
@@ -361,7 +364,7 @@ export async function POST(req: NextRequest) {
       const ewayNumber = deterministicCode('EWB', `${buyerName}-${crop}-${netWeightKg}-${transportKm}`);
       const weighbridgeSlipId = deterministicCode('WBS', `${hubName}-${buyerName}-${netWeightKg}`);
       const validityDays = Math.max(1, Math.ceil(transportKm / 200));
-      appendOperationRecord({
+      await appendOperationRecordAsync({
         id: weighbridgeSlipId,
         action: 'assay_and_eway',
         actorRole: `B2B Buyer (${buyerName})`,
@@ -418,7 +421,7 @@ export async function POST(req: NextRequest) {
     const dbtClearedCount = Math.round((activeMembers * dbtLinkedPct) / 100);
     const failedDbtCount = activeMembers - dbtClearedCount;
     const unclaimedSuspenseInr = failedDbtCount * avgPayoutPerMemberInr;
-    appendOperationRecord({
+    await appendOperationRecordAsync({
       id: deterministicCode('DIV', `${hubName}-${activeMembers}-${annualSurplusInr}`),
       action: 'fpo_dividend_audit',
       actorRole: 'FPO Board',

@@ -110,8 +110,9 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
     const checks: Array<{ endpoint: string; label: string; method?: 'GET' | 'POST'; body?: unknown; parse: (j: any) => string }> = [
       {
         endpoint: '/api/health',
-        label: 'Core Platform Health & Telemetry Config',
-        parse: (j) => `status=${j.status ?? 'ok'}`,
+        label: 'Core Platform Health, Groq LPU & Supabase Postgres (ap-south-1)',
+        parse: (j) =>
+          `groq=${j.groq?.status ?? '?'} · owm=${j.openweather?.status ?? '?'} · supabase=${j.supabase?.status ?? 'missing'} (${j.supabase?.chambersCount ?? 0} hubs)`,
       },
       {
         endpoint: '/api/rice-mcp?action=agribench',

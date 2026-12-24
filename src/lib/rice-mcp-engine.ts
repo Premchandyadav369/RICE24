@@ -1,5 +1,6 @@
 import { getEnvKey } from '@/lib/env';
 import { getClusterCongestionAdjustments } from '@/lib/game-theory-engine';
+import { callRiceRpc, callRiceWriteRpc } from '@/lib/supabase-rice';
 import {
   PLANT_PATHOLOGY_CATALOG,
   rankPathologyMatches,
@@ -3090,7 +3091,7 @@ export function toolFindSharedLoads(args: Record<string, unknown>): ToolEnvelope
   };
 }
 
-export function toolRegisterFarm(args: Record<string, unknown>): ToolEnvelope {
+export async function toolRegisterFarm(args: Record<string, unknown>): Promise<ToolEnvelope> {
   const farmerName = String(args.farmer_name || 'Ramesh Naidu');
   const village = String(args.village || 'Nuzvid');
   const crop = String(args.crop || 'mango');
@@ -3099,26 +3100,34 @@ export function toolRegisterFarm(args: Record<string, unknown>): ToolEnvelope {
   const farmId = String(args.farm_id || `${village.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${crop.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`);
   const twin: ServerlessFarmTwin = { farm_id: farmId, farmer_name: farmerName, village, state, crop, area_acres: areaAcres, events: [] };
   serverlessFarmTwins.set(farmId, twin);
+  const supaSaved = await callRiceWriteRpc('rice_upsert_farm_twin', {
+    p_farm_id: farmId,
+    p_farmer_name: farmerName,
+    p_village: village,
+    p_state: state,
+    p_area_acres: areaAcres,
+    p_crop: crop,
+  });
   return {
     tool: 'register_farm',
     status: 'ok',
-    data: { registered: true, farm_twin: twin },
+    data: { registered: true, supabase_persisted: Boolean(supaSaved), farm_twin: twin },
     provenance: {
-      source: 'RICE Privacy-Preserving Farm Digital Twin Registry',
+      source: supaSaved ? 'RICE Farm Digital Twin Registry (Supabase ap-south-1 Postgres)' : 'RICE Privacy-Preserving Farm Digital Twin Registry',
       source_urls: [],
-      data_mode: 'curated_reference',
+      data_mode: supaSaved ? 'live_api' : 'curated_reference',
       retrieved_at: nowIso(),
       geographic_coverage: `${village}, ${state}`,
       freshness: 'Live twin state',
       attribution: 'Zero PII coordinates; keyed by synthetic farm_id.',
     },
-    confidence: { level: 'high', score: 0.9, rationale: 'Registered Digital Twin state cleanly.' },
-    limitations: ['Use `RICE_MCP_URL` for persistent multi-month SQLite event replay across deployments.'],
+    confidence: { level: 'high', score: 0.92, rationale: 'Registered Digital Twin state cleanly.' },
+    limitations: supaSaved ? [] : ['Configure SUPABASE_URL & SUPABASE_APP_SECRET for persistent Postgres event replay.'],
     warnings: [],
   };
 }
 
-export function toolLogFarmEvent(args: Record<string, unknown>): ToolEnvelope {
+export async function toolLogFarmEvent(args: Record<string, unknown>): Promise<ToolEnvelope> {
   const farmId = String(args.farm_id || 'nuzvid-demo-01');
   let twin = serverlessFarmTwins.get(farmId);
   if (!twin) {
@@ -3133,20 +3142,27 @@ export function toolLogFarmEvent(args: Record<string, unknown>): ToolEnvelope {
     timestamp: nowIso(),
   };
   twin.events.unshift(ev);
+  const supaEv = await callRiceWriteRpc('rice_log_farm_event', {
+    p_farm_id: farmId,
+    p_event_type: ev.event_type,
+    p_quantity: ev.quantity ?? 0,
+    p_unit: ev.unit,
+    p_notes: ev.notes,
+  });
   return {
     tool: 'log_farm_event',
     status: 'ok',
-    data: { farm_id: farmId, event_logged: ev, total_events: twin.events.length },
+    data: { farm_id: farmId, supabase_persisted: Boolean(supaEv), event_logged: ev, total_events: twin.events.length },
     provenance: {
-      source: 'RICE Closed-Loop Farm Twin Activity Logger',
+      source: supaEv ? 'RICE Closed-Loop Farm Twin Logger (Supabase ap-south-1)' : 'RICE Closed-Loop Farm Twin Activity Logger',
       source_urls: [],
-      data_mode: 'curated_reference',
+      data_mode: supaEv ? 'live_api' : 'curated_reference',
       retrieved_at: nowIso(),
       geographic_coverage: `${twin.village}, ${twin.state}`,
       freshness: 'Real-time event append',
       attribution: 'Closed-loop irrigation & input ledger.',
     },
-    confidence: { level: 'high', score: 0.9, rationale: 'Appended activity to closed-loop twin ledger.' },
+    confidence: { level: 'high', score: 0.92, rationale: 'Appended activity to closed-loop twin ledger.' },
     limitations: [],
     warnings: [],
   };
@@ -3154,7 +3170,29 @@ export function toolLogFarmEvent(args: Record<string, unknown>): ToolEnvelope {
 
 export async function toolGetFarmTwinStatus(args: Record<string, unknown>): Promise<ToolEnvelope> {
   const farmId = String(args.farm_id || 'nuzvid-demo-01');
-  const twin = serverlessFarmTwins.get(farmId) || serverlessFarmTwins.get('nuzvid-demo-01')!;
+  const remote = await callRiceRpc<{
+    twin?: { farm_id: string; farmer_name: string; village: string; state: string; crop: string; area_acres: number } | null;
+    events?: Array<{ event_type: string; quantity?: number; unit?: string; notes?: string; logged_at?: string }>;
+  }>('rice_get_farm_twin', { p_farm_id: farmId });
+
+  let twin = serverlessFarmTwins.get(farmId) || serverlessFarmTwins.get('nuzvid-demo-01')!;
+  if (remote?.twin) {
+    twin = {
+      farm_id: remote.twin.farm_id,
+      farmer_name: remote.twin.farmer_name,
+      village: remote.twin.village,
+      state: remote.twin.state,
+      crop: remote.twin.crop,
+      area_acres: Number(remote.twin.area_acres),
+      events: (remote.events || []).map((e) => ({
+        event_type: e.event_type,
+        quantity: e.quantity != null ? Number(e.quantity) : undefined,
+        unit: e.unit || 'mm',
+        notes: e.notes || '',
+        timestamp: e.logged_at || nowIso(),
+      })),
+    };
+  }
   const irrEnv = await toolGetIrrigationAdvice({ crop: twin.crop, location: twin.village, area_acres: twin.area_acres });
   const irrData = irrEnv.data as Record<string, unknown>;
   const loggedIrrMm = twin.events
@@ -3814,10 +3852,10 @@ export async function callUpstreamOrServerless(
       envelope = toolFindSharedLoads(args);
       break;
     case 'register_farm':
-      envelope = toolRegisterFarm(args);
+      envelope = await toolRegisterFarm(args);
       break;
     case 'log_farm_event':
-      envelope = toolLogFarmEvent(args);
+      envelope = await toolLogFarmEvent(args);
       break;
     case 'get_farm_twin_status':
       envelope = await toolGetFarmTwinStatus(args);

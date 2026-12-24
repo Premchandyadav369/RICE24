@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
+import { callRiceRpc, callRiceWriteRpc, getSupabaseConfig } from '@/lib/supabase-rice';
 
 export interface PersistentChamber {
   id: string;
@@ -105,38 +106,76 @@ function loadStore(): StoreState {
   return globalThis.__riceRuntimeStore;
 }
 
-function persistStore(state: StoreState) {
+function persistStoreLocalOnly(state: StoreState) {
   try {
     fs.writeFileSync(STORE_FILE, JSON.stringify(state));
   } catch {
     // Non-fatal in restricted serverless environments
   }
+}
 
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const latestOp = state.operations[0];
-  if (supabaseUrl && supabaseKey && latestOp) {
-    fetch(`${supabaseUrl.replace(/\/+$/, '')}/rest/v1/rice_operations`, {
-      method: 'POST',
-      headers: {
-        apikey: supabaseKey,
-        Authorization: `Bearer ${supabaseKey}`,
-        'Content-Type': 'application/json',
-        Prefer: 'return=minimal',
-      },
-      body: JSON.stringify(latestOp),
-      signal: AbortSignal.timeout(2500),
-    }).catch(() => {});
+function persistStore(state: StoreState) {
+  persistStoreLocalOnly(state);
+}
+
+/**
+ * Hydrates the in-memory runtime store from Mumbai (ap-south-1) Supabase Postgres so every
+ * serverless cold start shares one source of truth for chambers, cluster intents, and ops logs.
+ */
+export async function hydrateStoreFromSupabase(force = false): Promise<boolean> {
+  const cfg = getSupabaseConfig();
+  if (!cfg.configured) return false;
+  const g = globalThis as { __riceLastSupabaseHydrateMs?: number };
+  const now = Date.now();
+  if (!force && g.__riceLastSupabaseHydrateMs && now - g.__riceLastSupabaseHydrateMs < 4000) {
+    return true;
   }
+
+  const remote = await callRiceRpc<{
+    chambers?: PersistentChamber[];
+    clusterIntents?: ClusterCropIntent[];
+    operations?: PersistentOperationRecord[];
+    pilotsCount?: number;
+  }>('rice_get_state', { p_secret: cfg.appSecret || null });
+
+  if (!remote) return false;
+  const s = loadStore();
+  if (Array.isArray(remote.chambers) && remote.chambers.length > 0) {
+    s.chambers = remote.chambers.map((c) => ({
+      ...c,
+      capacityCrates: Number(c.capacityCrates),
+      occupiedCrates: Number(c.occupiedCrates),
+      solarBackupPct: Number(c.solarBackupPct),
+      ratePerCrateDay: Number(c.ratePerCrateDay),
+    }));
+  }
+  if (Array.isArray(remote.clusterIntents) && remote.clusterIntents.length > 0) {
+    s.clusterIntents = remote.clusterIntents.map((x) => ({
+      ...x,
+      committedAcres: Number(x.committedAcres),
+      b2bContractAcres: Number(x.b2bContractAcres),
+    }));
+  }
+  if (Array.isArray(remote.operations)) {
+    s.operations = remote.operations.map((op) => ({
+      ...op,
+      amountInr: Number(op.amountInr),
+    }));
+  }
+  g.__riceLastSupabaseHydrateMs = now;
+  persistStoreLocalOnly(s);
+  return true;
 }
 
 export function getStoreSnapshot() {
   const s = loadStore();
+  const cfg = getSupabaseConfig();
   return {
-    persistenceMode:
-      process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
-        ? 'supabase+runtime'
-        : 'runtime-ledger (/tmp synced)',
+    persistenceMode: cfg.writeConfigured
+      ? 'supabase (ap-south-1 live Postgres)'
+      : cfg.configured
+      ? 'supabase-read + runtime-ledger'
+      : 'runtime-ledger (/tmp synced)',
     chambers: s.chambers.map((c) => ({
       ...c,
       vacantCrates: Math.max(0, c.capacityCrates - c.occupiedCrates),
@@ -224,4 +263,141 @@ export function appendPilotRecord(rec: PersistentPilotRecord) {
   s.pilots.unshift(rec);
   if (s.pilots.length > 50) s.pilots.length = 50;
   persistStore(s);
+}
+
+// --- Async Supabase Atomic Mutators (fallback cleanly to local runtime store) ---
+
+export async function reserveChamberCratesAsync(chamberId: string, crates: number): Promise<PersistentChamber> {
+  const remote = await callRiceWriteRpc<PersistentChamber>('rice_reserve_crates', {
+    p_chamber_id: chamberId,
+    p_crates: Math.round(crates),
+  });
+  if (remote && remote.id) {
+    const s = loadStore();
+    const idx = s.chambers.findIndex((c) => c.id === remote.id);
+    if (idx >= 0) {
+      s.chambers[idx] = {
+        ...remote,
+        capacityCrates: Number(remote.capacityCrates),
+        occupiedCrates: Number(remote.occupiedCrates),
+        solarBackupPct: Number(remote.solarBackupPct),
+        ratePerCrateDay: Number(remote.ratePerCrateDay),
+      };
+      persistStoreLocalOnly(s);
+      return { ...s.chambers[idx] };
+    }
+    return remote;
+  }
+  return reserveChamberCrates(chamberId, crates);
+}
+
+export async function appendOperationRecordAsync(rec: Omit<PersistentOperationRecord, 'createdAt'>): Promise<void> {
+  appendOperationRecord(rec);
+  await callRiceWriteRpc('rice_append_operation', {
+    p_id: rec.id,
+    p_action: rec.action,
+    p_actor_role: rec.actorRole,
+    p_hub_name: rec.hubName,
+    p_crop: rec.crop,
+    p_summary: rec.summary,
+    p_amount_inr: rec.amountInr,
+  });
+}
+
+export async function commitClusterIntentAsync(input: {
+  hubId: string;
+  cropId: string;
+  season?: string;
+  harvestWindow?: 'W0_Early' | 'W1_Mid' | 'W2_Late';
+  deltaAcres: number;
+  b2bContractAcresDelta?: number;
+}): Promise<ClusterCropIntent[]> {
+  const local = commitClusterIntent(input);
+  const remoteAll = await callRiceWriteRpc<ClusterCropIntent[]>('rice_commit_intent', {
+    p_hub_id: input.hubId,
+    p_crop_id: input.cropId.toLowerCase(),
+    p_season: (input.season || 'kharif').toLowerCase(),
+    p_harvest_window: input.harvestWindow || 'W1_Mid',
+    p_delta_acres: input.deltaAcres,
+    p_b2b_delta: input.b2bContractAcresDelta || 0,
+  });
+  if (Array.isArray(remoteAll) && remoteAll.length > 0) {
+    const s = loadStore();
+    s.clusterIntents = remoteAll.map((x) => ({
+      ...x,
+      committedAcres: Number(x.committedAcres),
+      b2bContractAcres: Number(x.b2bContractAcres),
+    }));
+    persistStoreLocalOnly(s);
+    return getClusterIntents(input.hubId, input.season);
+  }
+  return local;
+}
+
+export async function resetClusterIntentsAsync(): Promise<ClusterCropIntent[]> {
+  const local = resetClusterIntents();
+  const remoteAll = await callRiceWriteRpc<ClusterCropIntent[]>('rice_reset_intents', {});
+  if (Array.isArray(remoteAll) && remoteAll.length > 0) {
+    const s = loadStore();
+    s.clusterIntents = remoteAll.map((x) => ({
+      ...x,
+      committedAcres: Number(x.committedAcres),
+      b2bContractAcres: Number(x.b2bContractAcres),
+    }));
+    persistStoreLocalOnly(s);
+    return s.clusterIntents;
+  }
+  return local;
+}
+
+export async function appendPilotRecordAsync(rec: PersistentPilotRecord): Promise<boolean> {
+  appendPilotRecord(rec);
+  const cfg = getSupabaseConfig();
+  if (!cfg.writeConfigured) return false;
+  await callRiceWriteRpc('rice_append_pilot', {
+    p_reference_id: rec.referenceId,
+    p_type: rec.type,
+    p_name: rec.name,
+    p_organization: rec.organization || null,
+    p_phone: rec.phone,
+    p_district: rec.district || null,
+    p_details: rec.details || null,
+  });
+  return true;
+}
+
+export interface KhataCloudEntry {
+  id: string;
+  hubId: string;
+  type: 'expense' | 'income';
+  label: string;
+  amount: number;
+  date: string;
+}
+
+export async function listKhataCloudAsync(hubId = 'palamaner'): Promise<KhataCloudEntry[] | null> {
+  const rows = await callRiceRpc<KhataCloudEntry[]>('rice_list_khata', { p_hub_id: hubId });
+  if (!Array.isArray(rows)) return null;
+  return rows.map((r) => ({ ...r, amount: Number(r.amount) }));
+}
+
+export async function upsertKhataCloudAsync(entry: KhataCloudEntry): Promise<boolean> {
+  const cfg = getSupabaseConfig();
+  if (!cfg.writeConfigured) return false;
+  await callRiceWriteRpc('rice_upsert_khata', {
+    p_id: entry.id,
+    p_hub_id: entry.hubId,
+    p_type: entry.type,
+    p_label: entry.label,
+    p_amount: entry.amount,
+    p_date: entry.date,
+  });
+  return true;
+}
+
+export async function deleteKhataCloudAsync(id: string): Promise<boolean> {
+  const cfg = getSupabaseConfig();
+  if (!cfg.writeConfigured) return false;
+  await callRiceWriteRpc('rice_delete_khata', { p_id: id });
+  return true;
 }
