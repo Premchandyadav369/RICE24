@@ -598,6 +598,21 @@ export const INDIA_LOCATIONS = [
   { name: 'Anantapur', district: 'Anantapuramu', state: 'Andhra Pradesh', latitude: 14.6819, longitude: 77.6006 },
   { name: 'Hyderabad', district: 'Hyderabad', state: 'Telangana', latitude: 17.385, longitude: 78.4867 },
   { name: 'Bengaluru', district: 'Bengaluru Urban', state: 'Karnataka', latitude: 12.9716, longitude: 77.5946 },
+  { name: 'Karnal', district: 'Karnal', state: 'Haryana', latitude: 29.6857, longitude: 76.9905 },
+  { name: 'Ludhiana', district: 'Ludhiana', state: 'Punjab', latitude: 30.901, longitude: 75.8573 },
+  { name: 'Lasalgaon', district: 'Nashik', state: 'Maharashtra', latitude: 20.1436, longitude: 74.2286 },
+  { name: 'Nashik', district: 'Nashik', state: 'Maharashtra', latitude: 19.9975, longitude: 73.7898 },
+  { name: 'Pune', district: 'Pune', state: 'Maharashtra', latitude: 18.5204, longitude: 73.8567 },
+  { name: 'Nagpur', district: 'Nagpur', state: 'Maharashtra', latitude: 21.1458, longitude: 79.0882 },
+  { name: 'Indore', district: 'Indore', state: 'Madhya Pradesh', latitude: 22.7196, longitude: 75.8577 },
+  { name: 'Jorhat', district: 'Jorhat', state: 'Assam', latitude: 26.7509, longitude: 94.2037 },
+  { name: 'Guwahati', district: 'Kamrup', state: 'Assam', latitude: 26.1445, longitude: 91.7362 },
+  { name: 'Patna', district: 'Patna', state: 'Bihar', latitude: 25.5941, longitude: 85.1376 },
+  { name: 'Varanasi', district: 'Varanasi', state: 'Uttar Pradesh', latitude: 25.3176, longitude: 82.9739 },
+  { name: 'Jaipur', district: 'Jaipur', state: 'Rajasthan', latitude: 26.9124, longitude: 75.7873 },
+  { name: 'Coimbatore', district: 'Coimbatore', state: 'Tamil Nadu', latitude: 11.0168, longitude: 76.9558 },
+  { name: 'Bhubaneswar', district: 'Khordha', state: 'Odisha', latitude: 20.2961, longitude: 85.8245 },
+  { name: 'Delhi', district: 'New Delhi', state: 'Delhi', latitude: 28.7041, longitude: 77.1725 },
 ];
 
 export const SCHEMES_LIST = [
@@ -724,10 +739,12 @@ async function resolveGeo(location?: string, latitude?: number, longitude?: numb
       const dBest = Math.hypot(best.latitude - latitude, best.longitude - longitude);
       return dCur < dBest ? cur : best;
     }, INDIA_LOCATIONS[0]);
+    const distDeg = Math.hypot(nearest.latitude - latitude, nearest.longitude - longitude);
+    const closeMatch = distDeg <= 1.25;
     return {
       name: location?.trim() || `${nearest.name} (${latitude.toFixed(3)}, ${longitude.toFixed(3)})`,
-      district: nearest.district,
-      state: nearest.state,
+      district: closeMatch ? nearest.district : (location?.trim() || 'Regional Hub'),
+      state: closeMatch ? nearest.state : 'India',
       latitude,
       longitude,
     };
@@ -1253,14 +1270,54 @@ export async function toolCompareMarketsNetProfit(args: Record<string, unknown>)
     // keep default ambientTemp
   }
 
-  const candidateMarkets = [
+  const panIndiaMarkets = [
     { name: 'Vijayawada APMC', state: 'Andhra Pradesh', lat: 16.5062, lon: 80.648, priceMultiplier: 1.0 },
     { name: 'Guntur Market Yard', state: 'Andhra Pradesh', lat: 16.3067, lon: 80.4365, priceMultiplier: 1.04 },
     { name: 'Rajahmundry Mandi', state: 'Andhra Pradesh', lat: 17.0005, lon: 81.804, priceMultiplier: 0.97 },
     { name: 'Hyderabad Gaddiannaram', state: 'Telangana', lat: 17.3616, lon: 78.526, priceMultiplier: 1.14 },
     { name: 'Bengaluru APMC Yeshwanthpur', state: 'Karnataka', lat: 13.025, lon: 77.55, priceMultiplier: 1.18 },
     { name: 'Tirupati Market Yard', state: 'Andhra Pradesh', lat: 13.6288, lon: 79.4192, priceMultiplier: 1.02 },
+    { name: 'Lasalgaon-Nashik APMC', state: 'Maharashtra', lat: 20.1436, lon: 74.2286, priceMultiplier: 1.09 },
+    { name: 'Vashi Navi Mumbai APMC', state: 'Maharashtra', lat: 19.076, lon: 73.005, priceMultiplier: 1.22 },
+    { name: 'Indore Devi Ahilya Mandi', state: 'Madhya Pradesh', lat: 22.7196, lon: 75.8577, priceMultiplier: 1.05 },
+    { name: 'Karnal Grain & Veg Mandi', state: 'Haryana', lat: 29.6857, lon: 76.9905, priceMultiplier: 1.06 },
+    { name: 'Azadpur Mandi Delhi', state: 'Delhi', lat: 28.7041, lon: 77.1725, priceMultiplier: 1.24 },
+    { name: 'Guwahati Fancy Bazar Mandi', state: 'Assam', lat: 26.1445, lon: 91.7362, priceMultiplier: 1.15 },
   ];
+
+  // Dynamically select the 6 most relevant mandis for the user's farm location (3 nearest + 3 high-price national hubs)
+  const withDist = panIndiaMarkets.map((m) => ({
+    ...m,
+    approxKm: haversineKm(geo.latitude, geo.longitude, m.lat, m.lon),
+  }));
+  const nearest3 = [...withDist].sort((a, b) => a.approxKm - b.approxKm).slice(0, 3);
+  const pickedNames = new Set(nearest3.map((m) => m.name));
+  const bestSpread3 = [...withDist]
+    .filter((m) => !pickedNames.has(m.name) && m.approxKm <= 1650)
+    .sort((a, b) => b.priceMultiplier - a.priceMultiplier)
+    .slice(0, 3);
+  const candidateMarkets = [...nearest3, ...bestSpread3];
+
+  // Optional live AGMARKNET price lookup when DATA_GOV_IN_API_KEY is configured
+  const liveMandiPriceMap: Record<string, number> = {};
+  const ogdKey = getEnvKey('DATA_GOV_IN_API_KEY') || getEnvKey('DATA_GOV_API_KEY');
+  if (ogdKey) {
+    try {
+      const url = `https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070?api-key=${encodeURIComponent(ogdKey)}&format=json&limit=25&filters%5Bcommodity%5D=${encodeURIComponent(crop.name.split(' ')[0])}`;
+      const ogdRes = await fetch(url, { signal: AbortSignal.timeout(3000) });
+      if (ogdRes.ok) {
+        const ogdJson = await ogdRes.json();
+        for (const r of (ogdJson?.records || []) as Array<{ market?: string; modal_price?: string | number }>) {
+          const mp = Number(r.modal_price || 0);
+          if (r.market && Number.isFinite(mp) && mp > 200) {
+            liveMandiPriceMap[r.market.toLowerCase()] = mp;
+          }
+        }
+      }
+    } catch {
+      // keep reference fallback multipliers if AGMARKNET times out
+    }
+  }
 
   const tempUsed = coldChain ? 10.0 : ambientTemp;
   const dailyLossPct = crop.spoilage_rate_pct_per_day_30c * Math.pow(2.0, (tempUsed - 30.0) / 10.0);
@@ -1287,7 +1344,10 @@ export async function toolCompareMarketsNetProfit(args: Record<string, unknown>)
       const transitDays = roadKm / (42 * 24) + 0.25;
       const totalExposureDays = daysSinceHarvest + transitDays;
       const spoilageLossPct = Math.min(45, Number((dailyLossPct * totalExposureDays).toFixed(2)));
-      const modalPrice = Math.round(crop.reference_price_inr_per_qtl * m.priceMultiplier);
+      const matchedLive = Object.entries(liveMandiPriceMap).find(([k]) =>
+        m.name.toLowerCase().includes(k.split(' ')[0]) || k.includes(m.name.toLowerCase().split(' ')[0])
+      );
+      const modalPrice = matchedLive ? Math.round(matchedLive[1]) : Math.round(crop.reference_price_inr_per_qtl * m.priceMultiplier);
       const grossValue = modalPrice * qtl * (1 - spoilageLossPct / 100);
       const ratePer100Km = 180 * (coldChain ? 1.55 : 1.0);
       const freightPerQtl = Math.max(45, (roadKm / 100) * ratePer100Km);

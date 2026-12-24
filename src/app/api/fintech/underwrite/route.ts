@@ -74,6 +74,11 @@ function computeUnderwriting(input: FintechUnderwriteInput) {
   const spotAfterBnplInr = Math.max(0, spotDistressRealizationInr - input.inputBnplInr);
   const netFarmerGainInr = netEscrowPayoutInr - spotAfterBnplInr;
   const riskGrade = input.coldAdoptionPct >= 60 && input.acres >= 1 ? 'A- (Cold + e-NWR Collateral)' : 'B+ (Field Telemetry Verified)';
+  const isNonPerishable = /paddy|rice|wheat|maize|groundnut|soy|chilli|turmeric|gram|pulse/i.test(input.crop);
+  const collateralTrack = isNonPerishable
+    ? 'WDRA Statutory Negotiable e-NWR (Banks & NBFCs @ 10.5%–11.5%)'
+    : 'Buyer-Backed Cold-Crate + TReDS/ONDC PO Working Capital (Zero WDRA Misclassification)';
+  const collarUpsideSharePct = 65;
 
   // a16z Vertical SaaS vs Embedded Fintech Take-Rate Model across cluster
   const annualClusterGmvInr = Math.round(input.clusterFarmers * input.avgGmvPerFarmerInr);
@@ -108,6 +113,9 @@ function computeUnderwriting(input: FintechUnderwriteInput) {
     input,
     underwriting: {
       riskGrade,
+      collateralTrack,
+      collarUpsideSharePct,
+      antiSideSellNote: `Floor protected + ${collarUpsideSharePct}% spot-spike upside shared automatically via T+0 escrow.`,
       storedGrossValueInr,
       spotDistressRealizationInr,
       spotAfterBnplInr,

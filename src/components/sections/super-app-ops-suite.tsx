@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { BookOpen, FlaskConical, Milk, Microscope, Plus, Trash2, CheckCircle2 } from 'lucide-react';
+import { BookOpen, Download, FlaskConical, Milk, Microscope, Plus, Trash2, CheckCircle2 } from 'lucide-react';
 import type { SharedPlotContext } from '@/types/rice-context';
 
 interface KhataEntry {
@@ -58,15 +58,20 @@ export default function SuperAppOpsSuite({ sharedPlot }: { sharedPlot?: SharedPl
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          const safeEntries = parsed.filter(
-            (item): item is KhataEntry =>
-              Boolean(item) &&
-              typeof item === 'object' &&
-              typeof item.id === 'string' &&
-              (item.type === 'expense' || item.type === 'sale') &&
-              typeof item.amount === 'number' &&
-              Number.isFinite(item.amount)
-          );
+          const safeEntries = parsed
+            .filter(
+              (item): item is KhataEntry =>
+                Boolean(item) &&
+                typeof item === 'object' &&
+                typeof item.id === 'string' &&
+                (item.type === 'expense' || item.type === 'income' || (item as { type?: string }).type === 'sale') &&
+                typeof item.amount === 'number' &&
+                Number.isFinite(item.amount)
+            )
+            .map((item) => ({
+              ...item,
+              type: ((item as { type?: string }).type === 'sale' ? 'income' : item.type) as 'expense' | 'income',
+            }));
           if (safeEntries.length > 0) {
             setEntries(safeEntries);
           } else if (parsed.length > 0) {
@@ -88,6 +93,18 @@ export default function SuperAppOpsSuite({ sharedPlot }: { sharedPlot?: SharedPl
     try {
       localStorage.setItem('rice_khata_v1', JSON.stringify(next));
     } catch {}
+  };
+
+  const exportKhataCsv = () => {
+    const header = 'ID,Type,Label,Amount_INR,Date';
+    const rows = entries.map((e) => `${e.id},${e.type},"${e.label.replace(/"/g, '""')}",${e.amount},${e.date}`);
+    const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `RICE-Farm-Khata-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const addKhataEntry = (e: React.FormEvent) => {
@@ -157,8 +174,18 @@ export default function SuperAppOpsSuite({ sharedPlot }: { sharedPlot?: SharedPl
               <BookOpen className="h-4 w-4" />
               <span>Farm Khata &amp; Break-Even P&amp;L Ledger (Saved Offline)</span>
             </div>
-            <div className="font-mono text-xs text-slate-600">
-              Break-Even: <strong className="text-sky-700">₹{khataSummary.breakEvenPerQ}/q</strong> ({expectedYieldQ}q)
+            <div className="flex items-center gap-2 font-mono text-xs text-slate-600">
+              <span>
+                Break-Even: <strong className="text-sky-700">₹{khataSummary.breakEvenPerQ}/q</strong> ({expectedYieldQ}q)
+              </span>
+              <button
+                type="button"
+                onClick={exportKhataCsv}
+                className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                <Download className="h-3 w-3" />
+                CSV
+              </button>
             </div>
           </div>
 

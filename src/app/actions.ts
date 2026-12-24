@@ -3,6 +3,8 @@
 import { cropPlanner, type CropPlannerInput, type CropPlannerOutput } from '@/ai/flows/crop-planner';
 import { z } from 'zod';
 import { getEnvKey } from '@/lib/env';
+import { getStoreSnapshot } from '@/lib/rice-persistent-store';
+import { getClusterCongestionAdjustments } from '@/lib/game-theory-engine';
 
 const CropPlannerServerInputSchema = z.object({
   location: z.string().min(3, 'Location must be at least 3 characters long.'),
@@ -22,6 +24,9 @@ interface CropPlannerActionResult {
 }
 
 function buildDeterministicS4agPlan(input: CropPlannerInput): CropPlannerOutput {
+  getStoreSnapshot();
+  const congestion = getClusterCongestionAdjustments(input.location, 'kharif');
+  const tomatoCrowded = (congestion.tomato?.congestionMultiplier ?? 1) < 0.92;
   const loc = input.location.toLowerCase();
   const res = input.resources.toLowerCase();
   const last = (input.lastSeasonCrop || '').toLowerCase();
@@ -90,10 +95,39 @@ function buildDeterministicS4agPlan(input: CropPlannerInput): CropPlannerOutput 
     };
   }
 
+  if (tomatoCrowded) {
+    return {
+      suggestedCrops: [
+        {
+          cropName: `Chilli / Groundnut Kadiri-6 (${congestion.groundnut?.recommendedWindow ?? 'W1_Mid'} Anti-Glut Slot)`,
+          reasoning: `Regional cluster guard detected high Tomato acreage near ${input.location} (congestion factor ${congestion.tomato?.congestionMultiplier}). Rotating to Chilli/Groundnut avoids harvest-peak mandi crash and secures B2B buyer floor.`,
+          isRICErecommended: true,
+          estimatedProfitRangePerAcre: '₹38,000 - ₹54,000',
+          estimatedInputCostPerAcre: '₹15,000 - ₹20,000',
+          estimatedMarginPercentage: '58% - 66%',
+          demandIndicator: 'High',
+          seasonalFit: 'Excellent',
+        },
+        {
+          cropName: `Processing Tomato (B2B Collar Floor · ${congestion.tomato?.recommendedWindow ?? 'W2_Late'} Staggered Slot)`,
+          reasoning: 'Only viable if staggered into late nursery window with pre-signed Brix processor floor and solar cold-room reservation.',
+          isRICErecommended: false,
+          estimatedProfitRangePerAcre: '₹42,000 - ₹58,000',
+          estimatedInputCostPerAcre: '₹26,000 - ₹31,000',
+          estimatedMarginPercentage: '48% - 55%',
+          demandIndicator: 'Medium',
+          seasonalFit: 'Good',
+        },
+      ],
+      intercroppingSuggestion: 'Intercrop Red Gram or Marigold trap rows along borders to diversify revenue and protect against Helicoverpa.',
+      rotationAlert: `Cluster supply guard active around ${input.location}: avoid synchronous spot-market Tomato unless backed by a cold-crate + B2B collar contract.`,
+    };
+  }
+
   return {
     suggestedCrops: [
       {
-        cropName: 'Hybrid Tomato (Drip + Mulch) with RICE Cold-Store',
+        cropName: `Hybrid Tomato (Drip + Mulch · ${congestion.tomato?.recommendedWindow ?? 'W1_Mid'} Cold-Store Slot)`,
         reasoning: `Well-suited for ${input.location} with irrigated access. Pairing drip scheduling with 21-day cold-room holding avoids harvest-peak price dips.`,
         isRICErecommended: true,
         estimatedProfitRangePerAcre: '₹52,000 - ₹74,000',
@@ -169,12 +203,20 @@ async function tryGroqCropAdvisor(
       : GROQ_CANDIDATE_MODELS[0];
   const modelsToTry = [preferred, ...GROQ_CANDIDATE_MODELS.filter((m) => m !== preferred)];
 
+  getStoreSnapshot();
+  const congestion = getClusterCongestionAdjustments(input.location, 'kharif');
+  const congestionNote = Object.entries(congestion)
+    .map(([id, c]) => `${id}: ${c.committedAcres}/${c.safeCapAcres} ac (window=${c.recommendedWindow}, mult=${c.congestionMultiplier})`)
+    .join('; ');
+
   const prompt = `You are an expert Indian Agronomist for smallholder farmers.
 Farmer Inputs:
 - Location: ${input.location}
 - Resources (Soil/Water/Equipment): ${input.resources}
 - Land Size: ${input.landSizeAcres ?? 'Not specified'} acres
 - Last Season Crop: ${input.lastSeasonCrop ?? 'None'}
+- Live Regional Cluster Supply Load (Anti-Glut Guard): ${congestionNote}
+If any crop has congestion mult < 0.90, DO NOT recommend it for spot mandi without warning; prioritize open-capacity diversified crops or staggered windows.
 
 Return ONLY a valid JSON object matching this exact schema:
 {

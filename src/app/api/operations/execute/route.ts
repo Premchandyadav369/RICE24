@@ -1,13 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   appendOperationRecord,
+  commitClusterIntent,
+  getClusterIntents,
   getStoreSnapshot,
   reserveChamberCrates,
 } from '@/lib/rice-persistent-store';
+import { getClusterCongestionAdjustments } from '@/lib/game-theory-engine';
 
 export const dynamic = 'force-dynamic';
 
-type ActionType = 'indent_pool' | 'book_cold_or_chc' | 'assay_and_eway' | 'fpo_dividend_audit';
+type ActionType =
+  | 'indent_pool'
+  | 'book_cold_or_chc'
+  | 'assay_and_eway'
+  | 'fpo_dividend_audit'
+  | 'lock_sowing_intent'
+  | 'post_shared_truck';
 
 interface CropSpec {
   hsn: string;
@@ -15,19 +24,20 @@ interface CropSpec {
   targetRhPct: number;
   standardMoisturePct: number;
   basePricePerQ: number;
+  isWdraStatutoryEligible: boolean;
 }
 
 const CROP_SPECS: Record<string, CropSpec> = {
-  'Tomato (Hybrid)': { hsn: '07020000', targetTempC: 12.5, targetRhPct: 88, standardMoisturePct: 92, basePricePerQ: 2450 },
-  'Basmati Paddy': { hsn: '10063020', targetTempC: 18.0, targetRhPct: 60, standardMoisturePct: 14, basePricePerQ: 4150 },
-  'Paddy (Sona Masoori)': { hsn: '10063010', targetTempC: 18.0, targetRhPct: 60, standardMoisturePct: 14, basePricePerQ: 2369 },
-  'Onion': { hsn: '07031010', targetTempC: 1.5, targetRhPct: 68, standardMoisturePct: 86, basePricePerQ: 2650 },
-  'Soybean': { hsn: '12019000', targetTempC: 15.0, targetRhPct: 58, standardMoisturePct: 11, basePricePerQ: 4892 },
-  'Wheat': { hsn: '10019910', targetTempC: 16.0, targetRhPct: 55, standardMoisturePct: 12, basePricePerQ: 2425 },
-  'Red Chilli': { hsn: '09042110', targetTempC: 10.0, targetRhPct: 65, standardMoisturePct: 11, basePricePerQ: 16800 },
-  'Mango': { hsn: '08045020', targetTempC: 13.0, targetRhPct: 90, standardMoisturePct: 82, basePricePerQ: 4800 },
-  'Ginger & Mustard': { hsn: '09101110', targetTempC: 13.0, targetRhPct: 65, standardMoisturePct: 80, basePricePerQ: 6800 },
-  'Groundnut': { hsn: '12024210', targetTempC: 15.0, targetRhPct: 60, standardMoisturePct: 9, basePricePerQ: 6783 },
+  'Tomato (Hybrid)': { hsn: '07020000', targetTempC: 12.5, targetRhPct: 88, standardMoisturePct: 92, basePricePerQ: 2450, isWdraStatutoryEligible: false },
+  'Basmati Paddy': { hsn: '10063020', targetTempC: 18.0, targetRhPct: 60, standardMoisturePct: 14, basePricePerQ: 4150, isWdraStatutoryEligible: true },
+  'Paddy (Sona Masoori)': { hsn: '10063010', targetTempC: 18.0, targetRhPct: 60, standardMoisturePct: 14, basePricePerQ: 2369, isWdraStatutoryEligible: true },
+  'Onion': { hsn: '07031010', targetTempC: 1.5, targetRhPct: 68, standardMoisturePct: 86, basePricePerQ: 2650, isWdraStatutoryEligible: false },
+  'Soybean': { hsn: '12019000', targetTempC: 15.0, targetRhPct: 58, standardMoisturePct: 11, basePricePerQ: 4892, isWdraStatutoryEligible: true },
+  'Wheat': { hsn: '10019910', targetTempC: 16.0, targetRhPct: 55, standardMoisturePct: 12, basePricePerQ: 2425, isWdraStatutoryEligible: true },
+  'Red Chilli': { hsn: '09042110', targetTempC: 10.0, targetRhPct: 65, standardMoisturePct: 11, basePricePerQ: 16800, isWdraStatutoryEligible: true },
+  'Mango': { hsn: '08045020', targetTempC: 13.0, targetRhPct: 90, standardMoisturePct: 82, basePricePerQ: 4800, isWdraStatutoryEligible: false },
+  'Ginger & Mustard': { hsn: '09101110', targetTempC: 13.0, targetRhPct: 65, standardMoisturePct: 80, basePricePerQ: 6800, isWdraStatutoryEligible: true },
+  'Groundnut': { hsn: '12024210', targetTempC: 15.0, targetRhPct: 60, standardMoisturePct: 9, basePricePerQ: 6783, isWdraStatutoryEligible: true },
 };
 
 const COLD_CHAMBERS = [
@@ -73,9 +83,17 @@ export async function GET() {
     service: 'rice-customer-operations-os',
     status: 'ready',
     persistenceMode: snapshot.persistenceMode,
-    actions: ['indent_pool', 'book_cold_or_chc', 'assay_and_eway', 'fpo_dividend_audit'],
+    actions: [
+      'indent_pool',
+      'book_cold_or_chc',
+      'assay_and_eway',
+      'fpo_dividend_audit',
+      'lock_sowing_intent',
+      'post_shared_truck',
+    ],
     coldChambers: snapshot.chambers,
     recentOperations: snapshot.recentOperations,
+    clusterIntents: getClusterIntents(),
     chcFleet: CHC_FLEET,
     supportedCrops: Object.keys(CROP_SPECS),
   });
@@ -130,7 +148,96 @@ export async function POST(req: NextRequest) {
         savingsPerFarmerInr,
         sahukarInterestAvoidedInr,
         repaymentMode: creditDeductFromHarvest ? 'Harvest Escrow Auto-Offset (0% Upfront)' : 'UPI Collect on Dispatch',
-        licenseCompliance: 'Fertilizer Control Order (FCO) Form-O Mapped · Zero Ghost Quotas',
+        licenseCompliance: 'Fertilizer Control Order (FCO) Form-O Licensed FPO/PACS PoS + Aadhaar iFMS Verified · Zero Ghost Quotas',
+      });
+    }
+
+    if (action === 'lock_sowing_intent') {
+      const cropIdRaw = String(body.cropId || crop.split(' ')[0] || 'groundnut').toLowerCase();
+      const acres = clamp(body.acres, 2.5, 0.25, 250);
+      const b2bFloorRequested = Boolean(body.b2bFloorRequested ?? true);
+      const season = String(body.season || 'kharif').toLowerCase();
+      const harvestWindow = (
+        body.harvestWindow === 'W0_Early' || body.harvestWindow === 'W1_Mid' || body.harvestWindow === 'W2_Late'
+          ? body.harvestWindow
+          : 'W2_Late'
+      ) as 'W0_Early' | 'W1_Mid' | 'W2_Late';
+
+      const updatedIntents = commitClusterIntent({
+        hubId: hubName,
+        cropId: cropIdRaw,
+        season,
+        harvestWindow,
+        deltaAcres: acres,
+        b2bContractAcresDelta: b2bFloorRequested ? Number((acres * 0.5).toFixed(2)) : 0,
+      });
+      const congestion = getClusterCongestionAdjustments(hubName, season);
+      const slotInfo = congestion[cropIdRaw];
+      const intentLockId = deterministicCode('SOW', `${hubName}-${cropIdRaw}-${acres}-${harvestWindow}`);
+      appendOperationRecord({
+        id: intentLockId,
+        action: 'lock_sowing_intent',
+        actorRole: 'Farmer / FPO Plot',
+        hubName,
+        crop: cropIdRaw,
+        summary: `Locked ${acres} ac (${harvestWindow}) · B2B Collar ${b2bFloorRequested ? 'ON' : 'OFF'}`,
+        amountInr: Math.round(acres * spec.basePricePerQ * 15),
+      });
+
+      return NextResponse.json({
+        action,
+        status: 'sowing_locked',
+        intentLockId,
+        hubName,
+        cropId: cropIdRaw,
+        acres,
+        harvestWindow,
+        b2bCollarRule: b2bFloorRequested
+          ? `Floor ₹${Math.round(spec.basePricePerQ * 0.9)}/q + 65% upside share if spot exceeds floor`
+          : 'Spot market only (unhedged)',
+        perksUnlocked: b2bFloorRequested
+          ? ['20% Input BNPL Pool', 'Priority Solar Micro-Cold Crate', 'Upside-Sharing B2B Collar']
+          : ['Standard Advisory Access'],
+        recommendedAlternativeWindow: slotInfo?.recommendedWindow || harvestWindow,
+        congestionMultiplier: slotInfo?.congestionMultiplier ?? 1,
+        updatedIntentsCount: updatedIntents.length,
+      });
+    }
+
+    if (action === 'post_shared_truck') {
+      const destinationMandi = String(body.destinationMandi || 'Bengaluru APMC Yeshwanthpur').slice(0, 64);
+      const quantityQtl = clamp(body.quantityQtl, 22, 2, 180);
+      const truckCapacityQtl = clamp(body.truckCapacityQtl, 90, 25, 220);
+      const distanceKm = clamp(body.distanceKm, 165, 15, 1800);
+      const fullTruckCostInr = Math.round(2200 + distanceKm * 36);
+      const sharedSharePct = Math.min(1, quantityQtl / truckCapacityQtl);
+      const farmerFreightInr = Math.round(fullTruckCostInr * sharedSharePct * 1.04);
+      const soloHireCostInr = Math.round(fullTruckCostInr * 0.78);
+      const freightSavedInr = Math.max(0, soloHireCostInr - farmerFreightInr);
+      const sharedTruckId = deterministicCode('TRK', `${hubName}-${destinationMandi}-${quantityQtl}`);
+      appendOperationRecord({
+        id: sharedTruckId,
+        action: 'post_shared_truck',
+        actorRole: 'FPO Logistics Pool',
+        hubName,
+        crop,
+        summary: `${quantityQtl}q pooled to ${destinationMandi} (${distanceKm} km)`,
+        amountInr: farmerFreightInr,
+      });
+
+      return NextResponse.json({
+        action,
+        status: 'pooled_dispatch_matched',
+        sharedTruckId,
+        hubName,
+        destinationMandi,
+        quantityQtl,
+        truckCapacityQtl,
+        fillUtilizationPct: Math.min(100, Math.round(sharedSharePct * 100 + 55)),
+        farmerFreightInr,
+        freightPerQtlInr: Math.round(farmerFreightInr / quantityQtl),
+        soloHireCostInr,
+        freightSavedInr,
       });
     }
 
@@ -171,6 +278,9 @@ export async function POST(req: NextRequest) {
           solarBackupPct: chamber.solarBackupPct,
           storageFeeInr,
           whrAdvanceEligibleInr,
+          collateralTrack: spec.isWdraStatutoryEligible
+            ? 'WDRA Statutory Negotiable e-NWR (Banks & NBFCs @ 10.5%–11.5%)'
+            : 'Buyer-Backed Cold-Crate + TReDS/ONDC PO Working Capital (Perishable Track)',
           alertRule: `SMS/WhatsApp alert armed if chamber > ${(spec.targetTempC + 1.8).toFixed(1)}°C`,
         });
       }
@@ -221,6 +331,8 @@ export async function POST(req: NextRequest) {
       const defectPct = clamp(body.defectPct, 2.2, 0, 35);
       const transportKm = clamp(body.transportKm, 85, 5, 2200);
       const baseOfferPerQ = clamp(body.baseOfferPerQ, spec.basePricePerQ, 400, 80000);
+      const spotMandiPricePerQ = clamp(body.spotMandiPricePerQ, baseOfferPerQ, 400, 80000);
+      const collarUpsideSharePct = clamp(body.collarUpsideSharePct, 65, 0, 100);
 
       const moistureExcess = Math.max(0, Number((moisturePct - spec.standardMoisturePct).toFixed(1)));
       const grade: 'Grade A (Export / Organized Retail)' | 'Grade B (FAQ Standard)' | 'Fair (Processing Only)' =
@@ -232,7 +344,13 @@ export async function POST(req: NextRequest) {
 
       const qualityMultiplier =
         grade.startsWith('Grade A') ? 1.06 : grade.startsWith('Grade B') ? 1.0 : 0.89;
-      const assayedPricePerQ = Math.round(baseOfferPerQ * qualityMultiplier);
+      const floorAssayedPerQ = Math.round(baseOfferPerQ * qualityMultiplier);
+      const collarBonusPerQ =
+        spotMandiPricePerQ > floorAssayedPerQ
+          ? Math.round((spotMandiPricePerQ - floorAssayedPerQ) * (collarUpsideSharePct / 100))
+          : 0;
+      const assayedPricePerQ = floorAssayedPerQ + collarBonusPerQ;
+      const dispatchQcSeal = deterministicCode('QCS', `${hubName}-${buyerName}-${moisturePct}-${defectPct}`);
       const grossInvoiceInr = Math.round(netQuintals * assayedPricePerQ);
       const apmcCessInr = Math.round(grossInvoiceInr * 0.01); // 1% FPO / e-NAM market fee
       const fpoPatronageRetentionInr = Math.round(grossInvoiceInr * 0.015);
@@ -271,7 +389,12 @@ export async function POST(req: NextRequest) {
         defectPct,
         grade,
         baseOfferPerQ,
+        spotMandiPricePerQ,
+        collarUpsideSharePct,
+        collarBonusPerQ,
         assayedPricePerQ,
+        dispatchQcSeal,
+        preDispatchQcRule: 'Pre-dispatch Brix/Moisture QC Seal verified at hub gate; post-transit quality deduction blocked.',
         grossInvoiceInr,
         apmcCessInr,
         fpoPatronageRetentionInr,

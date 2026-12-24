@@ -68,13 +68,20 @@ export function CustomerOperationsSuite() {
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Farmer state (Cold & CHC)
-  const [bookingMode, setBookingMode] = useState<'cold' | 'chc'>('cold');
+  // Farmer state (Cold, CHC, Sowing Intent Lock, Shared Truck)
+  const [bookingMode, setBookingMode] = useState<'cold' | 'chc' | 'sowing' | 'truck'>('cold');
   const [selectedChamberId, setSelectedChamberId] = useState('chamber-palamaner-1');
   const [crates, setCrates] = useState(80);
   const [holdDays, setHoldDays] = useState(14);
   const [selectedFleetId, setSelectedFleetId] = useState('chc-tractor-45');
   const [chcUnits, setChcUnits] = useState(4);
+  const [sowCropId, setSowCropId] = useState('groundnut');
+  const [sowAcres, setSowAcres] = useState(3);
+  const [sowWindow, setSowWindow] = useState<'W0_Early' | 'W1_Mid' | 'W2_Late'>('W2_Late');
+  const [sowB2bCollar, setSowB2bCollar] = useState(true);
+  const [truckDest, setTruckDest] = useState('Bengaluru APMC Yeshwanthpur');
+  const [truckQtl, setTruckQtl] = useState(25);
+  const [truckKm, setTruckKm] = useState(175);
   const [bookingResult, setBookingResult] = useState<Record<string, unknown> | null>(null);
 
   // FPO Manager state (Bulk Indent + Dividend Audit)
@@ -89,13 +96,15 @@ export function CustomerOperationsSuite() {
   const [annualSurplusInr, setAnnualSurplusInr] = useState(1850000);
   const [fpoResult, setFpoResult] = useState<Record<string, unknown> | null>(null);
 
-  // B2B Buyer state (Assay + Weighbridge + E-Way Bill)
+  // B2B Buyer state (Assay + Weighbridge + E-Way Bill + Upside Collar)
   const [buyerName, setBuyerName] = useState('Reliance Fresh FPO Desk');
   const [grossKg, setGrossKg] = useState(4200);
   const [tareKg, setTareKg] = useState(200);
   const [moisturePct, setMoisturePct] = useState(91.5);
   const [defectPct, setDefectPct] = useState(2.2);
   const [transportKm, setTransportKm] = useState(115);
+  const [spotSpikePerQ, setSpotSpikePerQ] = useState(2950);
+  const [collarUpsidePct, setCollarUpsidePct] = useState(65);
   const [buyerResult, setBuyerResult] = useState<Record<string, unknown> | null>(null);
 
   const refreshOpsState = useCallback(async () => {
@@ -253,6 +262,26 @@ export function CustomerOperationsSuite() {
               <Tractor className="h-3.5 w-3.5" />
               {isTe ? 'ట్రాక్టర్ / డ్రోన్ స్లాట్ బుకింగ్' : 'Book CHC Tractor / Drone Slot'}
             </button>
+            <button
+              type="button"
+              onClick={() => setBookingMode('sowing')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${
+                bookingMode === 'sowing' ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'
+              }`}
+            >
+              <Sprout className="h-3.5 w-3.5" />
+              {isTe ? 'విత్తన ప్రణాళిక & ధర కవచం' : 'Lock Sowing Window & Price Collar'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setBookingMode('truck')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${
+                bookingMode === 'truck' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'
+              }`}
+            >
+              <Truck className="h-3.5 w-3.5" />
+              {isTe ? 'షేర్డ్ రవాణా ట్రక్' : 'FPO Shared Truck Pool'}
+            </button>
           </div>
 
           {bookingMode === 'cold' ? (
@@ -369,6 +398,11 @@ export function CustomerOperationsSuite() {
                       Setpoint: <strong>{String(bookingResult.targetTempC)}°C</strong> /{' '}
                       <strong>{String(bookingResult.targetRhPct)}% RH</strong> • {String(bookingResult.alertRule)}
                     </div>
+                    {Boolean(bookingResult.collateralTrack) && (
+                      <div className="rounded-xl bg-emerald-50 p-3 border border-emerald-200 text-[11px] font-semibold text-emerald-900">
+                        Collateral Rail: {String(bookingResult.collateralTrack)}
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <p className="mt-3 text-xs text-slate-600">
@@ -377,7 +411,7 @@ export function CustomerOperationsSuite() {
                 )}
               </div>
             </div>
-          ) : (
+          ) : bookingMode === 'chc' ? (
             <div className="grid gap-4 lg:grid-cols-12">
               <div className="lg:col-span-7 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-600">
@@ -473,6 +507,218 @@ export function CustomerOperationsSuite() {
                 ) : (
                   <p className="mt-3 text-xs text-slate-600">
                     Eliminates last-minute private operator cancellations: lock upfront member tariffs payable directly via post-harvest FPO Khata or UPI QR.
+                  </p>
+                )}
+              </div>
+            </div>
+          ) : bookingMode === 'sowing' ? (
+            <div className="grid gap-4 lg:grid-cols-12">
+              <div className="lg:col-span-7 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+                <div className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                  Cluster Anti-Glut Sowing Window &amp; Price Collar Lock
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="text-[11px] font-semibold text-slate-500">Target Crop</div>
+                    <select
+                      value={sowCropId}
+                      onChange={(e) => setSowCropId(e.target.value)}
+                      className="mt-1 w-full text-xs font-bold text-slate-900 focus:outline-none"
+                    >
+                      <option value="groundnut">Groundnut (Kadiri-6 + Red Gram)</option>
+                      <option value="chilli">Dry Red Chilli (Teja / Guntur)</option>
+                      <option value="tomato">Tomato (Staggered / Processing)</option>
+                      <option value="mango">Mango (Orchard Care)</option>
+                      <option value="paddy">Paddy (AWD Low-Methane)</option>
+                      <option value="maize">Maize (Corn + Silage)</option>
+                    </select>
+                  </label>
+                  <label className="rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="text-[11px] font-semibold text-slate-500">Staggered Nursery / Harvest Slot</div>
+                    <select
+                      value={sowWindow}
+                      onChange={(e) => setSowWindow(e.target.value as 'W0_Early' | 'W1_Mid' | 'W2_Late')}
+                      className="mt-1 w-full text-xs font-bold text-slate-900 focus:outline-none"
+                    >
+                      <option value="W0_Early">W0 Early (Week 1–2 Harvest)</option>
+                      <option value="W1_Mid">W+2 Mid (+14 Day Offset)</option>
+                      <option value="W2_Late">W+4 Late (+28 Day Anti-Glut Slot)</option>
+                    </select>
+                  </label>
+                  <label className="sm:col-span-2 rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="flex justify-between text-xs font-semibold">
+                      <span>Plot Acres to Lock</span>
+                      <span className="font-mono font-bold text-emerald-700">{sowAcres} ac</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.5}
+                      max={25}
+                      step={0.5}
+                      value={sowAcres}
+                      onChange={(e) => setSowAcres(Number(e.target.value))}
+                      className="mt-2 w-full accent-emerald-600"
+                    />
+                  </label>
+                </div>
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={sowB2bCollar}
+                    onChange={(e) => setSowB2bCollar(e.target.checked)}
+                    className="rounded accent-emerald-600"
+                  />
+                  Enable B2B Floor + 65% Spot-Spike Upside Collar (unlocks 20% BNPL &amp; Cold Priority)
+                </label>
+                <div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void executeOperation(
+                        {
+                          action: 'lock_sowing_intent',
+                          cropId: sowCropId,
+                          acres: sowAcres,
+                          harvestWindow: sowWindow,
+                          b2bFloorRequested: sowB2bCollar,
+                        },
+                        setBookingResult
+                      )
+                    }
+                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-800 disabled:opacity-60"
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    {busy ? 'Committing to Cluster Ledger...' : 'Commit Sowing Slot & Unlock Buyer Collar'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
+                <div className="text-xs font-bold uppercase tracking-wider text-emerald-900">
+                  Cluster Intent Lock &amp; Perks Certificate
+                </div>
+                {bookingResult && bookingResult.action === 'lock_sowing_intent' ? (
+                  <div className="mt-3 space-y-2.5 text-xs">
+                    <div className="flex justify-between rounded-xl bg-white p-3 border border-emerald-200">
+                      <span>Lock Token</span>
+                      <span className="font-mono font-extrabold text-emerald-800">{String(bookingResult.intentLockId)}</span>
+                    </div>
+                    <div className="rounded-xl bg-white p-3 border border-slate-200 text-slate-700">
+                      <strong>Collar Contract:</strong> {String(bookingResult.b2bCollarRule)}
+                    </div>
+                    <div className="rounded-xl bg-white p-3 border border-slate-200 text-slate-700">
+                      <strong>Anti-Glut MCP Factor:</strong> ×{String(bookingResult.congestionMultiplier)} · Best open window:{' '}
+                      <strong>{String(bookingResult.recommendedAlternativeWindow)}</strong>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-3 text-xs text-slate-600">
+                    Locks your staggered nursery window into the live cluster ledger (feeding MCP `recommend_crop`) and reserves B2B floor + upside-sharing collar perks.
+                  </p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="grid gap-4 lg:grid-cols-12">
+              <div className="lg:col-span-7 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Collective FPO Shared Reefer / Truck Logistics Pool
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="sm:col-span-2 rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="text-[11px] font-semibold text-slate-500">Destination High-Net Mandi</div>
+                    <input
+                      type="text"
+                      value={truckDest}
+                      onChange={(e) => setTruckDest(e.target.value)}
+                      className="mt-1 w-full text-xs font-bold text-slate-900 focus:outline-none"
+                    />
+                  </label>
+                  <label className="rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="flex justify-between text-xs font-semibold">
+                      <span>Your Harvest Load (qtl)</span>
+                      <span className="font-mono font-bold text-emerald-700">{truckQtl} q</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={5}
+                      max={80}
+                      step={5}
+                      value={truckQtl}
+                      onChange={(e) => setTruckQtl(Number(e.target.value))}
+                      className="mt-2 w-full accent-emerald-600"
+                    />
+                  </label>
+                  <label className="rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="flex justify-between text-xs font-semibold">
+                      <span>Road Distance (km)</span>
+                      <span className="font-mono font-bold text-sky-700">{truckKm} km</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={30}
+                      max={700}
+                      step={15}
+                      value={truckKm}
+                      onChange={(e) => setTruckKm(Number(e.target.value))}
+                      className="mt-2 w-full accent-sky-600"
+                    />
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    void executeOperation(
+                      {
+                        action: 'post_shared_truck',
+                        destinationMandi: truckDest,
+                        quantityQtl: truckQtl,
+                        distanceKm: truckKm,
+                      },
+                      setBookingResult
+                    )
+                  }
+                  className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-slate-800 disabled:opacity-60"
+                >
+                  <Truck className="h-4 w-4" />
+                  {busy ? 'Matching Neighbor Loads...' : 'Join Shared FPO Truck & Cut Freight'}
+                </button>
+              </div>
+
+              <div className="lg:col-span-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Shared Dispatch Manifest
+                </div>
+                {bookingResult && bookingResult.action === 'post_shared_truck' ? (
+                  <div className="mt-3 space-y-2.5 text-xs">
+                    <div className="flex justify-between rounded-xl bg-white p-3 border border-slate-200">
+                      <span>Pool Manifest ID</span>
+                      <span className="font-mono font-extrabold text-slate-900">{String(bookingResult.sharedTruckId)}</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="rounded-xl bg-white p-3 border border-slate-200">
+                        <div className="text-slate-500">Pooled Freight</div>
+                        <div className="text-base font-extrabold text-slate-900">
+                          {inr(Number(bookingResult.farmerFreightInr ?? 0))}
+                        </div>
+                      </div>
+                      <div className="rounded-xl bg-white p-3 border border-emerald-200">
+                        <div className="text-slate-500">Saved vs Solo Mini-Truck</div>
+                        <div className="text-base font-extrabold text-emerald-700">
+                          {inr(Number(bookingResult.freightSavedInr ?? 0))}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="rounded-xl bg-white p-3 border border-slate-200 text-slate-700">
+                      Truck Fill: <strong>{String(bookingResult.fillUtilizationPct)}%</strong> · Freight:{' '}
+                      <strong>₹{String(bookingResult.freightPerQtlInr)}/q</strong>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-3 text-xs text-slate-600">
+                    Pool 1–3 ton smallholder harvests into a single 9-ton FPO reefer/truck to cut per-quintal freight by 35%–55% to out-of-state deficit mandis.
                   </p>
                 )}
               </div>
@@ -644,7 +890,7 @@ export function CustomerOperationsSuite() {
                 )}
               </div>
             </div>
-          ) : (
+          ) : bookingMode === 'chc' ? (
             <div className="grid gap-4 lg:grid-cols-12">
               <div className="lg:col-span-7 grid gap-3 sm:grid-cols-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
                 <label className="rounded-xl border border-slate-200 bg-white p-3">
@@ -768,6 +1014,218 @@ export function CustomerOperationsSuite() {
                 )}
               </div>
             </div>
+          ) : bookingMode === 'sowing' ? (
+            <div className="grid gap-4 lg:grid-cols-12">
+              <div className="lg:col-span-7 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+                <div className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                  Cluster Anti-Glut Sowing Window &amp; Price Collar Lock
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="text-[11px] font-semibold text-slate-500">Target Crop</div>
+                    <select
+                      value={sowCropId}
+                      onChange={(e) => setSowCropId(e.target.value)}
+                      className="mt-1 w-full text-xs font-bold text-slate-900 focus:outline-none"
+                    >
+                      <option value="groundnut">Groundnut (Kadiri-6 + Red Gram)</option>
+                      <option value="chilli">Dry Red Chilli (Teja / Guntur)</option>
+                      <option value="tomato">Tomato (Staggered / Processing)</option>
+                      <option value="mango">Mango (Orchard Care)</option>
+                      <option value="paddy">Paddy (AWD Low-Methane)</option>
+                      <option value="maize">Maize (Corn + Silage)</option>
+                    </select>
+                  </label>
+                  <label className="rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="text-[11px] font-semibold text-slate-500">Staggered Nursery / Harvest Slot</div>
+                    <select
+                      value={sowWindow}
+                      onChange={(e) => setSowWindow(e.target.value as 'W0_Early' | 'W1_Mid' | 'W2_Late')}
+                      className="mt-1 w-full text-xs font-bold text-slate-900 focus:outline-none"
+                    >
+                      <option value="W0_Early">W0 Early (Week 1–2 Harvest)</option>
+                      <option value="W1_Mid">W+2 Mid (+14 Day Offset)</option>
+                      <option value="W2_Late">W+4 Late (+28 Day Anti-Glut Slot)</option>
+                    </select>
+                  </label>
+                  <label className="sm:col-span-2 rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="flex justify-between text-xs font-semibold">
+                      <span>Plot Acres to Lock</span>
+                      <span className="font-mono font-bold text-emerald-700">{sowAcres} ac</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.5}
+                      max={25}
+                      step={0.5}
+                      value={sowAcres}
+                      onChange={(e) => setSowAcres(Number(e.target.value))}
+                      className="mt-2 w-full accent-emerald-600"
+                    />
+                  </label>
+                </div>
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={sowB2bCollar}
+                    onChange={(e) => setSowB2bCollar(e.target.checked)}
+                    className="rounded accent-emerald-600"
+                  />
+                  Enable B2B Floor + 65% Spot-Spike Upside Collar (unlocks 20% BNPL &amp; Cold Priority)
+                </label>
+                <div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void executeOperation(
+                        {
+                          action: 'lock_sowing_intent',
+                          cropId: sowCropId,
+                          acres: sowAcres,
+                          harvestWindow: sowWindow,
+                          b2bFloorRequested: sowB2bCollar,
+                        },
+                        setBookingResult
+                      )
+                    }
+                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-800 disabled:opacity-60"
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    {busy ? 'Committing to Cluster Ledger...' : 'Commit Sowing Slot & Unlock Buyer Collar'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
+                <div className="text-xs font-bold uppercase tracking-wider text-emerald-900">
+                  Cluster Intent Lock &amp; Perks Certificate
+                </div>
+                {bookingResult && bookingResult.action === 'lock_sowing_intent' ? (
+                  <div className="mt-3 space-y-2.5 text-xs">
+                    <div className="flex justify-between rounded-xl bg-white p-3 border border-emerald-200">
+                      <span>Lock Token</span>
+                      <span className="font-mono font-extrabold text-emerald-800">{String(bookingResult.intentLockId)}</span>
+                    </div>
+                    <div className="rounded-xl bg-white p-3 border border-slate-200 text-slate-700">
+                      <strong>Collar Contract:</strong> {String(bookingResult.b2bCollarRule)}
+                    </div>
+                    <div className="rounded-xl bg-white p-3 border border-slate-200 text-slate-700">
+                      <strong>Anti-Glut MCP Factor:</strong> ×{String(bookingResult.congestionMultiplier)} · Best open window:{' '}
+                      <strong>{String(bookingResult.recommendedAlternativeWindow)}</strong>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-3 text-xs text-slate-600">
+                    Locks your staggered nursery window into the live cluster ledger (feeding MCP `recommend_crop`) and reserves B2B floor + upside-sharing collar perks.
+                  </p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="grid gap-4 lg:grid-cols-12">
+              <div className="lg:col-span-7 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Collective FPO Shared Reefer / Truck Logistics Pool
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="sm:col-span-2 rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="text-[11px] font-semibold text-slate-500">Destination High-Net Mandi</div>
+                    <input
+                      type="text"
+                      value={truckDest}
+                      onChange={(e) => setTruckDest(e.target.value)}
+                      className="mt-1 w-full text-xs font-bold text-slate-900 focus:outline-none"
+                    />
+                  </label>
+                  <label className="rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="flex justify-between text-xs font-semibold">
+                      <span>Your Harvest Load (qtl)</span>
+                      <span className="font-mono font-bold text-emerald-700">{truckQtl} q</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={5}
+                      max={80}
+                      step={5}
+                      value={truckQtl}
+                      onChange={(e) => setTruckQtl(Number(e.target.value))}
+                      className="mt-2 w-full accent-emerald-600"
+                    />
+                  </label>
+                  <label className="rounded-xl border border-slate-200 bg-white p-3">
+                    <div className="flex justify-between text-xs font-semibold">
+                      <span>Road Distance (km)</span>
+                      <span className="font-mono font-bold text-sky-700">{truckKm} km</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={30}
+                      max={700}
+                      step={15}
+                      value={truckKm}
+                      onChange={(e) => setTruckKm(Number(e.target.value))}
+                      className="mt-2 w-full accent-sky-600"
+                    />
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    void executeOperation(
+                      {
+                        action: 'post_shared_truck',
+                        destinationMandi: truckDest,
+                        quantityQtl: truckQtl,
+                        distanceKm: truckKm,
+                      },
+                      setBookingResult
+                    )
+                  }
+                  className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-slate-800 disabled:opacity-60"
+                >
+                  <Truck className="h-4 w-4" />
+                  {busy ? 'Matching Neighbor Loads...' : 'Join Shared FPO Truck & Cut Freight'}
+                </button>
+              </div>
+
+              <div className="lg:col-span-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Shared Dispatch Manifest
+                </div>
+                {bookingResult && bookingResult.action === 'post_shared_truck' ? (
+                  <div className="mt-3 space-y-2.5 text-xs">
+                    <div className="flex justify-between rounded-xl bg-white p-3 border border-slate-200">
+                      <span>Pool Manifest ID</span>
+                      <span className="font-mono font-extrabold text-slate-900">{String(bookingResult.sharedTruckId)}</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="rounded-xl bg-white p-3 border border-slate-200">
+                        <div className="text-slate-500">Pooled Freight</div>
+                        <div className="text-base font-extrabold text-slate-900">
+                          {inr(Number(bookingResult.farmerFreightInr ?? 0))}
+                        </div>
+                      </div>
+                      <div className="rounded-xl bg-white p-3 border border-emerald-200">
+                        <div className="text-slate-500">Saved vs Solo Mini-Truck</div>
+                        <div className="text-base font-extrabold text-emerald-700">
+                          {inr(Number(bookingResult.freightSavedInr ?? 0))}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="rounded-xl bg-white p-3 border border-slate-200 text-slate-700">
+                      Truck Fill: <strong>{String(bookingResult.fillUtilizationPct)}%</strong> · Freight:{' '}
+                      <strong>₹{String(bookingResult.freightPerQtlInr)}/q</strong>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-3 text-xs text-slate-600">
+                    Pool 1–3 ton smallholder harvests into a single 9-ton FPO reefer/truck to cut per-quintal freight by 35%–55% to out-of-state deficit mandis.
+                  </p>
+                )}
+              </div>
+            </div>
           )}
         </div>
       )}
@@ -856,7 +1314,7 @@ export function CustomerOperationsSuite() {
                 />
               </label>
 
-              <label className="sm:col-span-2 rounded-xl border border-slate-200 bg-white p-2.5">
+              <label className="rounded-xl border border-slate-200 bg-white p-2.5">
                 <div className="flex justify-between text-xs font-semibold">
                   <span>Dispatch Distance (km for E-Way Validity)</span>
                   <span className="font-mono text-slate-800">{transportKm} km</span>
@@ -869,6 +1327,22 @@ export function CustomerOperationsSuite() {
                   value={transportKm}
                   onChange={(e) => setTransportKm(Number(e.target.value))}
                   className="mt-1.5 w-full accent-slate-700"
+                />
+              </label>
+
+              <label className="rounded-xl border border-slate-200 bg-white p-2.5">
+                <div className="flex justify-between text-xs font-semibold">
+                  <span>Spot Mandi Price (Collar Check ₹/q)</span>
+                  <span className="font-mono text-emerald-700">₹{spotSpikePerQ}/q · {collarUpsidePct}% Share</span>
+                </div>
+                <input
+                  type="range"
+                  min={1200}
+                  max={18000}
+                  step={150}
+                  value={spotSpikePerQ}
+                  onChange={(e) => setSpotSpikePerQ(Number(e.target.value))}
+                  className="mt-1.5 w-full accent-emerald-600"
                 />
               </label>
             </div>
@@ -886,6 +1360,8 @@ export function CustomerOperationsSuite() {
                     moisturePct,
                     defectPct,
                     transportKm,
+                    spotMandiPricePerQ: spotSpikePerQ,
+                    collarUpsideSharePct: collarUpsidePct,
                   },
                   setBuyerResult
                 )
@@ -937,9 +1413,19 @@ export function CustomerOperationsSuite() {
                     {String(buyerResult.grade)} • Net {String(buyerResult.netQuintals)} q ({String(buyerResult.netWeightKg)} kg)
                   </div>
                   <div className="mt-1 text-slate-600">
-                    Assayed Rate: <strong>{inr(Number(buyerResult.assayedPricePerQ ?? 0))}/q</strong> • Gross Invoice:{' '}
-                    <strong>{inr(Number(buyerResult.grossInvoiceInr ?? 0))}</strong>
+                    Assayed Rate: <strong>{inr(Number(buyerResult.assayedPricePerQ ?? 0))}/q</strong>
+                    {Number(buyerResult.collarBonusPerQ ?? 0) > 0 && (
+                      <span className="ml-1 font-semibold text-emerald-700">
+                        (+₹{String(buyerResult.collarBonusPerQ)}/q Collar Bonus)
+                      </span>
+                    )}{' '}
+                    • Gross Invoice: <strong>{inr(Number(buyerResult.grossInvoiceInr ?? 0))}</strong>
                   </div>
+                  {Boolean(buyerResult.dispatchQcSeal) && (
+                    <div className="mt-1 text-[11px] font-semibold text-sky-800">
+                      QC Gate Seal: {String(buyerResult.dispatchQcSeal)} — {String(buyerResult.preDispatchQcRule)}
+                    </div>
+                  )}
                 </div>
 
                 <div className="rounded-xl bg-slate-900 p-3 text-white">
