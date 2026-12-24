@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Check, Minus, ArrowRight, ShieldCheck, Layers } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
 
-type CompetitorKey = 'advisory' | 'inputs' | 'aggregators' | 'enterprise';
+type CompetitorKey = 'advisory' | 'inputs' | 'aggregators' | 'enterprise' | 'iot_vra' | 'whr_credit';
 
 interface JourneyColumn {
   stage: string;
@@ -47,6 +47,22 @@ const JOURNEY_ROWS: JourneyColumn[] = [
     advisory: 'no',
     inputs: 'no',
     aggregators: 'no',
+    rice: 'yes',
+  },
+  {
+    stage: 'IoT Tetens VPD Blight Warning, 3-Zone VRA & Parametric Payouts',
+    stageTe: 'IoT VPD తెగులు హెచ్చరిక, 3-జోన్ VRA & పారామెట్రిక్ బీమా',
+    advisory: 'no',
+    inputs: 'no',
+    aggregators: 'no',
+    rice: 'yes',
+  },
+  {
+    stage: 'EU Deforestation (EUDR) Polygon DDS + AgriStack UFSI + ONDC AGR10',
+    stageTe: 'EUDR ఎగుమతి పాలిగాన్ + AgriStack UFSI + ONDC AGR10',
+    advisory: 'no',
+    inputs: 'no',
+    aggregators: 'partial',
     rice: 'yes',
   },
   {
@@ -132,6 +148,36 @@ const BATTLE_CARDS: Record<
       'RICE ఉపగ్రహ మరియు వాతావరణ డేటాను సులభమైన తెలుగు & ఇంగ్లీష్ FPO వర్క్‌స్పేస్‌గా అందిస్తుంది.',
     proofRoute: '/#pilot',
     proofLabel: 'Start 50-Farm District Pilot',
+  },
+  iot_vra: {
+    labelEn: 'vs. IoT & Precision VRA',
+    labelTe: 'IoT & VRA యాప్‌లతో పోలిస్తే',
+    category: 'Micro-climate sticks & precision mapping (e.g., Fasal, Climate FieldView)',
+    whereTheyStopEn:
+      'Hardware-only IoT nodes carry steep ₹18k–₹25k upfront capex friction and stop at irrigation/spray alerts with zero cold storage, seed QR, or T+0 escrow.',
+    whereTheyStopTe:
+      'కేవలం IoT హార్డ్‌వేర్ ఖర్చు ఎక్కువ; అది పంట అమ్మకం లేదా కోల్డ్ స్టోరేజ్ తో కలపబడదు.',
+    riceWedgeEn:
+      'RICE bundles Tetens VPD fungal clocks + 3-zone Variable-Rate NPK/drip prescriptions directly inside our 25-workspace OS & links straight to EUDR export & cold rooms.',
+    riceWedgeTe:
+      'RICE లోనే VPD, 3-జోన్ VRA మరియు EUDR ఎగుమతి సర్టిఫికెట్ ఉచితంగా లభిస్తాయి.',
+    proofRoute: '/?tab=competitor-os#platform',
+    proofLabel: 'Launch IoT VPD & 3-Zone VRA Suite',
+  },
+  whr_credit: {
+    labelEn: 'vs. Grain WHR & Agri NBFCs',
+    labelTe: 'WHR & అగ్రి NBFC లతో పోలిస్తే',
+    category: 'Warehouse receipt finance & FPO NBFCs (e.g., Arya.ag, Samunnati)',
+    whereTheyStopEn:
+      'Dry-grain WHR lenders miss perishable horticulture (tomato, mango, chilli) and lack field-level agronomic & agrivoltaic telemetry to underwrite at <1.5% NPA.',
+    whereTheyStopTe:
+      'డ్రై-గ్రెయిన్ గిడ్డంగుల రుణాలు కూరగాయలు/పండ్లకు అందవు మరియు క్షేత్ర స్థాయి డేటా ఉండదు.',
+    riceWedgeEn:
+      'RICE co-locates 10 km solar micro-cold hubs with AgriStack UFSI + 70% e-NWR collateral and automated ONDC T+0 UPI split settlement.',
+    riceWedgeTe:
+      'RICE 10 కి.మీ. సోలార్ కోల్డ్ హబ్ + AgriStack + 70% WHR రుణాన్ని నేరుగా ONDC UPI తో కలుపుతుంది.',
+    proofRoute: '/investors',
+    proofLabel: 'Open 10-Competitor Absorption Matrix (/investors)',
   },
 };
 

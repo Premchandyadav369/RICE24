@@ -53,6 +53,7 @@ import AgriReferencesSuite from './agri-references-suite';
 import RuralUtilitiesSuite from './rural-utilities-suite';
 import GoogleMapsAgriSuite from './google-maps-agri-suite';
 import InterconnectCommandBar from './interconnect-command-bar';
+import { CompetitorAbsorberSuite } from './competitor-absorber-suite';
 import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
 import type { SharedPlotContext } from '@/types/rice-context';
 
@@ -89,7 +90,8 @@ type TabKey =
   | 'rural-utils'
   | 'gmaps'
   | 'fintech'
-  | 'customer-ops';
+  | 'customer-ops'
+  | 'competitor-os';
 
 type DomainKey = 'field' | 'agronomy-hub' | 'markets' | 'finance-ops' | 'intelligence';
 
@@ -138,7 +140,7 @@ export default function PlatformShowcase() {
       id: 'agronomy-hub',
       label: isTe ? '2. వ్యవసాయ శాస్త్రం' : '2. Precision Agronomy',
       icon: Sprout,
-      items: ['agronomy', 'farming', 'soil-arbitrage', 'modern', 'planner'],
+      items: ['agronomy', 'farming', 'soil-arbitrage', 'modern', 'planner', 'competitor-os'],
     },
     {
       id: 'markets',
@@ -173,6 +175,7 @@ export default function PlatformShowcase() {
     { id: 'soil-arbitrage', domain: 'agronomy-hub', label: isTe ? 'మట్టి NPK & మండి ఆర్బిట్రేజ్' : 'Soil NPK & Arbitrage', icon: FlaskConical, url: 'soil-arbitrage' },
     { id: 'modern', domain: 'agronomy-hub', label: isTe ? 'ఆధునిక సాగు & ఖర్చు' : 'Polyhouse, Hydroponics & ROI', icon: Sparkles, url: 'modern-farming' },
     { id: 'planner', domain: 'agronomy-hub', label: isTe ? 'AI పంట సలహాదారు' : 'AI Crop Advisor', icon: Sprout, url: 'crop-advisor' },
+    { id: 'competitor-os', domain: 'agronomy-hub', label: isTe ? 'Fasal IoT, EUDR & పారామెట్రిక్' : 'IoT VPD/VRA, EUDR & Parametric', icon: Cpu, url: 'competitor-absorber' },
 
     { id: 'customer-ops', domain: 'markets', label: isTe ? 'రైతు, FPO & E-Way ఆపరేషన్స్' : 'Customer Ops: Cold, CHC & E-Way', icon: Handshake, url: 'customer-ops' },
     { id: 'mandi', domain: 'markets', label: isTe ? 'మండి నికర ధర' : 'Mandi Realization', icon: TrendingUp, url: 'mandi-index' },
@@ -480,6 +483,11 @@ export default function PlatformShowcase() {
               {activeTab === 'references' && <AgriReferencesSuite />}
               {activeTab === 'rural-utils' && <RuralUtilitiesSuite />}
               {activeTab === 'gmaps' && <GoogleMapsAgriSuite />}
+              {activeTab === 'competitor-os' && (
+                <div className="p-5 sm:p-6">
+                  <CompetitorAbsorberSuite variant="workspace" />
+                </div>
+              )}
             </div>
           </WorkspaceErrorBoundary>
 
@@ -503,7 +511,7 @@ export default function PlatformShowcase() {
                 Groq LPU &amp; Whisper: Active
               </span>
             </div>
-            <div className="hidden text-slate-400 sm:block">Press keys 1–5 for domains or Cmd+K for all 24 workspaces</div>
+            <div className="hidden text-slate-400 sm:block">Press keys 1–5 for domains or Cmd+K for all 25 workspaces</div>
           </div>
         </div>
       </div>

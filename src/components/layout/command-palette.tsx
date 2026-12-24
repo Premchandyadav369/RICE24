@@ -108,7 +108,7 @@ export default function CommandPalette() {
         id: 'page-rice-mcp',
         label: 'RICE MCP Studio & JSON-RPC Gateway',
         category: 'Section' as const,
-        detail: '43 MCP tools (PlantVillage + IP102 vision), 6 prompts, AgriBench 13/13, Sentinel-2 STAC & Claude/Cursor config (/mcp)',
+        detail: '47 MCP tools (PlantVillage + IP102 vision, IoT VPD/VRA, EUDR & Parametric), 6 prompts, AgriBench 13/13, Sentinel-2 STAC & Claude/Cursor config (/mcp)',
         action: () => {
           window.location.href = '/mcp';
           setOpen(false);

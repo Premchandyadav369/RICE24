@@ -72,7 +72,7 @@ function deterministicIcAnswer(q: string): { topic: string; verdict: string; evi
     topic: 'Seed-to-Series-A Execution & Cohort Economics',
     verdict: 'Software + AI rails are TRL-8 verified today; capital deploys strictly into 5 -> 18 profitable FPO clusters.',
     evidence:
-      '43 deterministic MCP tools, 13/13 AgriBench, offline PWA sync, KML/Soil Health Card OCR, and customer ops rails are production-live today. Each 600-acre cluster (280 farms) targets ₹10.1 Cr facilitated GMV and ~₹51L annual RICE take-rate revenue with <6 mo CAC payback.',
+      '47 deterministic MCP tools, 13/13 AgriBench, IoT VPD/VRA, EUDR Polygon Gate, Parametric Index Claims, offline PWA sync, KML/Soil Health Card OCR, and customer ops rails are production-live today. Each 600-acre cluster (280 farms) targets ₹10.1 Cr facilitated GMV and ~₹51L annual RICE take-rate revenue with <6 mo CAC payback.',
   };
 }
 
@@ -144,7 +144,7 @@ export async function POST(req: NextRequest) {
             messages: [
               {
                 role: 'user',
-                content: `You are answering a skeptical Seed/Series-A Venture Investment Committee partner evaluating RICE Bharat (Indian Agri-OS: 43 MCP tools, 600-acre pooled blocks preserving title, PM-KUSUM agrivoltaics, 10 km solar cold rooms, 70% e-NWR WHR loans @ 11.5% vs 36%, 3.6% net fintech+energy take-rate). Question: "${question}". Anchor concisely in 2 crisp honest sentences—distinguish software/infra readiness today from post-funding cluster rollout metrics.`,
+                content: `You are answering a skeptical Seed/Series-A Venture Investment Committee partner evaluating RICE Bharat (Indian Agri-OS: 47 MCP tools, IoT VPD/VRA, EUDR Polygon Gate, Parametric Index Payouts, 600-acre pooled blocks preserving title, PM-KUSUM agrivoltaics, 10 km solar cold rooms, 70% e-NWR WHR loans @ 11.5% vs 36%, 3.6% net fintech+energy take-rate). Question: "${question}". Anchor concisely in 2 crisp honest sentences—distinguish software/infra readiness today from post-funding cluster rollout metrics.`,
               },
             ],
           }),

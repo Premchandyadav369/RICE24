@@ -27,6 +27,7 @@ import {
   ShieldCheck,
   Sparkles,
   SunMedium,
+  Target,
   Zap,
 } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
@@ -34,8 +35,9 @@ import { InvestorVisualFlows } from './investor-visual-flows';
 import { InvestorIcSuite } from './investor-ic-suite';
 import { InvestorAntiglutSlide } from './investor-antiglut-slide';
 import { InvestorHardwareRoboticsSlide } from './investor-hardware-robotics-slide';
+import { CompetitorAbsorberSuite } from './competitor-absorber-suite';
 
-type RoomTab = 'visuals' | 'memo' | 'modeler' | 'moat' | 'antiglut' | 'diligence' | 'ic' | 'hardware';
+type RoomTab = 'visuals' | 'memo' | 'modeler' | 'moat' | 'antiglut' | 'diligence' | 'ic' | 'hardware' | 'competitors';
 
 interface LiveProbeResult {
   endpoint: string;
@@ -252,7 +254,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
               </div>
               <div>
                 <div className="font-mono text-[10px] uppercase tracking-widest text-amber-300">AI Verification</div>
-                <div className="mt-1 font-mono text-2xl font-bold text-emerald-300">13 / 13 · 43 Tools</div>
+                <div className="mt-1 font-mono text-2xl font-bold text-emerald-300">13 / 13 · 47 Tools</div>
                 <div className="text-[11px] text-slate-300">Live AgriBench &amp; MCP Gateway</div>
               </div>
               <div>
@@ -275,6 +277,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                 { id: 'diligence' as RoomTab, label: '06 · Live Technical Diligence', icon: Activity },
                 { id: 'ic' as RoomTab, label: '07 · IC Verdict, Risks & Term Sheet', icon: ShieldCheck },
                 { id: 'hardware' as RoomTab, label: '08 · Hardware CAD & Field Robotics', icon: Cpu },
+                { id: 'competitors' as RoomTab, label: '09 · Competitor OS & Super-App', icon: Target },
               ].map((t) => {
                 const Icon = t.icon;
                 const active = activeTab === t.id;
@@ -495,7 +498,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                   {
                     icon: Zap,
                     title: '4. Deterministic AI Safety (Zero Hallucinations)',
-                    desc: 'All spray dosages, NPK limits, E-Way tax slabs, and credit ratios run through 43 deterministic MCP tools anchored to ICAR, FAO-56, AGMARKNET, and Verra VM0042.',
+                    desc: 'All spray dosages, NPK limits, E-Way tax slabs, and credit ratios run through 47 deterministic MCP tools anchored to ICAR, FAO-56, AGMARKNET, and Verra VM0042.',
                   },
                   {
                     icon: Scale,
@@ -573,6 +576,8 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
             {activeTab === 'ic' && <InvestorIcSuite />}
 
             {activeTab === 'hardware' && <InvestorHardwareRoboticsSlide />}
+
+            {activeTab === 'competitors' && <CompetitorAbsorberSuite variant="investor" />}
           </div>
         </div>
       </div>
