@@ -16,6 +16,7 @@ import {
   ArrowUpRight,
   BarChart3,
   CheckCircle2,
+  Cpu,
   Download,
   FileSpreadsheet,
   Globe2,
@@ -32,8 +33,9 @@ import { useRiceOs } from '@/context/rice-os-context';
 import { InvestorVisualFlows } from './investor-visual-flows';
 import { InvestorIcSuite } from './investor-ic-suite';
 import { InvestorAntiglutSlide } from './investor-antiglut-slide';
+import { InvestorHardwareRoboticsSlide } from './investor-hardware-robotics-slide';
 
-type RoomTab = 'visuals' | 'memo' | 'modeler' | 'moat' | 'antiglut' | 'diligence' | 'ic';
+type RoomTab = 'visuals' | 'memo' | 'modeler' | 'moat' | 'antiglut' | 'diligence' | 'ic' | 'hardware';
 
 interface LiveProbeResult {
   endpoint: string;
@@ -272,6 +274,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                 { id: 'antiglut' as RoomTab, label: '05 · Game-Theory Anti-Glut Moat', icon: Scale },
                 { id: 'diligence' as RoomTab, label: '06 · Live Technical Diligence', icon: Activity },
                 { id: 'ic' as RoomTab, label: '07 · IC Verdict, Risks & Term Sheet', icon: ShieldCheck },
+                { id: 'hardware' as RoomTab, label: '08 · Hardware CAD & Field Robotics', icon: Cpu },
               ].map((t) => {
                 const Icon = t.icon;
                 const active = activeTab === t.id;
@@ -568,6 +571,8 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
             )}
 
             {activeTab === 'ic' && <InvestorIcSuite />}
+
+            {activeTab === 'hardware' && <InvestorHardwareRoboticsSlide />}
           </div>
         </div>
       </div>
