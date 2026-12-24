@@ -16,10 +16,15 @@ import {
 import {
   AlertTriangle,
   ArrowRight,
+  Check,
+  Copy,
   Layers,
   Lock,
+  MessageSquareQuote,
+  Navigation,
   Scale,
   ShieldCheck,
+  Sparkles,
   ThermometerSnowflake,
   TrendingUp,
 } from 'lucide-react';
@@ -85,9 +90,97 @@ const SCENARIO_PRESETS: ScenarioPreset[] = [
   },
 ];
 
+const STAGE_PITCH_QUOTE =
+  '"Other Agri-AI apps tell 500 farmers the same crop and cause a harvest traffic jam at the mandi. RICE acts like Google Maps for farming: once the Tomato highway hits 80% capacity, we re-route Farmer #121 to Chilli or Groundnut with a pre-signed buyer floor and cold-room guarantee—doubling cluster income without anyone losing money."';
+
+const LAYMAN_ANALOGIES = [
+  {
+    badge: 'ANALOGY 1 • THE GOOGLE MAPS EFFECT',
+    title: 'Google Maps for Crop Selection',
+    plain:
+      'If Google Maps sent every car onto the same shortcut, that shortcut turns into a 2-hour traffic jam. Old Agri-AI sends every farmer to the same #1 crop ("grow Tomato!"), creating a mandi glut. RICE sees live village capacity and routes the next farmer onto an open, profitable road.',
+    quote: '"We don\'t optimize one acre in a vacuum—we balance the entire mandi traffic flow."',
+  },
+  {
+    badge: 'ANALOGY 2 • THE AIRLINE OVERBOOKING GUARD',
+    title: 'Staggered Windows + Solar Cold Buffer',
+    plain:
+      'Even when farmers grow the same high-demand crop, we don\'t dump 100 trucks at the market on the same Tuesday. We stagger nursery transplant dates (+14 / +28 days) and hold peak surplus inside 10 km solar cold rooms for 14–45 days while issuing 70% Day-1 cash.',
+    quote: '"Same harvest size, spread across 6 weeks instead of 6 days—zero distress dumping."',
+  },
+  {
+    badge: 'ANALOGY 3 • NO POLICE, ONLY VIP PERKS',
+    title: 'Why Farmer #121 Doesn\'t Cheat ("Nash Stable")',
+    plain:
+      'Farmers hate being banned from growing a crop. So we don\'t ban anyone. Instead, farmers who follow RICE\'s quota get 20% cheaper pooled inputs, priority cold-storage crates, and a pre-signed B2B buyer floor. Going rogue forfeits all three and puts you back in spot-price gambling.',
+    quote: '"We turn cooperation from a sacrifice into the highest guaranteed paycheck in the village."',
+  },
+];
+
+const JURY_QA_BATTLECARDS = [
+  {
+    q: '1. "Won\'t telling every farmer in one district to plant the best crop crash prices at harvest?"',
+    tag: 'The Headline Jury Question',
+    soundbite:
+      '"That is the exact Cobweb Trap that kills pure-advisory startups—and why RICE acts like Google Maps, not a static PDF."',
+    simpleAnswer:
+      'When 500 neighboring farmers hear "Tomato is ₹2,400/qtl," naive AI creates a 78% Tomato stampede and prices crash to ₹400/qtl at harvest. RICE counts committed acres per 30 km catchment in real time inside `recommend_crop`. Once Tomato hits 80% of local mandi + cold + processor capacity, farmer #121 automatically sees Groundnut or Chilli score higher—before seeds are even bought.',
+  },
+  {
+    q: '2. "Wait—why won\'t Farmer #121 ignore RICE and plant Tomato secretly anyway?"',
+    tag: 'Incentive Compatibility / Defection',
+    soundbite:
+      '"We don\'t police farmers with rules—we make sticking to the RICE mix strictly beat going rogue."',
+    simpleAnswer:
+      'In game theory terms, pure advice fails the Prisoner\'s Dilemma. RICE breaks the dilemma with physical assets: only quota-aligned blocks unlock (a) 20% cheaper pooled inputs on BNPL, (b) reserved solar micro-cold crates + Day-1 70% e-NWR cash, and (c) pre-sowing ONDC / processor floor contracts. Cheating means paying full input retail and gambling alone in the spot mandi.',
+  },
+  {
+    q: '3. "What if non-RICE farmers in the next village still flood the mandi with Tomato?"',
+    tag: 'Externalities & Real-World Chaos',
+    soundbite:
+      '"We can\'t control the next district\'s planting—so we control WHEN and WHERE our cluster sells."',
+    simpleAnswer:
+      'First, RICE spreads our growers across 3 staggered harvest weeks (W0 / W+2 / W+4). Second, when external gluts still hit, RICE\'s 10 km solar cold chambers hold Tomatoes up to 14–45 days while our 70% WHR credit pays the farmer Day-1 cash so they never panic-sell. Third, our live OSRM road-arbitrage engine routes crates to deficit out-of-state mandis (Hyderabad/Bengaluru) or processing paste lines.',
+  },
+  {
+    q: '4. "Aren\'t quotas hard to explain to a smallholder who only farms 2 acres?"',
+    tag: 'UX & Farmer Adoption',
+    soundbite:
+      '"The farmer never sees a math equation—they just see 3 profitable, buyer-backed options in Telugu or Hindi."',
+    simpleAnswer:
+      'All congestion math stays completely invisible on the backend. On the farmer\'s WhatsApp or 60-second voice screen, RICE simply ranks crops where capacity & buyers are open and stamps them "Buyer Floor Ready + Cold Slot Guaranteed." To the grower, it feels like picking a guaranteed job rather than playing a stock market.',
+  },
+  {
+    q: '5. "Wait—what does RICE earn from this? Isn\'t avoiding price crashes only good for the farmer?"',
+    tag: 'VC Unit Economics Link',
+    soundbite:
+      '"Stable farmer cashflow turns risky agri-loans into <1.5% NPA fintech infrastructure."',
+    simpleAnswer:
+      'When spot prices crash 70%, input BNPL loans default and cold rooms sit half-empty next season. By keeping cluster net profit +198.5% higher and price variance flat, partner NBFCs stay confident underwriting 70% WHR credit, cold-room utilization stays >85% year-round, and RICE compounds a clean 3.6% net take-rate across every recurring harvest.',
+  },
+  {
+    q: '6. "Is this live in code right now, or just a deck slide?"',
+    tag: 'Technical Diligence Proof',
+    soundbite:
+      '"Open `/api/rice-mcp` or our IC Diligence tab right now—the congestion guard runs live in production."',
+    simpleAnswer:
+      'Our cluster intent ledger tracks committed acres per hub/season and dynamically re-weights `recommend_crop` in real time. Under a simulated +160 acre Tomato rush in Palamaner, Tomato is automatically rotated out of the top 5 recommendations in favor of Mango, Groundnut, Banana, Paddy, and Chilli—verifiable in 1 HTTP call.',
+  },
+];
+
 export function InvestorAntiglutSlide() {
   const [presetId, setPresetId] = useState<ScenarioPreset['id']>('baseline');
+  const [copiedQuote, setCopiedQuote] = useState(false);
+  const [openQaIdx, setOpenQaIdx] = useState<number>(0);
   const activePreset = SCENARIO_PRESETS.find((p) => p.id === presetId) || SCENARIO_PRESETS[0];
+
+  function copyPitchQuote() {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(STAGE_PITCH_QUOTE.replace(/^"|"$/g, '')).catch(() => {});
+      setCopiedQuote(true);
+      setTimeout(() => setCopiedQuote(false), 2000);
+    }
+  }
 
   const eq = useMemo(() => {
     return solveClusterGameEquilibrium({
@@ -135,6 +228,49 @@ export function InvestorAntiglutSlide() {
               ))}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Layman Pitch Quote + Analogies (Say Verbatim on Stage) */}
+      <div className="rounded-2xl border border-amber-300/70 bg-gradient-to-r from-[#071D12] via-[#0B2E1E] to-slate-900 p-5 sm:p-6 text-white shadow-sm">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300 border border-amber-300/30">
+              <MessageSquareQuote className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-amber-300">
+                30-SECOND FOUNDER PITCH QUOTE • IN PLAIN ENGLISH (NO MATH JARGON)
+              </div>
+              <p className="mt-2 text-sm sm:text-base font-medium leading-relaxed text-emerald-50">
+                {STAGE_PITCH_QUOTE}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={copyPitchQuote}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20 transition"
+          >
+            {copiedQuote ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
+            {copiedQuote ? 'Copied Quote' : 'Copy Stage Quote'}
+          </button>
+        </div>
+
+        <div className="mt-5 grid gap-3 md:grid-cols-3 border-t border-white/10 pt-4">
+          {LAYMAN_ANALOGIES.map((card) => (
+            <div key={card.title} className="rounded-xl border border-white/10 bg-white/5 p-3.5">
+              <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-amber-300">
+                <Navigation className="h-3 w-3 shrink-0" />
+                {card.badge}
+              </div>
+              <div className="mt-1 text-xs font-extrabold text-white">{card.title}</div>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">{card.plain}</p>
+              <div className="mt-2 border-t border-white/10 pt-2 text-[11px] italic font-semibold text-emerald-300">
+                {card.quote}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -296,6 +432,59 @@ export function InvestorAntiglutSlide() {
               <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600">{item.desc}</p>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Probable Jury & Investor Q&A Battlecards */}
+      <div className="rounded-2xl border border-emerald-200 bg-white p-5 sm:p-6 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+              <Sparkles className="h-3.5 w-3.5 text-amber-600" />
+              JURY &amp; VC BATTLECARDS • PROBABLE QUESTIONS &amp; QUOTABLE ANSWERS
+            </div>
+            <h4 className="mt-1 text-base font-extrabold text-slate-900">
+              Every Tough Question a Competition Jury or Seed Partner Will Ask — Answered Simply
+            </h4>
+          </div>
+          <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 font-mono text-[10px] font-bold text-emerald-900">
+            Click any question to expand
+          </span>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2">
+          {JURY_QA_BATTLECARDS.map((qa, idx) => {
+            const isOpen = openQaIdx === idx;
+            return (
+              <div
+                key={qa.q}
+                className={`rounded-2xl border p-4 transition cursor-pointer ${
+                  isOpen
+                    ? 'border-[#0A3B1E] bg-emerald-50/50 shadow-xs'
+                    : 'border-slate-200 bg-slate-50/60 hover:bg-slate-100/70'
+                }`}
+                onClick={() => setOpenQaIdx(idx)}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-md bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-900">
+                    {qa.tag}
+                  </span>
+                  <span className="font-mono text-[10px] font-bold text-emerald-800">
+                    {isOpen ? 'OPEN' : 'READ →'}
+                  </span>
+                </div>
+                <div className="mt-2 text-xs sm:text-sm font-extrabold text-slate-900 leading-snug">
+                  {qa.q}
+                </div>
+                <div className="mt-2 rounded-xl border border-emerald-200/80 bg-white px-3 py-2 text-[11.5px] italic font-bold text-[#0A3B1E]">
+                  {qa.soundbite}
+                </div>
+                <p className="mt-2 text-[11.5px] leading-relaxed text-slate-700">
+                  {qa.simpleAnswer}
+                </p>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

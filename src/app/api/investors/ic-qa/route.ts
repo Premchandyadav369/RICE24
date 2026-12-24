@@ -12,12 +12,28 @@ interface IcQuestionInput {
 
 function deterministicIcAnswer(q: string): { topic: string; verdict: string; evidence: string } {
   const lower = q.toLowerCase();
+  if (/cheat|defect|121|obey|incentive|enforce/.test(lower)) {
+    return {
+      topic: 'Nash Incentive Compatibility ("No Police, Only VIP Perks")',
+      verdict: '"We don\'t tell farmers what is banned—we make sticking to the RICE mix the highest guaranteed paycheck."',
+      evidence:
+        'Only quota-aligned acres unlock (1) 20% discounted bulk inputs on BNPL, (2) priority solar micro-cold crates + Day-1 70% e-NWR credit, and (3) pre-sowing ONDC / processor floor contracts. Going rogue forfeits all three and puts the grower back in risky spot-mandi gambling.',
+    };
+  }
+  if (/neighbor|non-rice|next village|flood|external/.test(lower)) {
+    return {
+      topic: 'External Mandi Flood Defense (Timing + Cold + Out-of-State Routing)',
+      verdict: '"We can\'t control the next district\'s planting—so we control WHEN and WHERE our cluster sells."',
+      evidence:
+        'RICE staggers nursery transplant dates across W0/W+2/W+4 weeks, holds excess perishables inside 10 km solar cold rooms for 14–45 days with 70% Day-1 WHR cash (so farmers never panic-dump), and uses OSRM net-after-freight routing to move loads to deficit metros or paste processors.',
+    };
+  }
   if (/same crop|glut|cobweb|crash|oversupply|nash|equilibrium/.test(lower)) {
     return {
-      topic: 'Game-Theoretic Anti-Glut Coordination (Anti-Cobweb Moat)',
-      verdict: 'Stackelberg–Nash cluster allocation prevents synchronized supply crashes and lifts block profit +198.5% vs naive AI herding.',
+      topic: 'Google Maps for Farming (Anti-Cobweb Market Clearing)',
+      verdict: '"Naive Agri-AI sends 500 farmers down the same road into a traffic jam; RICE routes Farmer #121 onto an open, buyer-backed crop."',
       evidence:
-        'Pure advisory apps create Cobweb price crashes by sending every grower into the #1 margin crop. RICE tracks committed cluster acreage inside recommend_crop, staggers harvests across W0/W+2/W+4 windows (1.72x absorption), reserves solar micro-cold + 70% e-NWR slots for quota-aligned blocks, and locks 30–50% onto B2B forward floors before seed release.',
+        'Pure advisory apps create Cobweb price crashes by pushing every grower into the #1 margin crop. RICE tracks committed cluster acreage inside recommend_crop, staggers harvests across 3 weeks (1.72x absorption), and couples cold storage + 30–50% B2B floors—lifting cluster net profit +198.5% vs naive herding.',
     };
   }
   if (/capex|cold|hardware|asset|heavy|solar/.test(lower)) {

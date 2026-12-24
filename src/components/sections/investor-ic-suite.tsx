@@ -63,6 +63,8 @@ const COHORT_TIMELINE = [
 
 const SKEPTICAL_QUESTIONS = [
   'Won’t recommending the same profitable crop crash local mandi prices?',
+  'Wait—why won’t Farmer #121 cheat and plant Tomato anyway?',
+  'What if non-RICE farmers in neighboring villages still flood the mandi?',
   'Why will farmers not side-sell offline after Season 1?',
   'Are you burning VC equity on cold-storage hardware capex?',
   'Do you carry NBFC lending balance-sheet default risk?',
