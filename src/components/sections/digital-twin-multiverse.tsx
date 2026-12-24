@@ -545,7 +545,7 @@ export default function DigitalTwinMultiverse() {
           <label className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
             Irrigation Infrastructure
           </label>
-          <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-white p-1 sm:grid-cols-4">
+          <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-white p-1">
             {(
               [
                 { id: 'rainfed', label: 'Rainfed' },
@@ -558,7 +558,7 @@ export default function DigitalTwinMultiverse() {
                 key={m.id}
                 type="button"
                 onClick={() => setIrrigationMode(m.id)}
-                className={`cursor-pointer rounded px-2 py-1 text-[11px] font-medium transition-colors ${
+                className={`cursor-pointer truncate rounded px-2 py-1 text-[11px] font-medium transition-colors ${
                   irrigationMode === m.id
                     ? 'bg-[#0F5132] text-white'
                     : 'text-slate-600 hover:bg-slate-100'

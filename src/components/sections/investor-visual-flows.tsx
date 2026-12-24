@@ -16,6 +16,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
+import { PooledAcre3DCanvas, type AcreLayerId } from './pooled-acre-3d-canvas';
 
 interface AcreLayer {
   id: 'solar' | 'crops' | 'cold' | 'fintech';
@@ -149,7 +150,8 @@ export function InvestorVisualFlows() {
   const { lang } = useRiceOs();
   const isTe = lang === 'te';
 
-  const [selectedLayerId, setSelectedLayerId] = useState<AcreLayer['id']>('solar');
+  const [selectedLayerId, setSelectedLayerId] = useState<AcreLayerId>('solar');
+  const [scaleAcres, setScaleAcres] = useState<number>(1);
   const [flowStepIdx, setFlowStepIdx] = useState<number>(0);
   const [isPlayingFlow, setIsPlayingFlow] = useState<boolean>(true);
   const [activeMarketTier, setActiveMarketTier] = useState<'tam' | 'sam' | 'som'>('som');
@@ -165,16 +167,20 @@ export function InvestorVisualFlows() {
   const activeLayer = ACRE_LAYERS.find((l) => l.id === selectedLayerId) ?? ACRE_LAYERS[0];
   const activeFlowNode = VALUE_FLOW_NODES[flowStepIdx];
   const combinedAcreValue = ACRE_LAYERS.reduce((acc, item) => acc + item.revPerAcreInr, 0);
+  const scaledTotalValue = combinedAcreValue * scaleAcres;
+  const farmerKeepInr = Math.round(scaledTotalValue * 0.84);
+  const riceNetTakeInr = Math.round(scaledTotalValue * 0.036);
+  const communityReserveInr = Math.round(scaledTotalValue * 0.044);
 
   return (
     <div className="space-y-8">
-      {/* SECTION A: Interactive 4-Stack Pooled Acre Cross-Section SVG Illustration */}
+      {/* SECTION A: Interactive 3D 4-Stack Pooled Acre Simulation */}
       <div className="rounded-3xl border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-emerald-50/40 p-5 sm:p-7">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-slate-200/80 pb-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between border-b border-slate-200/80 pb-4">
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-900">
               <Layers className="h-3.5 w-3.5" />
-              {isTe ? '4-స్టాక్ ఎకరా ఆర్కిటెక్చర్ ఇలస్ట్రేషన్' : 'Interactive Illustration • 4-Stack Asset Per Acre'}
+              {isTe ? '3D 4-స్టాక్ ఎకరా సిమ్యులేషన్' : 'Interactive 3D Simulation • 4-Stack Compounding Asset'}
             </div>
             <h3 className="mt-2 text-lg sm:text-2xl font-extrabold text-slate-900">
               {isTe
@@ -182,189 +188,80 @@ export function InvestorVisualFlows() {
                 : 'How One Pooled Acre Generates 4 Compounding Cashflows Without Touching Land Title'}
             </h3>
           </div>
-          <div className="rounded-2xl border border-emerald-200 bg-white px-4 py-2 text-right shadow-2xs">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-slate-500">Blended Gross Acre Output</div>
-            <div className="font-mono text-xl font-extrabold text-[#0A3B1E]">
-              ₹{combinedAcreValue.toLocaleString('en-IN')}/ac/yr
+
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { ac: 1, label: '1 Acre Plot' },
+              { ac: 30, label: '30-Ac Block' },
+              { ac: 600, label: '600-Ac Cluster' },
+            ].map((preset) => (
+              <button
+                key={preset.ac}
+                type="button"
+                onClick={() => setScaleAcres(preset.ac)}
+                className={`rounded-xl px-3 py-1.5 font-mono text-[11px] font-bold transition ${
+                  scaleAcres === preset.ac
+                    ? 'bg-[#0A3B1E] text-white'
+                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+            <div className="rounded-2xl border border-emerald-200 bg-white px-4 py-1.5 text-right shadow-2xs">
+              <div className="font-mono text-[9.5px] uppercase tracking-wider text-slate-500">
+                {scaleAcres}-Ac Annual Output
+              </div>
+              <div className="font-mono text-lg font-extrabold text-[#0A3B1E]">
+                {scaledTotalValue >= 10000000
+                  ? `₹${(scaledTotalValue / 10000000).toFixed(2)} Cr/yr`
+                  : scaledTotalValue >= 100000
+                  ? `₹${(scaledTotalValue / 100000).toFixed(2)} L/yr`
+                  : `₹${scaledTotalValue.toLocaleString('en-IN')}/yr`}
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-12 lg:items-center">
-          {/* Interactive Architectural SVG Cutaway */}
-          <div className="lg:col-span-7">
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[#071B12] p-4 shadow-md">
-              <svg
-                viewBox="0 0 680 390"
-                role="img"
-                aria-label="Interactive 4-stack single-acre agrivoltaics, crop, solar micro-cold, and embedded fintech cross-section"
-                className="w-full h-auto select-none"
-              >
-                <defs>
-                  <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#071B12" />
-                    <stop offset="100%" stopColor="#0D3322" />
-                  </linearGradient>
-                  <linearGradient id="solarPanelGrad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#0284C7" />
-                    <stop offset="100%" stopColor="#1E3A8A" />
-                  </linearGradient>
-                  <linearGradient id="soilGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#3F2718" />
-                    <stop offset="100%" stopColor="#1F120A" />
-                  </linearGradient>
-                  <marker id="arrowHead" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-                    <path d="M0,0 L6,3 L0,6 Z" fill="#34D399" />
-                  </marker>
-                </defs>
+        <div className="mt-6 grid gap-6 lg:grid-cols-12 lg:items-start">
+          {/* Interactive 3D Canvas Stack */}
+          <div className="lg:col-span-7 space-y-3">
+            <PooledAcre3DCanvas
+              selectedLayerId={selectedLayerId}
+              onSelectLayer={setSelectedLayerId}
+              scaleAcres={scaleAcres}
+            />
 
-                <rect x="0" y="0" width="680" height="390" rx="14" fill="url(#skyGrad)" />
-
-                {/* Sun & Satellite Telemetry Node */}
-                <circle cx="585" cy="56" r="24" fill="#FBBF24" fillOpacity="0.9" />
-                <circle cx="585" cy="56" r="36" fill="#FBBF24" fillOpacity="0.2" />
-                <path d="M555 68 L340 130" stroke="#38BDF8" strokeWidth="1.5" strokeDasharray="5 5" strokeOpacity="0.65" />
-                <text x="585" y="102" textAnchor="middle" fill="#FDE68A" fontSize="10" fontFamily="monospace">
-                  10 kW Solar + NASA ET₀
-                </text>
-
-                {/* Layer 1: Agrivoltaics Elevated Canopy (Clickable) */}
-                <g
-                  onClick={() => setSelectedLayerId('solar')}
-                  className="cursor-pointer transition-opacity hover:opacity-95"
-                >
-                  <rect
-                    x="36"
-                    y="72"
-                    width="390"
-                    height="58"
-                    rx="10"
-                    fill={selectedLayerId === 'solar' ? '#F59E0B' : '#F59E0B'}
-                    fillOpacity={selectedLayerId === 'solar' ? 0.18 : 0.06}
-                    stroke={selectedLayerId === 'solar' ? '#FBBF24' : '#F59E0B'}
-                    strokeOpacity={selectedLayerId === 'solar' ? 0.95 : 0.35}
-                    strokeWidth="2"
-                  />
-                  {/* Solar Array Slanted Panels */}
-                  <polygon points="62,106 142,84 156,96 76,118" fill="url(#solarPanelGrad)" stroke="#93C5FD" strokeWidth="1.2" />
-                  <polygon points="172,106 252,84 266,96 186,118" fill="url(#solarPanelGrad)" stroke="#93C5FD" strokeWidth="1.2" />
-                  <polygon points="282,106 362,84 376,96 296,118" fill="url(#solarPanelGrad)" stroke="#93C5FD" strokeWidth="1.2" />
-                  {/* Stilts */}
-                  <line x1="100" y1="114" x2="100" y2="178" stroke="#CBD5E1" strokeWidth="3" />
-                  <line x1="215" y1="114" x2="215" y2="178" stroke="#CBD5E1" strokeWidth="3" />
-                  <line x1="330" y1="114" x2="330" y2="178" stroke="#CBD5E1" strokeWidth="3" />
-                  <text x="46" y="62" fill="#FCD34D" fontSize="11" fontWeight="bold" fontFamily="monospace">
-                    01 · AGRIVOLTAICS CANOPY (-35% EVAPORATION)
-                  </text>
-                </g>
-
-                {/* Layer 2: Precision Crops + Soil Root Zone (Clickable) */}
-                <g
-                  onClick={() => setSelectedLayerId('crops')}
-                  className="cursor-pointer"
-                >
-                  <rect
-                    x="36"
-                    y="150"
-                    width="390"
-                    height="92"
-                    rx="10"
-                    fill={selectedLayerId === 'crops' ? '#10B981' : '#10B981'}
-                    fillOpacity={selectedLayerId === 'crops' ? 0.2 : 0.08}
-                    stroke={selectedLayerId === 'crops' ? '#34D399' : '#10B981'}
-                    strokeOpacity={selectedLayerId === 'crops' ? 0.95 : 0.4}
-                    strokeWidth="2"
-                  />
-                  <rect x="44" y="198" width="374" height="36" rx="6" fill="url(#soilGrad)" />
-                  {/* Crop rows under panels */}
-                  {[75, 130, 185, 240, 295, 355].map((cx) => (
-                    <g key={cx}>
-                      <path d={`M${cx} 198 Q${cx - 10} 172 ${cx} 162 Q${cx + 10} 172 ${cx} 198`} fill="#34D399" />
-                      <circle cx={cx} cy="175" r="3" fill="#EF4444" />
-                    </g>
-                  ))}
-                  {/* Drip Line */}
-                  <line x1="56" y1="210" x2="404" y2="210" stroke="#38BDF8" strokeWidth="2.5" strokeDasharray="6 4" />
-                  <text x="52" y="229" fill="#A7F3D0" fontSize="10" fontWeight="bold" fontFamily="monospace">
-                    02 · 30-ACRE BLOCK + DRIP + s4ag NPK/IPM
-                  </text>
-                </g>
-
-                {/* Layer 3: 10 km Solar Micro-Cold Hub (Right Gate) */}
-                <g
-                  onClick={() => setSelectedLayerId('cold')}
-                  className="cursor-pointer"
-                >
-                  <rect
-                    x="448"
-                    y="124"
-                    width="196"
-                    height="118"
-                    rx="12"
-                    fill={selectedLayerId === 'cold' ? '#0284C7' : '#0F172A'}
-                    fillOpacity={selectedLayerId === 'cold' ? 0.35 : 0.85}
-                    stroke={selectedLayerId === 'cold' ? '#38BDF8' : '#0284C7'}
-                    strokeWidth="2"
-                  />
-                  {/* Power Cable from Solar to Cold Room */}
-                  <path d="M362 96 C430 96, 465 110, 485 124" fill="none" stroke="#FBBF24" strokeWidth="2.5" strokeDasharray="5 4" />
-                  <rect x="468" y="142" width="156" height="44" rx="6" fill="#0EA5E9" fillOpacity="0.2" stroke="#7DD3FC" strokeWidth="1" />
-                  <text x="546" y="162" textAnchor="middle" fill="#E0F2FE" fontSize="11" fontWeight="bold" fontFamily="monospace">
-                    12.5°C SOLAR COLD
-                  </text>
-                  <text x="546" y="177" textAnchor="middle" fill="#7DD3FC" fontSize="10" fontFamily="monospace">
-                    22% → 4% SPOILAGE
-                  </text>
-                  <text x="546" y="205" textAnchor="middle" fill="#FDE68A" fontSize="10" fontWeight="bold" fontFamily="monospace">
-                    e-NWR + ASSAY GATE
-                  </text>
-                  <text x="546" y="224" textAnchor="middle" fill="#94A3B8" fontSize="9.5" fontFamily="monospace">
-                    03 · Click to inspect
-                  </text>
-                </g>
-
-                {/* Harvest flow arrow from Crop Block to Cold Gate */}
-                <path d="M412 184 L446 184" stroke="#34D399" strokeWidth="3" markerEnd="url(#arrowHead)" />
-
-                {/* Layer 4: Embedded Fintech & Escrow Rail Bottom Bus */}
-                <g
-                  onClick={() => setSelectedLayerId('fintech')}
-                  className="cursor-pointer"
-                >
-                  <rect
-                    x="36"
-                    y="264"
-                    width="608"
-                    height="96"
-                    rx="12"
-                    fill={selectedLayerId === 'fintech' ? '#0F766E' : '#064E3B'}
-                    fillOpacity={selectedLayerId === 'fintech' ? 0.55 : 0.35}
-                    stroke={selectedLayerId === 'fintech' ? '#2DD4BF' : '#14B8A6'}
-                    strokeWidth="2"
-                  />
-                  <text x="56" y="288" fill="#5EEAD4" fontSize="11" fontWeight="bold" fontFamily="monospace">
-                    04 · EMBEDDED FINTECH &amp; T+0 ESCROW RAIL (3.4x–4.2x TAKE RATE)
-                  </text>
-                  <rect x="56" y="302" width="132" height="42" rx="8" fill="#0F172A" stroke="#34D399" strokeOpacity="0.6" />
-                  <text x="122" y="320" textAnchor="middle" fill="#FFFFFF" fontSize="10" fontWeight="bold">Input BNPL</text>
-                  <text x="122" y="335" textAnchor="middle" fill="#A7F3D0" fontSize="9.5" fontFamily="monospace">2.5% Bulk Spread</text>
-
-                  <rect x="204" y="302" width="132" height="42" rx="8" fill="#0F172A" stroke="#38BDF8" strokeOpacity="0.6" />
-                  <text x="270" y="320" textAnchor="middle" fill="#FFFFFF" fontSize="10" fontWeight="bold">70% WHR Cash</text>
-                  <text x="270" y="335" textAnchor="middle" fill="#BAE6FD" fontSize="9.5" fontFamily="monospace">11.5% vs 36% Rate</text>
-
-                  <rect x="352" y="302" width="132" height="42" rx="8" fill="#0F172A" stroke="#FBBF24" strokeOpacity="0.6" />
-                  <text x="418" y="320" textAnchor="middle" fill="#FFFFFF" fontSize="10" fontWeight="bold">T+0 UPI Escrow</text>
-                  <text x="418" y="335" textAnchor="middle" fill="#FDE68A" fontSize="9.5" fontFamily="monospace">1.4% Non-Disinterm.</text>
-
-                  <rect x="500" y="302" width="126" height="42" rx="8" fill="#0F172A" stroke="#2DD4BF" strokeOpacity="0.6" />
-                  <text x="563" y="320" textAnchor="middle" fill="#FFFFFF" fontSize="10" fontWeight="bold">Energy + Carbon</text>
-                  <text x="563" y="335" textAnchor="middle" fill="#99F6E4" fontSize="9.5" fontFamily="monospace">Verra VM0042 dMRV</text>
-                </g>
-              </svg>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-emerald-200/80 px-1">
-                <span>Click any numbered layer inside the diagram to inspect its investor economics</span>
-                <span>Zero Farmer Land-Title Transfer</span>
+            {/* Live Cashflow Split Bar (Farmer vs Trust vs RICE) */}
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
+                <div className="font-mono text-[10px] font-bold text-emerald-900">FARMER RETAINS (~84%)</div>
+                <div className="mt-0.5 font-mono text-sm font-extrabold text-[#0A3B1E]">
+                  {farmerKeepInr >= 10000000
+                    ? `₹${(farmerKeepInr / 10000000).toFixed(2)} Cr`
+                    : farmerKeepInr >= 100000
+                    ? `₹${(farmerKeepInr / 100000).toFixed(2)} L`
+                    : `₹${farmerKeepInr.toLocaleString('en-IN')}`}
+                </div>
+                <div className="text-[10px] text-emerald-800">100% Patta kept · Zero debt trap</div>
+              </div>
+              <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
+                <div className="font-mono text-[10px] font-bold text-amber-900">SPV / COLD TRUST (4.4%)</div>
+                <div className="mt-0.5 font-mono text-sm font-extrabold text-amber-950">
+                  {communityReserveInr >= 100000
+                    ? `₹${(communityReserveInr / 100000).toFixed(2)} L`
+                    : `₹${communityReserveInr.toLocaleString('en-IN')}`}
+                </div>
+                <div className="text-[10px] text-amber-900">Pays Solar + Cold maintenance</div>
+              </div>
+              <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3">
+                <div className="font-mono text-[10px] font-bold text-sky-900">RICE TAKE-RATE (3.6%)</div>
+                <div className="mt-0.5 font-mono text-sm font-extrabold text-sky-950">
+                  {riceNetTakeInr >= 100000
+                    ? `₹${(riceNetTakeInr / 100000).toFixed(2)} L`
+                    : `₹${riceNetTakeInr.toLocaleString('en-IN')}`}
+                </div>
+                <div className="text-[10px] text-sky-900">74% GM software + fintech rail</div>
               </div>
             </div>
           </div>
@@ -385,7 +282,7 @@ export function InvestorVisualFlows() {
                 >
                   <div className="truncate">{isTe ? layer.titleTe : layer.titleEn}</div>
                   <div className={`mt-0.5 font-mono text-[10px] ${selectedLayerId === layer.id ? 'text-amber-300' : 'text-emerald-700'}`}>
-                    ₹{layer.revPerAcreInr.toLocaleString('en-IN')}/ac
+                    ₹{(layer.revPerAcreInr * scaleAcres).toLocaleString('en-IN')}/{scaleAcres}ac
                   </div>
                 </button>
               ))}
@@ -399,7 +296,7 @@ export function InvestorVisualFlows() {
                 {isTe ? activeLayer.titleTe : activeLayer.titleEn}
               </h4>
               <div className="mt-1 font-mono text-xs font-bold text-emerald-700">
-                {activeLayer.metric} • Est. Value: ₹{activeLayer.revPerAcreInr.toLocaleString('en-IN')}/ac
+                {activeLayer.metric} • Est. Value: ₹{(activeLayer.revPerAcreInr * scaleAcres).toLocaleString('en-IN')}
               </div>
               <ul className="mt-3.5 space-y-2.5">
                 {activeLayer.bullets.map((b) => (
@@ -434,6 +331,50 @@ export function InvestorVisualFlows() {
             {isPlayingFlow ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             {isPlayingFlow ? 'Pause Flow Pulse' : 'Play Flow Pulse'}
           </button>
+        </div>
+
+        {/* Live Flow Progress Track & Cumulative Waterfall Telemetry */}
+        <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+            <span className="text-emerald-300 font-bold uppercase tracking-wider">
+              Live Pipeline Stage {flowStepIdx + 1} / 5 • {Math.round(((flowStepIdx + 1) / 5) * 100)}% Settled
+            </span>
+            <span className="text-slate-300">
+              Lot #CH-2026-84 • ₹1,00,000 Batch Escrow
+            </span>
+          </div>
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-400 to-amber-300 transition-all duration-700"
+              style={{ width: `${(flowStepIdx + 1) * 20}%` }}
+            />
+          </div>
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="rounded-xl border border-emerald-400/20 bg-emerald-500/10 px-3 py-2">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-emerald-200/80">
+                Farmer Cumulative Shielded Gain
+              </div>
+              <div className="mt-0.5 font-mono text-sm font-extrabold text-emerald-300">
+                {['₹0 (Voice Capture)', '+₹6,400 (Soil & Seed)', '+₹16,800 (Zero Middlemen)', '+₹28,500 (WHR Credit)', '+₹34,000 (T+0 Direct Split)'][flowStepIdx] ?? '+₹34,000 (T+0 Direct Split)'}
+              </div>
+            </div>
+            <div className="rounded-xl border border-sky-400/20 bg-sky-500/10 px-3 py-2">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-sky-200/80">
+                Post-Harvest Loss Eliminated
+              </div>
+              <div className="mt-0.5 font-mono text-sm font-extrabold text-sky-300">
+                {['Grade Lock Verified', '12% Input Waste Cut', '18% Spoilage Prevented', '24% Distress Sale Avoided', '28% Total Lot Saved'][flowStepIdx] ?? '28% Total Lot Saved'}
+              </div>
+            </div>
+            <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 px-3 py-2">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-amber-200/80">
+                RICE Net Escrow Revenue
+              </div>
+              <div className="mt-0.5 font-mono text-sm font-extrabold text-amber-300">
+                {['₹0 (Free Capture)', '₹450 (Twin Telemetry)', '₹1,400 (Solar Cold Fee)', '₹2,450 (Credit Origination)', '₹3,600 (3.6% Take-Rate)'][flowStepIdx] ?? '₹3,600 (3.6% Take-Rate)'}
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* 5 Connected Pipeline Nodes */}
