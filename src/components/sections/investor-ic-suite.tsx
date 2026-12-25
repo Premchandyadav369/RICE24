@@ -125,7 +125,7 @@ export function InvestorIcSuite() {
           </div>
           <ul className="mt-3 space-y-2 text-xs text-slate-700">
             <li>• <strong>Production Software Stack Live:</strong> 25 integrated workspaces, Google Maps + 760-district India GeoJSON, Offline PWA Service Worker &amp; IndexedDB sync.</li>
-            <li>• <strong>47 MCP Engines &amp; 13/13 AgriBench:</strong> Deterministic FAO-56, ICAR Soil Card NPK, IoT VPD/VRA, EUDR Polygon Gate, Parametric Claims, 28 PlantVillage+IP102 classes &amp; WHR underwriting APIs.</li>
+            <li>• <strong>52 MCP Engines &amp; 13/13 AgriBench:</strong> Deterministic FAO-56, ICAR Soil Card NPK, IoT VPD/VRA, EUDR Polygon Gate, Parametric Claims, Vector SVG Plotters, 28 PlantVillage+IP102 classes &amp; WHR underwriting APIs.</li>
             <li>• <strong>Field-Ready Flows Built:</strong> OTP role auth, WhatsApp Webhook + Whisper Voice, KML boundary parser, Cold crate ledger &amp; GST E-Way slips.</li>
           </ul>
         </div>

@@ -112,7 +112,7 @@ const VALUE_FLOW_NODES: FlowNode[] = [
     id: 'mcp',
     step: '02',
     title: 'MCP AI + Twin',
-    actor: '47 Deterministic Engines',
+    actor: '52 Deterministic Engines',
     valueLabel: '13/13 AgriBench',
     detail: 'Combines Open-Meteo ET₀, SoilGrids, Sentinel-2 & bulk FPO input indenting.',
     rupeeDelta: '-₹7,400 Chemical Saved',
@@ -639,7 +639,7 @@ export function InvestorVisualFlows() {
 
           <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2.5 border-t border-slate-100 pt-4">
             {[
-              { step: 'NOW', title: 'Platform Live', sub: '47 MCP Tools · 13/13 AgriBench' },
+              { step: 'NOW', title: 'Platform Live', sub: '52 MCP Tools · 13/13 AgriBench' },
               { step: 'MO 1–6', title: '5 Clusters', sub: '3,000 ac · WHR + Escrow Proof' },
               { step: 'MO 7–14', title: '18 Clusters', sub: '10,800 ac · Series A Inflection' },
               { step: 'MO 15–36', title: '100 Clusters', sub: '60,000 ac · ₹1,008 Cr GMV' },

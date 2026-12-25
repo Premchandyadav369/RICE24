@@ -264,6 +264,30 @@ const PRESET_CALLS: Array<{
     subtitle: 'Plot-scaled bio/organic spray calendar with Open-Meteo drift & PHI gate',
     defaultArgs: { crop: 'Cotton', pathogen_or_pest: 'cotton-pink-bollworm', location: 'Indore', acres: 4, days_to_harvest: 25 },
   },
+  {
+    id: 'plot-soil-radar',
+    tool: 'plot_soil_health_radar',
+    title: 'SVG Chart · Soil Health Radar',
+    titleTe: 'SVG చార్ట్ · భూసార రాడార్',
+    subtitle: '6-axis ICAR Soil Health Radar vector SVG + Vega-Lite v5 spec',
+    defaultArgs: { ph: 6.6, organic_carbon_pct: 0.72, nitrogen_kg_ha: 280, phosphorus_kg_ha: 24, potassium_kg_ha: 210, moisture_pct: 28, location: 'Palamaner Cluster' },
+  },
+  {
+    id: 'plot-vra-bars',
+    tool: 'plot_vra_prescription_chart',
+    title: 'SVG Chart · VPD & 3-Zone VRA',
+    titleTe: 'SVG చార్ట్ · VPD & 3-జోన్ VRA',
+    subtitle: 'Blanket vs Variable-Rate NPK bars + Tetens VPD & water saved',
+    defaultArgs: { crop: 'Tomato', acres: 2.4, canopy_temp_c: 27.5, relative_humidity_pct: 82, leaf_wetness_hours: 8, soil_moisture_15cm_pct: 26 },
+  },
+  {
+    id: 'plot-cashflow-stack',
+    tool: 'plot_cluster_cashflow_stack',
+    title: 'SVG Chart · 4-Cashflow Pooled Stack',
+    titleTe: 'SVG చార్ట్ · 4-ఆదాయ వనరులు',
+    subtitle: 'Agrivoltaics + Crops + Micro-Cold + WHR/Carbon split vector chart',
+    defaultArgs: { scale_acres: 30 },
+  },
 ];
 
 const STEM_LAB_MISSIONS: Array<{
@@ -849,6 +873,7 @@ export default function RiceMcpStudio() {
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {Object.entries(env.data)
                     .filter(([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean')
+                    .filter(([k]) => k !== 'svg')
                     .slice(0, 6)
                     .map(([k, v]) => (
                       <div key={k} className="rounded-xl border border-slate-200 bg-[#FAF8F2] p-3">
@@ -857,6 +882,40 @@ export default function RiceMcpStudio() {
                       </div>
                     ))}
                 </div>
+
+                {/* Live Vector SVG Visual Plot Card when returned by agridatakit.plotting tools */}
+                {typeof env.data.svg === 'string' && env.data.svg.startsWith('<svg') && (
+                  <div className="rounded-2xl border border-emerald-200 bg-[#FAF8F2] p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                          Publication Vector SVG Render (`agridatakit.plotting`)
+                        </div>
+                        <div className="text-xs font-bold text-slate-900">{String(env.data.title || env.tool)}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const blob = new Blob([String(env.data.svg)], { type: 'image/svg+xml;charset=utf-8' });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = `${env.tool}.svg`;
+                          a.click();
+                          URL.revokeObjectURL(url);
+                        }}
+                        className="cursor-pointer rounded-lg border border-emerald-300 bg-white px-3 py-1 font-mono text-[11px] font-bold text-[#0A3B1E] hover:bg-emerald-50"
+                      >
+                        Download SVG
+                      </button>
+                    </div>
+                    <img
+                      src={`data:image/svg+xml;utf8,${encodeURIComponent(env.data.svg)}`}
+                      alt={String(env.data.title || env.tool)}
+                      className="w-full h-auto rounded-xl border border-slate-200 bg-white"
+                    />
+                  </div>
+                )}
 
                 {/* Raw ToolEnvelope JSON with Accessible Copy & Bharat-VISTAAR Voice Readout */}
                 <div>

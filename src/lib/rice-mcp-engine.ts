@@ -12,6 +12,14 @@ import {
   verifySeedQrAndBasket,
   type ParametricTriggerId,
 } from '@/lib/agritech-absorber-engine';
+import {
+  plotClusterCashflowStack,
+  plotMandiNetWaterfall,
+  plotParametricRiskCurve,
+  plotSoilHealthRadar,
+  plotVraPrescriptionChart,
+  type RiceChartResult,
+} from '@/lib/rice-plotting-engine';
 
 export type ConfidenceLevel = 'high' | 'medium' | 'low';
 export type ToolStatus = 'ok' | 'partial' | 'error';
@@ -51,6 +59,7 @@ export interface McpToolDescriptor {
     | 'Mandi & Post-Harvest'
     | 'Clean Energy & Trust'
     | 'DPI, Carbon & ONDC'
+    | 'Visual Plotting'
     | 'Farm Twin'
     | 'AI Copilot & Schemes';
   description: string;
@@ -378,6 +387,41 @@ export const RICE_MCP_TOOLS: McpToolDescriptor[] = [
     category: 'Soil & Nutrition',
     description: 'Verifies CIBRC/ISTA seed batch QR authenticity against counterfeits & compares FPO collective bulk price vs retail MRP.',
     parameters: ['batch_code', 'crop', 'acres', 'prefer_bio_first'],
+    interactiveInStudio: true,
+  },
+  {
+    name: 'plot_soil_health_radar',
+    category: 'Visual Plotting',
+    description: 'Generates a 6-axis ICAR Soil Health Radar SVG chart & Vega-Lite v5 spec across pH, OC, N, P, K & moisture.',
+    parameters: ['ph', 'organic_carbon_pct', 'nitrogen_kg_ha', 'phosphorus_kg_ha', 'potassium_kg_ha', 'moisture_pct', 'location'],
+    interactiveInStudio: true,
+  },
+  {
+    name: 'plot_mandi_net_waterfall',
+    category: 'Visual Plotting',
+    description: 'Renders a Spoilage & OSRM Freight Net-Realization Waterfall SVG comparing ambient vs 10 km solar cold room.',
+    parameters: ['commodity', 'gross_modal_inr_qtl', 'transport_inr_qtl', 'ambient_spoilage_pct', 'cold_spoilage_pct', 'cold_fee_inr_qtl'],
+    interactiveInStudio: true,
+  },
+  {
+    name: 'plot_vra_prescription_chart',
+    category: 'Visual Plotting',
+    description: 'Renders a 3-Zone NDVI Variable-Rate NPK & Tetens VPD SVG chart comparing blanket vs VRA dosing.',
+    parameters: ['crop', 'acres', 'canopy_temp_c', 'relative_humidity_pct', 'leaf_wetness_hours', 'soil_moisture_15cm_pct'],
+    interactiveInStudio: true,
+  },
+  {
+    name: 'plot_cluster_cashflow_stack',
+    category: 'Visual Plotting',
+    description: 'Renders the 4-Compounding Cashflows per pooled acre/block SVG chart without land alienation.',
+    parameters: ['scale_acres'],
+    interactiveInStudio: true,
+  },
+  {
+    name: 'plot_parametric_risk_curve',
+    category: 'Visual Plotting',
+    description: 'Renders an automated weather/Sentinel-2 parametric payout strike curve SVG chart (<48h claim logic).',
+    parameters: ['trigger_id', 'sum_insured_per_acre_inr', 'acres'],
     interactiveInStudio: true,
   },
 ];
@@ -4062,6 +4106,38 @@ export async function callUpstreamOrServerless(
         },
         confidence: { level: 'high', score: 0.91, rationale: 'Deterministic counterfeit guard and FPO collective rebate ledger.' },
         limitations: ['Live manufacturer barcode sync requires FPO dealer dispatch integration.'],
+        warnings: [],
+      };
+      break;
+    }
+    case 'plot_soil_health_radar':
+    case 'plot_mandi_net_waterfall':
+    case 'plot_vra_prescription_chart':
+    case 'plot_cluster_cashflow_stack':
+    case 'plot_parametric_risk_curve': {
+      const plotters: Record<string, (a: Record<string, unknown>) => RiceChartResult> = {
+        plot_soil_health_radar: plotSoilHealthRadar,
+        plot_mandi_net_waterfall: plotMandiNetWaterfall,
+        plot_vra_prescription_chart: plotVraPrescriptionChart,
+        plot_cluster_cashflow_stack: plotClusterCashflowStack,
+        plot_parametric_risk_curve: plotParametricRiskCurve,
+      };
+      const chart = plotters[tool](args);
+      envelope = {
+        tool,
+        status: 'ok',
+        data: chart as unknown as Record<string, unknown>,
+        provenance: {
+          source: 'RICE Visual Vector Plotting Engine (agridatakit.plotting mirror)',
+          source_urls: ['https://github.com/Premchandyadav369/rice-mcp'],
+          data_mode: 'curated_reference',
+          retrieved_at: nowIso(),
+          geographic_coverage: String(args.location || args.scale_acres || 'All-India'),
+          freshness: 'Real-time vector SVG + Vega-Lite v5 spec',
+          attribution: 'Deterministic publication-grade SVG chart generation.',
+        },
+        confidence: { level: 'high', score: 0.92, rationale: 'Exact mathematical projection directly into vector SVG.' },
+        limitations: ['Visual summary reflects supplied agronomic/economic parameters.'],
         warnings: [],
       };
       break;

@@ -44,7 +44,7 @@ export default function HomePage() {
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
             <a href="/investors" className="whitespace-nowrap rounded-md bg-[#0A3B1E] px-2.5 py-1 font-bold text-white hover:bg-[#082d17]">/investors Deck</a>
             <a href="/digital-twin" className="whitespace-nowrap rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">/digital-twin</a>
-            <a href="/mcp" className="whitespace-nowrap rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">/mcp (47 Tools)</a>
+            <a href="/mcp" className="whitespace-nowrap rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">/mcp (52 Tools)</a>
           </div>
         </div>
       </div>

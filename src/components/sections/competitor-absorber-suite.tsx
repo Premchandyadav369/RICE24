@@ -371,7 +371,7 @@ export function CompetitorAbsorberSuite({
                 <td className="px-3.5 py-3">
                   <div className="font-extrabold text-[#0A3B1E]">RICE Bharat OS (Ours)</div>
                   <div className="text-[10px] font-normal text-emerald-800">
-                    47 MCP Tools · 4 Compounding Cashflows / Acre
+                    52 MCP Tools · 4 Compounding Cashflows / Acre
                   </div>
                 </td>
                 {Array.from({ length: 10 }).map((_, idx) => (

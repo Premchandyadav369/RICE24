@@ -72,7 +72,7 @@ const FAQS: FaqItem[] = [
     category: 'MCP & API',
     q: 'How can developers or AI agents connect to RICE MCP and REST APIs?',
     qTe: 'డెవలపర్లు లేదా AI ఏజెంట్లు RICE MCP మరియు APIలను ఎలా కనెక్ట్ చేయాలి?',
-    a: 'Connect any MCP client (Claude Desktop, Cursor, or custom agent) via `/api/rice-mcp/rpc` (HTTP JSON-RPC 2.0), discover capabilities at `/.well-known/mcp.json`, or run our open-source Python server (`Premchandyadav369/rice-mcp`) over stdio/SSE/FastAPI with 47 deterministic agricultural & clean-energy tools.',
+    a: 'Connect any MCP client (Claude Desktop, Cursor, or custom agent) via `/api/rice-mcp/rpc` (HTTP JSON-RPC 2.0), discover capabilities at `/.well-known/mcp.json`, or run our open-source Python server & SDK (`Premchandyadav369/rice-mcp`: `RiceSDK`, `agridatakit.plotting`) over stdio/SSE/FastAPI with deterministic agricultural, Super-OS & vector SVG plotting tools.',
     aTe: '`/api/rice-mcp/rpc` లేదా `/.well-known/mcp.json` ద్వారా ఏదైనా MCP క్లయింట్‌తో నేరుగా కనెక్ట్ కావచ్చు లేదా ఓపెన్-సోర్స్ Python సర్వర్ వాడవచ్చు.',
   },
 ];

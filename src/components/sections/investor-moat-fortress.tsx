@@ -38,7 +38,7 @@ const CHALLENGERS: Record<
     farmerSwitchLossInr: '₹44,200 / ac / yr forfeited',
     barriersFailed: [
       'Cannot form neutral Village Trusts without distrust over land alienation',
-      'No unified 47-tool deterministic MCP + Telugu Whisper voice onboarding',
+      'No unified 52-tool deterministic MCP + Telugu Whisper voice onboarding',
       'Procurement spread conflicts directly with farmer T+0 mandi optimization',
     ],
   },
@@ -114,7 +114,7 @@ const SEVEN_MOATS = [
   {
     icon: Cpu,
     badge: 'MOAT 05 · ZERO HALLUCINATION',
-    title: '47-Engine Deterministic Provenance Stack',
+    title: '52-Engine Deterministic Provenance Stack',
     desc: 'Every spray dose, EUDR polygon, parametric claim strike, and WHR advance runs through audited deterministic rules (ICAR, FAO-56, CIB&RC, VM0042) that banks and EU buyers can legally underwrite.',
   },
   {

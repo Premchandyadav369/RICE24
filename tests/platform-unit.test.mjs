@@ -59,6 +59,7 @@ test('Core production API routes & Investor Data Room exist cleanly', () => {
     'src/lib/offline-queue.ts',
     'src/lib/rice-persistent-store.ts',
     'src/lib/agritech-absorber-engine.ts',
+    'src/lib/rice-plotting-engine.ts',
     'src/components/sections/competitor-absorber-suite.tsx',
     'src/components/sections/investor-moat-fortress.tsx',
     'src/components/sections/state-user-workflows-supabase.tsx',
