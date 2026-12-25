@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   Activity,
   ArrowLeft,
+  BarChart3,
   Check,
   CheckCircle2,
   Copy,
@@ -31,8 +32,9 @@ import {
   type McpToolDescriptor,
   type ToolEnvelope,
 } from '@/lib/rice-mcp-engine';
+import { McpVisualGallery } from '@/components/sections/mcp-visual-gallery';
 
-type StudioTabId = 'playground' | 'catalog' | 'agribench' | 'connect';
+type StudioTabId = 'playground' | 'visuals' | 'catalog' | 'agribench' | 'connect';
 
 interface BenchCaseResult {
   id: string;
@@ -309,6 +311,7 @@ export default function RiceMcpStudio() {
   const [activeTab, setActiveTab] = useState<StudioTabId>('playground');
   const tabRefs = useRef<Record<StudioTabId, HTMLButtonElement | null>>({
     playground: null,
+    visuals: null,
     catalog: null,
     agribench: null,
     connect: null,
@@ -549,6 +552,7 @@ export default function RiceMcpStudio() {
 
   const tabs: Array<{ id: StudioTabId; label: string; labelTe: string; icon: typeof Wrench }> = [
     { id: 'playground', label: 'Live Tool Playground', labelTe: 'లైవ్ టూల్ ప్లేగ్రౌండ్', icon: Terminal },
+    { id: 'visuals', label: 'Visualizations & SVG Lab', labelTe: 'విజువలైజేషన్స్ & SVG ల్యాబ్', icon: BarChart3 },
     { id: 'catalog', label: `${RICE_MCP_TOOLS.length} Tools & ${RICE_MCP_RESOURCES.length} Resources`, labelTe: `${RICE_MCP_TOOLS.length} టూల్స్ & ${RICE_MCP_RESOURCES.length} రిసోర్సులు`, icon: Layers },
     { id: 'agribench', label: 'AgriBench Verification', labelTe: 'AgriBench పరీక్షలు', icon: FlaskConical },
     { id: 'connect', label: 'Connect & Live RPC', labelTe: 'క్లయింట్ & లైవ్ RPC', icon: FileCode2 },
@@ -961,7 +965,29 @@ export default function RiceMcpStudio() {
         </div>
       </div>
 
-      {/* TAB 2: 35 TOOLS & 4 RESOURCES CATALOG */}
+      {/* TAB 2: VISUALIZATIONS & INTERACTIVE SVG LAB */}
+      <div role="tabpanel" aria-labelledby="tab-visuals" hidden={activeTab !== 'visuals'}>
+        <McpVisualGallery
+          onOpenTool={(toolName, args) => {
+            const preset = PRESET_CALLS.find((p) => p.tool === toolName);
+            if (preset) {
+              handleSelectPreset(preset.id);
+              if (args) {
+                setArgsState(args as Record<string, string | number | boolean>);
+              }
+              selectTab('playground');
+              executeTool(toolName, args ?? preset.defaultArgs);
+            } else {
+              setCustomToolName(toolName);
+              setArgsState((args as Record<string, string | number | boolean>) || {});
+              selectTab('playground');
+              executeTool(toolName, args || {});
+            }
+          }}
+        />
+      </div>
+
+      {/* TAB 3: TOOL & RESOURCE CATALOG */}
       <div role="tabpanel" aria-labelledby="tab-catalog" hidden={activeTab !== 'catalog'}>
         <div className="space-y-6">
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
