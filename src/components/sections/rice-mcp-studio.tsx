@@ -952,14 +952,14 @@ export default function RiceMcpStudio() {
                     </div>
                     <p className="mt-1.5 text-xs text-slate-600">{t.description}</p>
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-2">
-                    <span className="font-mono text-[10px] text-slate-500">
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2">
+                    <span className="min-w-0 truncate font-mono text-[10px] text-slate-500">
                       ({t.parameters.slice(0, 3).join(', ')}{t.parameters.length > 3 ? ', …' : ''})
                     </span>
                     <button
                       type="button"
                       onClick={() => handleSelectCatalogTool(t)}
-                      className="cursor-pointer text-[11px] font-semibold text-[#0A3B1E] hover:underline"
+                      className="ml-auto shrink-0 cursor-pointer whitespace-nowrap text-[11px] font-semibold text-[#0A3B1E] hover:underline"
                     >
                       Try Live →
                     </button>

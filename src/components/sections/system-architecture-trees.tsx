@@ -209,9 +209,9 @@ export default function SystemArchitectureTreesSection() {
           <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
             {(
               [
-                { id: 'architecture', label: isTe ? '1. OS ఆర్కిటెక్చర్ ట్రీ' : '1. OS Lineage Tree', icon: GitFork },
-                { id: 'decision', label: isTe ? '2. పంట నిర్ణయ వృక్షం' : '2. Agronomic Decision Tree', icon: GitBranch },
-                { id: 'valueflow', label: isTe ? '3. రూపాయి విలువ ప్రవాహం' : '3. Rupee Value-Chain Flow', icon: TrendingUp },
+                { id: 'architecture', label: isTe ? '1. OS ఆర్కిటెక్చర్' : '1. OS Lineage Tree', icon: GitFork },
+                { id: 'decision', label: isTe ? '2. పంట నిర్ణయ వృక్షం' : '2. Decision Tree', icon: GitBranch },
+                { id: 'valueflow', label: isTe ? '3. రూపాయి ప్రవాహం' : '3. Value-Chain Flow', icon: TrendingUp },
               ] as const
             ).map((t) => {
               const Icon = t.icon;
@@ -221,7 +221,7 @@ export default function SystemArchitectureTreesSection() {
                   key={t.id}
                   type="button"
                   onClick={() => setDiagramTab(t.id)}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+                  className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-[11px] font-medium transition-colors ${
                     active
                       ? 'bg-[#0A3B1E] text-white shadow-xs'
                       : 'text-slate-600 hover:bg-white hover:text-slate-950'
@@ -247,10 +247,10 @@ export default function SystemArchitectureTreesSection() {
               </span>
             </div>
 
-            <div className="mt-4 overflow-x-auto">
+            <div className="mt-4">
               <svg
-                viewBox="0 0 920 335"
-                className="min-w-[780px] w-full"
+                viewBox="0 0 940 340"
+                className="w-full h-auto"
                 role="img"
                 aria-label="RICE OS End-to-End Architecture Tree"
               >
@@ -273,9 +273,9 @@ export default function SystemArchitectureTreesSection() {
                   const a = nodeMap[fromId];
                   const b = nodeMap[toId];
                   if (!a || !b) return null;
-                  const x1 = a.x + 82;
+                  const x1 = a.x + 89;
                   const y1 = a.y;
-                  const x2 = b.x - 82;
+                  const x2 = b.x - 89;
                   const y2 = b.y;
                   const mx = (x1 + x2) / 2;
                   const d = `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
@@ -312,9 +312,9 @@ export default function SystemArchitectureTreesSection() {
                       className="cursor-pointer"
                     >
                       <rect
-                        x={node.x - 82}
+                        x={node.x - 89}
                         y={node.y - 24}
-                        width="164"
+                        width="178"
                         height="48"
                         rx="10"
                         fill={isSelected ? '#0F3824' : '#0B1F16'}
@@ -322,22 +322,22 @@ export default function SystemArchitectureTreesSection() {
                         strokeWidth={isSelected ? 2 : 1.1}
                         strokeOpacity={isSelected ? 1 : 0.6}
                       />
-                      <circle cx={node.x - 68} cy={node.y - 8} r="3.5" fill={node.color} />
+                      <circle cx={node.x - 75} cy={node.y - 8} r="3.5" fill={node.color} />
                       <text
-                        x={node.x - 58}
+                        x={node.x - 65}
                         y={node.y - 4}
                         fill="#FFFFFF"
-                        fontSize="10.5"
+                        fontSize="10"
                         fontWeight="600"
                         fontFamily="Inter, system-ui, sans-serif"
                       >
                         {node.title}
                       </text>
                       <text
-                        x={node.x - 68}
+                        x={node.x - 75}
                         y={node.y + 13}
                         fill="#CBD5E1"
-                        fontSize="9.5"
+                        fontSize="9"
                         fontFamily="monospace"
                       >
                         {node.subtitle}

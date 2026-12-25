@@ -17,6 +17,7 @@ import {
   BarChart3,
   CheckCircle2,
   Cpu,
+  Database,
   Download,
   FileSpreadsheet,
   Globe2,
@@ -26,7 +27,6 @@ import {
   Scale,
   ShieldCheck,
   Sparkles,
-  SunMedium,
   Target,
   Zap,
 } from 'lucide-react';
@@ -36,8 +36,20 @@ import { InvestorIcSuite } from './investor-ic-suite';
 import { InvestorAntiglutSlide } from './investor-antiglut-slide';
 import { InvestorHardwareRoboticsSlide } from './investor-hardware-robotics-slide';
 import { CompetitorAbsorberSuite } from './competitor-absorber-suite';
+import { InvestorMoatFortress } from './investor-moat-fortress';
+import { StateUserWorkflowsSupabase } from './state-user-workflows-supabase';
 
-type RoomTab = 'visuals' | 'memo' | 'modeler' | 'moat' | 'antiglut' | 'diligence' | 'ic' | 'hardware' | 'competitors';
+type RoomTab =
+  | 'visuals'
+  | 'memo'
+  | 'modeler'
+  | 'moat'
+  | 'antiglut'
+  | 'diligence'
+  | 'ic'
+  | 'hardware'
+  | 'competitors'
+  | 'workflows';
 
 interface LiveProbeResult {
   endpoint: string;
@@ -254,7 +266,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
               </div>
               <div>
                 <div className="font-mono text-[10px] uppercase tracking-widest text-amber-300">AI Verification</div>
-                <div className="mt-1 font-mono text-2xl font-bold text-emerald-300">13 / 13 · 47 Tools</div>
+                <div className="mt-1 font-mono text-xl sm:text-2xl font-bold text-emerald-300 whitespace-nowrap">13 / 13 · 47 Tools</div>
                 <div className="text-[11px] text-slate-300">Live AgriBench &amp; MCP Gateway</div>
               </div>
               <div>
@@ -265,19 +277,20 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
             </div>
           </div>
 
-          {/* Sub-Navigation Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3">
-            <div className="flex flex-wrap gap-2">
+          {/* Sub-Navigation Bar (Exact 2 rows x 5 columns on Desktop) */}
+          <div className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
               {[
-                { id: 'visuals' as RoomTab, label: '01 · Visual System & Value Flow', icon: Layers },
+                { id: 'visuals' as RoomTab, label: '01 · Visual System & Flow', icon: Layers },
                 { id: 'memo' as RoomTab, label: '02 · Executive Memo & TAM', icon: Globe2 },
-                { id: 'modeler' as RoomTab, label: '03 · Capital & Rollout Modeler', icon: BarChart3 },
-                { id: 'moat' as RoomTab, label: '04 · 5-Stack Moat & Why Now', icon: Lock },
-                { id: 'antiglut' as RoomTab, label: '05 · Game-Theory Anti-Glut Moat', icon: Scale },
-                { id: 'diligence' as RoomTab, label: '06 · Live Technical Diligence', icon: Activity },
-                { id: 'ic' as RoomTab, label: '07 · IC Verdict, Risks & Term Sheet', icon: ShieldCheck },
-                { id: 'hardware' as RoomTab, label: '08 · Hardware CAD & Field Robotics', icon: Cpu },
-                { id: 'competitors' as RoomTab, label: '09 · Competitor OS & Super-App', icon: Target },
+                { id: 'modeler' as RoomTab, label: '03 · Capital Modeler', icon: BarChart3 },
+                { id: 'moat' as RoomTab, label: '04 · 7-Layer Fortress Moat', icon: Lock },
+                { id: 'antiglut' as RoomTab, label: '05 · Anti-Glut Game Theory', icon: Scale },
+                { id: 'diligence' as RoomTab, label: '06 · Live Tech Diligence', icon: Activity },
+                { id: 'ic' as RoomTab, label: '07 · IC Verdict & Terms', icon: ShieldCheck },
+                { id: 'hardware' as RoomTab, label: '08 · Hardware & Robotics', icon: Cpu },
+                { id: 'competitors' as RoomTab, label: '09 · Competitor Super-OS', icon: Target },
+                { id: 'workflows' as RoomTab, label: '10 · State Flows & Supabase', icon: Database },
               ].map((t) => {
                 const Icon = t.icon;
                 const active = activeTab === t.id;
@@ -286,26 +299,28 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                     key={t.id}
                     type="button"
                     onClick={() => setActiveTab(t.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-bold whitespace-nowrap ${
                       active
                         ? 'bg-[#0A3B1E] text-white shadow-xs'
                         : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5" />
-                    {t.label}
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{t.label}</span>
                   </button>
                 );
               })}
             </div>
             {embedded && (
-              <Link
-                href="/investors"
-                className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 hover:underline"
-              >
-                Full-Screen Data Room (/investors)
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
+              <div className="flex justify-end">
+                <Link
+                  href="/investors"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 hover:underline whitespace-nowrap"
+                >
+                  Full-Screen Data Room (/investors)
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
             )}
           </div>
 
@@ -477,45 +492,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
               </div>
             )}
 
-            {activeTab === 'moat' && (
-              <div className="grid gap-4 md:grid-cols-2">
-                {[
-                  {
-                    icon: Layers,
-                    title: '1. Four-Stack Asset Economics (No Land Alienation)',
-                    desc: 'Farmers retain 100% land ownership while pooling plots into 30-acre blocks uniting regenerative horticulture, elevated agrivoltaics, solar cold storage, and rural tourism/training.',
-                  },
-                  {
-                    icon: SunMedium,
-                    title: '2. Solar Energy + Water Arbitration Loop',
-                    desc: 'Overhead solar reduces panel crop transpiration by 30%–45% while powering on-site cold rooms & bore pumps, cutting operational OPEX below regional ambient warehouses.',
-                  },
-                  {
-                    icon: ShieldCheck,
-                    title: '3. Closed-Loop Escrow Anti-Disintermediation',
-                    desc: 'Input BNPL + 70% WHR credit are auto-settled via T+0 B2B buyer UPI split escrow, locking farmers, buyers, and NBFCs into one verifiable ground-truth ledger.',
-                  },
-                  {
-                    icon: Zap,
-                    title: '4. Deterministic AI Safety (Zero Hallucinations)',
-                    desc: 'All spray dosages, NPK limits, E-Way tax slabs, and credit ratios run through 47 deterministic MCP tools anchored to ICAR, FAO-56, AGMARKNET, and Verra VM0042.',
-                  },
-                  {
-                    icon: Scale,
-                    title: '5. Game-Theoretic Anti-Glut Coordination',
-                    desc: 'Prevents Cobweb supply crashes when neighbors follow the same AI: cluster congestion scoring, 3-window GDD staggering, solar cold buffer & B2B forward floors double block welfare.',
-                  },
-                ].map((m) => (
-                  <div key={m.title} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
-                    <div className="flex items-center gap-2 text-sm font-bold text-[#0A3B1E]">
-                      <m.icon className="h-4 w-4 text-emerald-700" />
-                      {m.title}
-                    </div>
-                    <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">{m.desc}</p>
-                  </div>
-                ))}
-              </div>
-            )}
+            {activeTab === 'moat' && <InvestorMoatFortress />}
 
             {activeTab === 'antiglut' && <InvestorAntiglutSlide />}
 
@@ -578,6 +555,8 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
             {activeTab === 'hardware' && <InvestorHardwareRoboticsSlide />}
 
             {activeTab === 'competitors' && <CompetitorAbsorberSuite variant="investor" />}
+
+            {activeTab === 'workflows' && <StateUserWorkflowsSupabase embeddedInInvestor />}
           </div>
         </div>
       </div>

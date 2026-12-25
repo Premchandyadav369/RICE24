@@ -94,7 +94,7 @@ export default function InterconnectCommandBar() {
                 onChange={(e) => setCustomCropInput(e.target.value)}
                 placeholder="Any Crop..."
                 aria-label="Set any custom crop"
-                className="h-7 w-32 rounded-md border border-white/15 bg-white/10 pl-6 pr-2 font-mono text-[11px] text-white placeholder:text-slate-400 focus:border-emerald-400 focus:outline-none"
+                className="h-7 w-40 sm:w-44 rounded-md border border-white/15 bg-white/10 pl-6 pr-2 font-mono text-[11px] text-white placeholder:text-slate-400 focus:border-emerald-400 focus:outline-none"
               />
               <datalist id="rice-any-crop-list">
                 {SUGGESTED_ANY_CROPS.map((crop) => (

@@ -340,11 +340,11 @@ export function IndiaAgriRevolutionAtlas() {
         </div>
 
         {/* DPI Stack Ribbon */}
-        <div className="mt-6 flex flex-wrap gap-2">
+        <div className="mt-6 flex flex-wrap gap-1.5">
           {NATIONAL_DPI_PILLARS.map((pill) => (
             <span
               key={pill}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1 font-mono text-[11px] font-semibold text-slate-700 shadow-2xs"
+              className="whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-[10.5px] font-semibold text-slate-700 shadow-2xs"
             >
               {pill}
             </span>

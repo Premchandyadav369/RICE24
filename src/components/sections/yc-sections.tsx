@@ -336,7 +336,7 @@ export function PartnersAndPilotSection() {
                 className="border-slate-200 text-sm"
               />
               <Input
-                placeholder="FPO / Company / District"
+                placeholder="FPO / District"
                 value={org}
                 onChange={(e) => setOrg(e.target.value)}
                 className="border-slate-200 text-sm"

@@ -150,7 +150,7 @@ export default function PlatformShowcase() {
     },
     {
       id: 'finance-ops',
-      label: isTe ? '4. పథకాలు, ఫిన్‌టెక్ & సోలార్' : '4. Fintech, Schemes & Solar',
+      label: isTe ? '4. ఫిన్‌టెక్ & సోలార్' : '4. Fintech & Solar',
       icon: ShieldCheck,
       items: ['fintech', 'schemes', 'khata', 'rural-utils', 'voice'],
     },
@@ -163,12 +163,12 @@ export default function PlatformShowcase() {
   ];
 
   const tabs: { id: TabKey; domain: DomainKey; label: string; icon: any; url: string }[] = [
-    { id: 'decision', domain: 'field', label: isTe ? 'రైతు నిర్ణయ కేంద్రం (E2E)' : 'Farmer Decision Centre', icon: CompassIcon, url: 'decision-centre' },
-    { id: 'gis', domain: 'field', label: isTe ? 'పలమనేరు & ఇండియా GIS' : 'India GIS Map', icon: Globe, url: 'india-command' },
-    { id: 'gmaps', domain: 'field', label: isTe ? 'గూగుల్ మ్యాప్స్ & రూట్స్' : 'Google Maps & Routes', icon: MapPin, url: 'google-maps-logistics' },
-    { id: 'inputs-plotter', domain: 'field', label: isTe ? 'మందులు, సేంద్రీయ & ఫీల్డ్ ప్లాటర్' : 'Field Plotter & Pesticides/Organic', icon: Beaker, url: 'inputs-plotter' },
-    { id: 'ops', domain: 'field', label: isTe ? 'స్ప్రే, ఆకు పరీక్ష & కోల్డ్' : 'Spray, Leaf AI & Cold Store', icon: CloudRain, url: 'field-ops' },
-    { id: 'telemetry', domain: 'field', label: isTe ? 'NDVI, డ్రిప్ & e-NAM' : 'NDVI, Smart Drip & e-NAM', icon: Satellite, url: 'ndvi-drip-assay' },
+    { id: 'decision', domain: 'field', label: isTe ? 'నిర్ణయ కేంద్రం' : 'Decision Centre', icon: CompassIcon, url: 'decision-centre' },
+    { id: 'gis', domain: 'field', label: isTe ? 'ఇండియా GIS మ్యాప్' : 'India GIS Map', icon: Globe, url: 'india-command' },
+    { id: 'gmaps', domain: 'field', label: isTe ? 'గూగుల్ మ్యాప్స్' : 'Google Maps', icon: MapPin, url: 'google-maps-logistics' },
+    { id: 'inputs-plotter', domain: 'field', label: isTe ? 'ఫీల్డ్ ప్లాటర్' : 'Field Plotter & IPM', icon: Beaker, url: 'inputs-plotter' },
+    { id: 'ops', domain: 'field', label: isTe ? 'స్ప్రే & కోల్డ్ AI' : 'Spray, Leaf & Cold AI', icon: CloudRain, url: 'field-ops' },
+    { id: 'telemetry', domain: 'field', label: isTe ? 'NDVI & డ్రిప్' : 'NDVI, Drip & e-NAM', icon: Satellite, url: 'ndvi-drip-assay' },
 
     { id: 'agronomy', domain: 'agronomy-hub', label: isTe ? 's4ag భూసార వర్క్‌బెంచ్' : 's4ag Soil Workbench', icon: Beaker, url: 's4ag-workbench' },
     { id: 'farming', domain: 'agronomy-hub', label: isTe ? 'నర్సరీ, పంట మార్పిడి & డ్రిప్' : 'Rotation, Nursery & Fertigation', icon: Sprout, url: 'precision-farming' },
@@ -277,18 +277,18 @@ export default function PlatformShowcase() {
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
-                { id: 'decision', label: isTe ? 'నిర్ణయ కేంద్రం' : 'Decision Centre' },
-                { id: 'inputs-plotter', label: isTe ? 'శాటిలైట్ ప్లాటర్' : 'Satellite Plotter' },
-                { id: 'ops', label: isTe ? 'ఆకు/పురుగుల AI' : 'Leaf & Pest AI' },
-                { id: 'mandi', label: isTe ? 'ఆల్-క్రాప్ మండి' : 'All-Crop Mandi' },
-                { id: 'planner', label: isTe ? 'వాయిస్ AI సలహా' : 'Voice AI Advisor' },
+                { id: 'decision', label: isTe ? 'నిర్ణయం' : 'Decision' },
+                { id: 'inputs-plotter', label: isTe ? 'ప్లాటర్' : 'Plotter' },
+                { id: 'ops', label: isTe ? 'ఆకు AI' : 'Leaf AI' },
+                { id: 'mandi', label: isTe ? 'మండి' : 'Mandi' },
+                { id: 'planner', label: isTe ? 'వాయిస్ AI' : 'Voice AI' },
               ] as const
             ).map((shortcut) => (
               <button
                 key={shortcut.id}
                 type="button"
                 onClick={() => setActiveTab(shortcut.id)}
-                className={`cursor-pointer rounded-lg border px-2.5 py-2 font-mono text-[11px] font-medium transition-colors ${
+                className={`cursor-pointer whitespace-nowrap rounded-lg border px-2.5 py-2 font-mono text-[11px] font-medium transition-colors ${
                   activeTab === shortcut.id
                     ? 'border-emerald-600 bg-emerald-50 text-[#0A3B1E]'
                     : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/40'
@@ -366,7 +366,7 @@ export default function PlatformShowcase() {
               >
                 <div className="flex items-center gap-2">
                   <Icon className={`h-4 w-4 shrink-0 ${isDomainActive ? 'text-amber-300' : 'text-[#0A3B1E]'}`} />
-                  <span className={`text-xs font-semibold ${isDomainActive ? 'text-white' : 'text-slate-800'}`}>
+                  <span className={`truncate text-xs font-semibold ${isDomainActive ? 'text-white' : 'text-slate-800'}`}>
                     {dom.label}
                   </span>
                 </div>
@@ -392,7 +392,7 @@ export default function PlatformShowcase() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
                   isActive
                     ? 'bg-emerald-100 text-[#0A3B1E] font-semibold ring-1 ring-emerald-300'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'

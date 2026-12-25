@@ -351,18 +351,18 @@ export function CompetitorAbsorberSuite({
           <table className="w-full min-w-[980px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 font-mono text-[10px] uppercase tracking-wider text-slate-600">
-                <th className="px-3.5 py-3 font-bold">Platform</th>
-                <th className="px-2.5 py-3 text-center">AI/Leaf</th>
-                <th className="px-2.5 py-3 text-center">Inputs</th>
-                <th className="px-2.5 py-3 text-center">IoT/VRA</th>
-                <th className="px-2.5 py-3 text-center">EUDR/Sat</th>
-                <th className="px-2.5 py-3 text-center">Cold/WHR</th>
-                <th className="px-2.5 py-3 text-center">ONDC/B2B</th>
-                <th className="px-2.5 py-3 text-center">T+0 Fin</th>
-                <th className="px-2.5 py-3 text-center">Parametric</th>
-                <th className="px-2.5 py-3 text-center">Anti-Glut</th>
-                <th className="px-2.5 py-3 text-center">Solar MW</th>
-                <th className="px-3.5 py-3 text-right">Test in RICE</th>
+                <th className="whitespace-nowrap px-3.5 py-3 font-bold">Platform</th>
+                <th className="whitespace-nowrap px-2 py-3 text-center">AI/Leaf</th>
+                <th className="whitespace-nowrap px-2 py-3 text-center">Inputs</th>
+                <th className="whitespace-nowrap px-2 py-3 text-center">IoT/VRA</th>
+                <th className="whitespace-nowrap px-2 py-3 text-center">EUDR/Sat</th>
+                <th className="whitespace-nowrap px-2 py-3 text-center">Cold/WHR</th>
+                <th className="whitespace-nowrap px-2 py-3 text-center">ONDC/B2B</th>
+                <th className="whitespace-nowrap px-2 py-3 text-center">T+0 Fin</th>
+                <th className="whitespace-nowrap px-2 py-3 text-center">Parametric</th>
+                <th className="whitespace-nowrap px-2 py-3 text-center">Anti-Glut</th>
+                <th className="whitespace-nowrap px-2 py-3 text-center">Solar MW</th>
+                <th className="whitespace-nowrap px-3.5 py-3 text-right">Test in RICE</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -406,7 +406,7 @@ export function CompetitorAbsorberSuite({
                     <button
                       type="button"
                       onClick={() => setTab(row.absorbedIntoTab)}
-                      className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-[10px] font-bold text-[#0A3B1E] hover:bg-emerald-100 transition"
+                      className="whitespace-nowrap rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-[10px] font-bold text-[#0A3B1E] hover:bg-emerald-100 transition"
                     >
                       {row.absorbedLabel} ↓
                     </button>

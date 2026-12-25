@@ -200,7 +200,7 @@ export default function CommandPalette() {
         aria-label="Open quick command palette"
       >
         <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-        <span className="hidden xl:inline">Search...</span>
+        <span className="hidden xl:inline">Search</span>
         <kbd className="inline-flex items-center gap-0.5 rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
           <Command className="h-2.5 w-2.5" />K
         </kbd>

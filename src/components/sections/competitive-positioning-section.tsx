@@ -184,22 +184,22 @@ const BATTLE_CARDS: Record<
 function CellStatus({ state }: { state: 'yes' | 'partial' | 'no' }) {
   if (state === 'yes') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#0F5132]">
-        <Check className="h-3.5 w-3.5" />
+      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#0F5132]">
+        <Check className="h-3.5 w-3.5 shrink-0" />
         Included
       </span>
     );
   }
   if (state === 'partial') {
     return (
-      <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 font-mono text-[11px] font-medium text-amber-800">
+      <span className="inline-flex items-center whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-0.5 font-mono text-[11px] font-medium text-amber-800">
         Siloed / Partial
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-400">
-      <Minus className="h-3.5 w-3.5" />
+    <span className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-[11px] text-slate-400">
+      <Minus className="h-3.5 w-3.5 shrink-0" />
       Missing
     </span>
   );
@@ -245,10 +245,10 @@ export default function CompetitivePositioningSection() {
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/80 font-mono text-[11px] uppercase tracking-wider text-slate-500">
                   <th className="px-5 py-3.5 font-semibold">Smallholder Journey Stage</th>
-                  <th className="px-4 py-3.5 font-medium">Advisory Apps</th>
-                  <th className="px-4 py-3.5 font-medium">Input E-Com</th>
-                  <th className="px-4 py-3.5 font-medium">B2B Aggregators</th>
-                  <th className="bg-emerald-50/70 px-5 py-3.5 font-semibold text-[#0F5132]">
+                  <th className="whitespace-nowrap px-4 py-3.5 font-medium">Advisory Apps</th>
+                  <th className="whitespace-nowrap px-4 py-3.5 font-medium">Input E-Com</th>
+                  <th className="whitespace-nowrap px-4 py-3.5 font-medium">B2B Aggregators</th>
+                  <th className="whitespace-nowrap bg-emerald-50/70 px-5 py-3.5 font-semibold text-[#0F5132]">
                     RICE Bharat OS
                   </th>
                 </tr>

@@ -98,15 +98,15 @@ export default function HeroSection() {
   const active = PERSONA_MODES[persona];
 
   return (
-    <section className="relative overflow-hidden border-b border-slate-900/10 bg-[#091912] py-16 text-white sm:py-24">
+    <section className="relative overflow-hidden border-b border-slate-900/10 bg-[#061810] py-10 text-white sm:py-12">
       {/* Uploaded Agricultural Field Background */}
       <img
         src="/images/hero-field.jpg"
         alt="Sunlit green crop rows across Indian farmland"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-55"
       />
-      {/* Calibrated deep chlorophyll + warm dusk readability scrim */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#06281B]/88 via-[#0A2218]/76 to-[#06140E]/92" />
+      {/* High-contrast deep forest gradient scrim for crisp mobile & desktop legibility */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#04180F]/92 via-[#072417]/82 to-[#04120C]/95" />
 
       <div key={lang} className="rice-lang-fade relative z-10 mx-auto max-w-4xl px-4 text-center sm:px-6">
         <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-[#0A3B1E]/75 px-3.5 py-1 text-xs font-medium text-amber-100 backdrop-blur-md">
@@ -148,19 +148,19 @@ export default function HeroSection() {
           })}
         </div>
 
-        <h1 className="mt-6 text-3xl font-semibold tracking-tight text-white drop-shadow-sm sm:text-6xl sm:leading-[1.08]">
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-white drop-shadow-sm sm:text-5xl sm:leading-[1.08]">
           {isTe ? active.headlineTe : active.headlineEn}
         </h1>
 
-        <p className="mx-auto mt-3 font-mono text-xs font-semibold tracking-wide text-amber-300 sm:text-sm">
+        <p className="mx-auto mt-3 inline-block rounded-lg border border-amber-300/25 bg-black/45 px-3.5 py-1 font-mono text-xs font-semibold tracking-wide text-amber-200 backdrop-blur-sm sm:text-sm">
           {isTe ? active.kickerTe : active.kickerEn}
         </p>
 
-        <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-amber-50/90 sm:text-lg">
+        <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-100 sm:text-base">
           {isTe ? active.subtextTe : active.subtextEn}
         </p>
 
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
           <Button
             asChild
             size="lg"
@@ -200,7 +200,7 @@ export default function HeroSection() {
         </div>
 
         {/* 3-tier Enterprise KPI Bar */}
-        <div className="mx-auto mt-12 grid max-w-3xl grid-cols-2 gap-4 rounded-2xl border border-amber-300/20 bg-black/45 p-5 backdrop-blur-md sm:grid-cols-4 sm:gap-6">
+        <div className="mx-auto mt-8 grid max-w-3xl grid-cols-2 gap-4 rounded-2xl border border-amber-300/25 bg-black/55 p-4 backdrop-blur-md sm:grid-cols-4 sm:gap-5">
           <div className="text-left sm:text-center">
             <div className="font-mono text-[10px] font-medium uppercase tracking-widest text-amber-300/90">
               {isTe ? 'నెట్‌వర్క్' : 'Network'}

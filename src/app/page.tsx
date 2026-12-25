@@ -9,6 +9,7 @@ import CompetitivePositioningSection from '@/components/sections/competitive-pos
 import { VentureThesisStudio } from '@/components/sections/venture-thesis-studio';
 import { InvestorDataRoom } from '@/components/sections/investor-data-room';
 import { IndiaAgriRevolutionAtlas } from '@/components/sections/india-agri-revolution-atlas';
+import { StateUserWorkflowsSupabase } from '@/components/sections/state-user-workflows-supabase';
 import {
   HowItWorksSection,
   MissionAndImprovementsSection,
@@ -29,19 +30,19 @@ export default function HomePage() {
 
       {/* Executive Quick-Jump Strip */}
       <div className="border-b border-slate-200 bg-white/95 py-2.5 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 sm:px-6 text-xs">
-          <div className="flex flex-wrap items-center gap-1.5 font-medium text-slate-600">
-            <a href="#platform" className="rounded-md px-2.5 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Live 25-Workspace OS</a>
-            <a href="#india-revolution" className="rounded-md px-2.5 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">15-Zone India Atlas</a>
-            <a href="#venture-thesis" className="rounded-md px-2.5 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">60s Voice Wedge</a>
-            <a href="#investor-room" className="rounded-md px-2.5 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Investor Data Room</a>
-            <a href="#traction" className="rounded-md px-2.5 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Unit Economics</a>
-            <a href="#pilot" className="rounded-md px-2.5 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Deploy Pilot</a>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 sm:px-6 text-[11px]">
+          <div className="flex flex-wrap items-center gap-1 font-medium text-slate-600">
+            <a href="#platform" className="whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Live 25-Workspace OS</a>
+            <a href="#india-revolution" className="whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">15-Zone Atlas</a>
+            <a href="#workflows-supabase" className="whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">State/User Flows &amp; Supabase</a>
+            <a href="#investor-room" className="whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Investor Room</a>
+            <a href="#traction" className="whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Unit Economics</a>
+            <a href="#pilot" className="whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Deploy Pilot</a>
           </div>
-          <div className="flex items-center gap-2 font-mono text-[11px]">
-            <a href="/investors" className="rounded-md bg-[#0A3B1E] px-2.5 py-1 font-bold text-white hover:bg-[#082d17]">/investors Deck</a>
-            <a href="/digital-twin" className="rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">/digital-twin</a>
-            <a href="/mcp" className="rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">/mcp (47 Tools)</a>
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+            <a href="/investors" className="whitespace-nowrap rounded-md bg-[#0A3B1E] px-2.5 py-1 font-bold text-white hover:bg-[#082d17]">/investors Deck</a>
+            <a href="/digital-twin" className="whitespace-nowrap rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">/digital-twin</a>
+            <a href="/mcp" className="whitespace-nowrap rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">/mcp (47 Tools)</a>
           </div>
         </div>
       </div>
@@ -51,6 +52,9 @@ export default function HomePage() {
 
       {/* 2B. Pan-India 15 ICAR Agro-Climatic Zones & Multi-State Revolution Atlas */}
       <IndiaAgriRevolutionAtlas />
+
+      {/* 2C. State-Wise & User-Wise Guided Workflows + Live Mumbai Supabase OS */}
+      <StateUserWorkflowsSupabase />
 
       {/* 3. System Flow & Interactive Architecture / Decision Trees */}
       <HowItWorksSection />
