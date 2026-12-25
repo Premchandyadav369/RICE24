@@ -5,6 +5,7 @@ import { IndiaAgriRevolutionAtlas } from '@/components/sections/india-agri-revol
 import { EmbeddedFintechEngine } from '@/components/sections/embedded-fintech-engine';
 import TeamSection from '@/components/sections/team-section';
 import { PartnersAndPilotSection } from '@/components/sections/yc-sections';
+import { FaqAndContactSuite } from '@/components/sections/faq-contact-suite';
 
 export const metadata = {
   title: 'RICE Bharat — Institutional Investor Data Room & Capital Brief',
@@ -51,6 +52,8 @@ export default function InvestorsPage() {
 
       <TeamSection />
       <PartnersAndPilotSection />
+
+      <FaqAndContactSuite />
     </main>
   );
 }

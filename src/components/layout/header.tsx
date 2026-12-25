@@ -78,7 +78,7 @@ export default function Header() {
           <AuthSessionPill />
           <CommandPalette />
           <Link
-            href="/#pilot"
+            href="/#contact"
             className="whitespace-nowrap px-2 py-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
           >
             {isTe ? 'సంప్రదించండి' : 'Contact'}

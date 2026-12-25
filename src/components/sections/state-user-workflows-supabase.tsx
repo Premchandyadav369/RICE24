@@ -556,8 +556,8 @@ export function StateUserWorkflowsSupabase({
                 <div key={s.step} className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
                   <div>
                     <div className="flex items-center justify-between gap-1 font-mono text-[10px] font-bold">
-                      <span className="text-emerald-700">STEP {s.step}</span>
-                      <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-900 whitespace-nowrap">{s.metric}</span>
+                      <span className="text-emerald-700 whitespace-nowrap shrink-0">STEP {s.step}</span>
+                      <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-900 whitespace-nowrap truncate">{s.metric}</span>
                     </div>
                     <h4 className="mt-1.5 text-xs font-extrabold text-slate-900">{s.title}</h4>
                     <p className="mt-1 text-[11px] leading-relaxed text-slate-600">{s.detail(corridor)}</p>

@@ -62,6 +62,7 @@ test('Core production API routes & Investor Data Room exist cleanly', () => {
     'src/components/sections/competitor-absorber-suite.tsx',
     'src/components/sections/investor-moat-fortress.tsx',
     'src/components/sections/state-user-workflows-supabase.tsx',
+    'src/components/sections/faq-contact-suite.tsx',
   ];
   for (const rel of requiredFiles) {
     assert.equal(fs.existsSync(path.join(ROOT, rel)), true, `Missing required file: ${rel}`);

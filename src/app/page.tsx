@@ -10,6 +10,7 @@ import { VentureThesisStudio } from '@/components/sections/venture-thesis-studio
 import { InvestorDataRoom } from '@/components/sections/investor-data-room';
 import { IndiaAgriRevolutionAtlas } from '@/components/sections/india-agri-revolution-atlas';
 import { StateUserWorkflowsSupabase } from '@/components/sections/state-user-workflows-supabase';
+import { FaqAndContactSuite } from '@/components/sections/faq-contact-suite';
 import {
   HowItWorksSection,
   MissionAndImprovementsSection,
@@ -37,6 +38,7 @@ export default function HomePage() {
             <a href="#workflows-supabase" className="whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">State/User Flows &amp; Supabase</a>
             <a href="#investor-room" className="whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Investor Room</a>
             <a href="#traction" className="whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Unit Economics</a>
+            <a href="#faq" className="whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">FAQs &amp; Contact</a>
             <a href="#pilot" className="whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Deploy Pilot</a>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
@@ -84,6 +86,9 @@ export default function HomePage() {
 
       {/* 9. Partners & District Pilot Onboarding */}
       <PartnersAndPilotSection />
+
+      {/* 10. Direct Working FAQs & Live Contact Desk */}
+      <FaqAndContactSuite />
     </>
   );
 }

@@ -253,25 +253,25 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
             </div>
 
             {/* Institutional Proof Strip */}
-            <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4 border-t border-white/10 pt-5">
+            <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5 border-t border-white/10 pt-5">
               <div>
                 <div className="font-mono text-[10px] uppercase tracking-widest text-amber-300">Monetization Lift</div>
-                <div className="mt-1 font-mono text-2xl font-bold text-white">3.4x–4.2x</div>
+                <div className="mt-1 font-mono text-xl sm:text-2xl font-bold text-white whitespace-nowrap">3.4x–4.2x</div>
                 <div className="text-[11px] text-slate-300">Embedded Fintech vs Pure SaaS</div>
               </div>
               <div>
                 <div className="font-mono text-[10px] uppercase tracking-widest text-amber-300">Cluster Proof</div>
-                <div className="mt-1 font-mono text-2xl font-bold text-white">280 Farms</div>
+                <div className="mt-1 font-mono text-xl sm:text-2xl font-bold text-white whitespace-nowrap">280 Farms</div>
                 <div className="text-[11px] text-slate-300">₹10.1 Cr GMV / 600-acre block</div>
               </div>
               <div>
                 <div className="font-mono text-[10px] uppercase tracking-widest text-amber-300">AI Verification</div>
-                <div className="mt-1 font-mono text-xl sm:text-2xl font-bold text-emerald-300 whitespace-nowrap">13 / 13 · 47 Tools</div>
+                <div className="mt-1 font-mono text-lg sm:text-xl font-bold text-emerald-300 whitespace-nowrap">13 / 13 · 47 Tools</div>
                 <div className="text-[11px] text-slate-300">Live AgriBench &amp; MCP Gateway</div>
               </div>
               <div>
                 <div className="font-mono text-[10px] uppercase tracking-widest text-amber-300">Unit LTV : CAC</div>
-                <div className="mt-1 font-mono text-2xl font-bold text-white">6.8x</div>
+                <div className="mt-1 font-mono text-xl sm:text-2xl font-bold text-white whitespace-nowrap">6.8x</div>
                 <div className="text-[11px] text-slate-300">&lt;6 mo payback via FPO wedge</div>
               </div>
             </div>

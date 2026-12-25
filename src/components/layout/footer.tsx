@@ -37,6 +37,8 @@ export default function Footer() {
                 <li><Link href="/#how-it-works" className="hover:text-slate-900">End-to-End Flow</Link></li>
                 <li><Link href="/#traction" className="hover:text-slate-900">Unit Economics</Link></li>
                 <li><Link href="/#team" className="hover:text-slate-900">Founding Team</Link></li>
+                <li><Link href="/#faq" className="hover:text-slate-900">FAQs &amp; Support</Link></li>
+                <li><Link href="/#contact" className="hover:text-slate-900">Direct Contact Desk</Link></li>
                 <li><Link href="/#pilot" className="hover:text-slate-900">Book a Pilot</Link></li>
                 <li><a href="/llms.txt" className="font-mono text-[11px] hover:text-slate-900">llms.txt</a></li>
               </ul>
