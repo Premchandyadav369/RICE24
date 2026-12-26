@@ -56,6 +56,7 @@ test('Core production API routes & Investor Data Room exist cleanly', () => {
     'src/app/api/supabase/capabilities/route.ts',
     'src/app/investors/page.tsx',
     'src/lib/geo-shc-parser.ts',
+    'src/lib/countries.ts',
     'src/lib/offline-queue.ts',
     'src/lib/rice-persistent-store.ts',
     'src/lib/agritech-absorber-engine.ts',

@@ -16,6 +16,7 @@ interface SupabaseCapabilitiesSummary {
   fintech_underwriting?: number;
   pathology_audits?: number;
   agronomy_embeddings?: number;
+  user_profiles?: number;
   storage_buckets?: number;
   recent_workflows: Array<{
     id: string;
@@ -43,6 +44,7 @@ const FALLBACK_SUMMARY: SupabaseCapabilitiesSummary = {
   fintech_underwriting: 1,
   pathology_audits: 1,
   agronomy_embeddings: 2,
+  user_profiles: 0,
   storage_buckets: 3,
   recent_workflows: [
     {
@@ -68,7 +70,7 @@ export async function GET() {
     region: 'ap-south-1 (Mumbai)',
     projectRef: projectRefFromUrl,
     connected: Boolean(remote),
-    rlsEnabledTables: 11,
+    rlsEnabledTables: 12,
     storageBuckets: ['shc-scans', 'leaf-pathology', 'eudr-polygons'],
     realtimePublished: [
       'rice_workflow_runs',
@@ -78,11 +80,11 @@ export async function GET() {
       'rice_dpi_artifacts',
     ],
     capabilities: [
-      { key: 'Postgres + RLS', status: 'Live', detail: '11 dedicated RICE tables with Row-Level Security & private_rice config' },
+      { key: 'Postgres + RLS', status: 'Live', detail: '12 dedicated RICE tables with Row-Level Security & Auth triggers' },
+      { key: 'Supabase Auth (OTP)', status: 'Live', detail: 'Global Email OTP + 230+ country E.164 Phone OTP synced to rice_user_profiles' },
       { key: 'Supabase Realtime', status: 'Live', detail: '5 published WebSocket tables for crates, quotas, DPI & workflows' },
       { key: 'pgvector + PostGIS', status: 'Live', detail: '1536-dim agronomy memory embeddings + PostGIS 3.3 spatial geometry' },
-      { key: 'DPI & Fintech Ledger', status: 'Live', detail: 'AgriStack UFSI, ONDC:AGR10, EUDR & 70% e-NWR underwriting persistence' },
-      { key: '18 Atomic SQL RPCs', status: 'Live', detail: 'SECURITY DEFINER fixed search_path RPCs for Khata, WHR & Quotas' },
+      { key: '18 Atomic SQL RPCs', status: 'Live', detail: 'SECURITY DEFINER RPCs for DPI, Fintech e-NWR, Khata & Game-Theory' },
       { key: 'Storage Buckets (3)', status: 'Live', detail: 'Private shc-scans, leaf-pathology & eudr-polygons object buckets' },
     ],
     writeConfigured: cfg.writeConfigured,
