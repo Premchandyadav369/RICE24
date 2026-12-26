@@ -306,6 +306,14 @@ const PRESET_CALLS: Array<{
     subtitle: 'Agrivoltaics + Crops + Micro-Cold + WHR/Carbon split vector chart',
     defaultArgs: { scale_acres: 30 },
   },
+  {
+    id: 'quantum-qubo',
+    tool: 'optimize_cluster_qubo_quantum',
+    title: 'Quantum QPU · 12-Qubit QUBO Optimizer',
+    titleTe: 'క్వాంటం QPU · పంట & కోల్డ్-చైన్ ఆప్టిమైజర్',
+    subtitle: 'Solves Anti-Glut Crop / Cold-VRP Hamiltonian & emits OpenQASM 3.0 QAOA',
+    defaultArgs: { problem_type: 'crop_antiglut_qubo', qpu_target: 'local_ising_simulator', scale_acres: 30, lambda_glut_penalty: 1.4, annealing_sweeps: 180 },
+  },
 ];
 
 const STEM_LAB_MISSIONS: Array<{
@@ -891,17 +899,42 @@ export default function RiceMcpStudio() {
                 )}
 
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {Object.entries(env.data)
-                    .filter(([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean')
-                    .filter(([k]) => k !== 'svg')
-                    .slice(0, 6)
-                    .map(([k, v]) => (
+                  {(() => {
+                    const flatEntries = Object.entries(env.data).filter(
+                      ([k, v]) =>
+                        (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') &&
+                        !['svg', 'title', 'subtitle', 'openQasm3', 'qiskitPythonSnippet'].includes(k)
+                    );
+                    const metricObj =
+                      env.data.metrics && typeof env.data.metrics === 'object' && !Array.isArray(env.data.metrics)
+                        ? Object.entries(env.data.metrics as Record<string, unknown>).filter(
+                            ([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'
+                          )
+                        : [];
+                    return (metricObj.length > 0 ? metricObj : flatEntries).slice(0, 6).map(([k, v]) => (
                       <div key={k} className="rounded-xl border border-slate-200 bg-[#FAF8F2] p-3">
-                        <div className="truncate font-mono text-[10px] uppercase text-slate-500">{k}</div>
+                        <div className="truncate font-mono text-[10px] uppercase text-slate-500">{k.replace(/_/g, ' ')}</div>
                         <div className="mt-1 truncate text-sm font-bold tabular-nums text-slate-950">{String(v)}</div>
                       </div>
-                    ))}
+                    ));
+                  })()}
                 </div>
+
+                {typeof env.data.openQasm3 === 'string' && (
+                  <div className="rounded-2xl border border-indigo-200 bg-slate-950 p-4 text-xs text-indigo-100">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="font-mono text-[10px] font-bold uppercase text-indigo-300">
+                        OpenQASM 3.0 QAOA Circuit ({String(env.data.qubitsRequired ?? 12)} Qubits · p={String(env.data.qaoaDepthP ?? 2)})
+                      </span>
+                      <CopyTextButton
+                        text={String(env.data.openQasm3)}
+                        label="Copy QASM"
+                        ariaLabel="Copy OpenQASM 3.0 quantum circuit"
+                      />
+                    </div>
+                    <pre className="max-h-48 overflow-auto font-mono text-[10.5px] leading-relaxed">{String(env.data.openQasm3)}</pre>
+                  </div>
+                )}
 
                 {/* Live Vector SVG Visual Plot Card when returned by agridatakit.plotting tools */}
                 {typeof env.data.svg === 'string' && env.data.svg.startsWith('<svg') && (
