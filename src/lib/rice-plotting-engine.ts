@@ -22,7 +22,7 @@ const SLATE_600 = '#475569';
 const SLATE_400 = '#94A3B8';
 const SLATE_200 = '#E2E8F0';
 const CREAM_BG = '#FAF8F2';
-const FONT_SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif';
+const FONT_SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif";
 const FONT_MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
 function esc(val: unknown): string {
@@ -116,7 +116,7 @@ export function plotSoilHealthRadar(args: Record<string, unknown> = {}): RiceCha
   const title = `ICAR Soil Health Radar — ${location}`;
   const subtitle = `Composite Soil Index: ${overall}/100 (${rating}) · Green Solid = Plot · Amber Dashed = ICAR 85% Band`;
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 440" role="img">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="440" viewBox="0 0 720 440" role="img">` +
     `<defs>` +
     `<linearGradient id="soilRadarFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#10B981" stop-opacity="0.45"/><stop offset="100%" stop-color="#0A3B1E" stop-opacity="0.22"/></linearGradient>` +
     `</defs>` +
@@ -206,7 +206,7 @@ export function plotMandiNetWaterfall(args: Record<string, unknown> = {}): RiceC
   const title = `Mandi Net-Realization Waterfall — ${commodity}`;
   const subtitle = `Floating Q10 Thermal Spoilage vs RICE 10 km Solar Pre-Cooling (+₹${uplift.toLocaleString('en-IN')}/quintal)`;
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 390" role="img">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="390" viewBox="0 0 720 390" role="img">` +
     `<rect width="720" height="390" rx="18" fill="${CREAM_BG}" stroke="${SLATE_200}"/>` +
     `<rect x="0" y="0" width="720" height="76" rx="18" fill="${FOREST_DARK}"/>` +
     `<rect x="0" y="58" width="720" height="18" fill="${FOREST_DARK}"/>` +
@@ -270,7 +270,7 @@ export function plotVraPrescriptionChart(args: Record<string, unknown> = {}): Ri
   const title = `3-Zone VRA Nitrogen & Micro-Climate VPD — ${crop} (${acres} ac)`;
   const subtitle = `Tetens VPD: ${iot.vpdKpa} kPa · Fungal Risk: ${iot.fungalRiskScore}/100 (${iot.fungalRiskLevel}) · Water Saved: ${iot.waterSavedPct}%`;
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 390" role="img">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="390" viewBox="0 0 720 390" role="img">` +
     `<defs><linearGradient id="vraBarGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10B981"/><stop offset="100%" stop-color="#0A3B1E"/></linearGradient></defs>` +
     `<rect width="720" height="390" rx="18" fill="${CREAM_BG}" stroke="${SLATE_200}"/>` +
     `<rect x="0" y="0" width="720" height="76" rx="18" fill="${FOREST_DARK}"/>` +
@@ -353,7 +353,7 @@ export function plotClusterCashflowStack(args: Record<string, unknown> = {}): Ri
   const title = `4-Stack Pooled Block Value Flow (${acres}-Acre Scale)`;
   const subtitle = `Gross Annual Value: ₹${(total / 100000).toFixed(2)} L/yr · 100% Patta Land Title Retained by Farming Families`;
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 390" role="img">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="390" viewBox="0 0 720 390" role="img">` +
     `<rect width="720" height="390" rx="18" fill="${CREAM_BG}" stroke="${SLATE_200}"/>` +
     `<rect x="0" y="0" width="720" height="76" rx="18" fill="${FOREST_DARK}"/>` +
     `<rect x="0" y="58" width="720" height="18" fill="${FOREST_DARK}"/>` +
@@ -453,7 +453,7 @@ export function plotParametricRiskCurve(args: Record<string, unknown> = {}): Ric
   const title = `Parametric Index Payout Curve — ${triggerId}`;
   const subtitle = `Cover: ₹${Math.round(sumInsured).toLocaleString('en-IN')}/ac × ${acres} ac · Auto-settles in <48h UPI vs 180-day manual CCE`;
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" role="img">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="360" viewBox="0 0 720 360" role="img">` +
     `<defs><linearGradient id="payoutAreaGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#10B981" stop-opacity="0.12"/><stop offset="50%" stop-color="#F59E0B" stop-opacity="0.22"/><stop offset="100%" stop-color="#F43F5E" stop-opacity="0.32"/></linearGradient></defs>` +
     `<rect width="720" height="360" rx="18" fill="${CREAM_BG}" stroke="${SLATE_200}"/>` +
     `<rect x="0" y="0" width="720" height="76" rx="18" fill="${FOREST_DARK}"/>` +
@@ -539,7 +539,7 @@ export function plotQuboIsingEnergyLandscape(args: Record<string, unknown> = {})
   const title = `Quantum Ising / QUBO Convergence — ${q.qubitsRequired} Qubits (QAOA p=${q.qaoaDepthP})`;
   const subtitle = `Optimal Ground Energy H(x*)=${q.optimalIsingEnergy} vs Greedy=${q.greedyMonocropEnergy} · Cluster Profit Uplift: +₹${q.rupeeUpliftInr.toLocaleString('en-IN')}`;
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 380" role="img">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="380" viewBox="0 0 720 380" role="img">` +
     `<defs><linearGradient id="quboGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6366F1" stop-opacity="0.30"/><stop offset="100%" stop-color="#10B981" stop-opacity="0.06"/></linearGradient></defs>` +
     `<rect width="720" height="380" rx="18" fill="${CREAM_BG}" stroke="${SLATE_200}"/>` +
     `<rect x="0" y="0" width="720" height="76" rx="18" fill="${FOREST_DARK}"/>` +
