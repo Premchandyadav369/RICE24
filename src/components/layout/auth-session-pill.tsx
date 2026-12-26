@@ -3,8 +3,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
-  Globe2,
   KeyRound,
+  Lock,
   LogOut,
   Mail,
   Phone,
@@ -13,7 +13,8 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { ALL_COUNTRIES, isoToFlag } from '@/lib/countries';
+import { CountryFlag } from '@/components/ui/country-flag';
+import { ALL_COUNTRIES } from '@/lib/countries';
 
 interface SessionUser {
   id: string;
@@ -24,15 +25,52 @@ interface SessionUser {
   name: string;
   role: 'farmer' | 'fpo' | 'buyer' | 'investor';
   district: string;
-  channel: 'email' | 'phone';
-  provider: 'supabase_auth';
+  channel: 'email' | 'phone' | 'oauth';
+  provider: string;
+  encryption?: string;
 }
 
 interface ProviderStatus {
   emailOtpEnabled: boolean;
   phoneSmsEnabled: boolean;
   smsProvider: string | null;
+  oauth?: {
+    google: boolean;
+    github: boolean;
+  };
+  encryption?: string;
   projectRef: string;
+}
+
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.2 14.2c-.2-.7-.4-1.5-.4-2.2s.1-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C17.9 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c1-2.9 3.7-5 6.8-5z"
+      />
+    </svg>
+  );
+}
+
+function GithubIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 fill-current" aria-hidden="true">
+      <path d="M12 .5C5.6.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2.9-.3 1.9-.4 2.9-.4 1 0 2 .1 2.9.4 2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.4.5 12 .5z" />
+    </svg>
+  );
 }
 
 export default function AuthSessionPill() {
@@ -42,6 +80,8 @@ export default function AuthSessionPill() {
     emailOtpEnabled: true,
     phoneSmsEnabled: false,
     smsProvider: null,
+    oauth: { google: false, github: false },
+    encryption: 'AES-256-GCM+HKDF-SHA256',
     projectRef: 'etubeaexgiirbszlngbo',
   });
 
@@ -86,6 +126,18 @@ export default function AuthSessionPill() {
         if (d.authenticated && d.user) setUser(d.user);
       })
       .catch(() => {});
+
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      const notice = url.searchParams.get('auth_notice');
+      if (notice) {
+        setErr(notice);
+        setOpen(true);
+        url.searchParams.delete('auth_notice');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    }
+
     return () => {
       active = false;
     };
@@ -162,6 +214,18 @@ export default function AuthSessionPill() {
     }
   };
 
+  const handleOAuthStart = (provider: 'google' | 'github') => {
+    const nextPath = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/';
+    const qs = new URLSearchParams({
+      provider,
+      role,
+      country_iso: selectedCountry.iso,
+      dial_code: selectedCountry.dial,
+      next: nextPath,
+    });
+    window.location.href = `/api/auth/oauth?${qs.toString()}`;
+  };
+
   const handleRoleSwitch = async (nextRole: SessionUser['role']) => {
     if (!user) return;
     setBusy(true);
@@ -187,10 +251,6 @@ export default function AuthSessionPill() {
     setOpen(false);
   };
 
-  const triggerLabel = user
-    ? `${user.role.toUpperCase()} · ${isoToFlag(user.countryIso)} ${(user.email || user.phone || '').slice(0, 12)}`
-    : 'Supabase OTP';
-
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -202,8 +262,14 @@ export default function AuthSessionPill() {
               : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
           }`}
         >
-          <UserCheck className="h-3.5 w-3.5 text-emerald-700" />
-          <span className="max-w-[125px] truncate">{triggerLabel}</span>
+          {user ? (
+            <CountryFlag iso={user.countryIso} className="h-3 w-4" />
+          ) : (
+            <UserCheck className="h-3.5 w-3.5 text-emerald-700" />
+          )}
+          <span className="max-w-[125px] truncate">
+            {user ? `${user.role.toUpperCase()} · ${(user.email || user.phone || '').slice(0, 12)}` : 'Sign In / OTP'}
+          </span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 bg-white p-4 shadow-xl">
@@ -214,8 +280,9 @@ export default function AuthSessionPill() {
                 <ShieldCheck className="h-4 w-4 text-emerald-600" />
                 <span>Supabase Auth Verified</span>
               </div>
-              <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-800">
-                {isoToFlag(user.countryIso)} {user.countryIso}
+              <span className="inline-flex items-center gap-1.5 rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-800">
+                <CountryFlag iso={user.countryIso} className="h-3 w-4" />
+                {user.countryIso}
               </span>
             </div>
 
@@ -225,7 +292,11 @@ export default function AuthSessionPill() {
                 {user.email || user.phone}
               </div>
               <div className="font-mono text-[10px] text-slate-500">
-                UID: {user.id.slice(0, 8)}...{user.id.slice(-4)} · RLS Enforced
+                UID: {user.id.slice(0, 8)}...{user.id.slice(-4)} · {user.provider}
+              </div>
+              <div className="inline-flex items-center gap-1 font-mono text-[10px] text-emerald-800">
+                <Lock className="h-2.5 w-2.5" />
+                {user.encryption || 'AES-256-GCM+HKDF-SHA256'}
               </div>
             </div>
 
@@ -260,12 +331,15 @@ export default function AuthSessionPill() {
           <div className="space-y-3 text-xs">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <div className="font-bold text-slate-900">Global Supabase Auth OTP</div>
+                <div className="font-bold text-slate-900">Global Supabase Auth &amp; OAuth</div>
                 <div className="text-[10px] text-slate-500">
-                  Backed by <code className="font-mono">RICE-Bharat-OS</code> · 230+ Countries
+                  <code className="font-mono">RICE-Bharat-OS</code> · {ALL_COUNTRIES.length} Countries
                 </div>
               </div>
-              <Globe2 className="h-4 w-4 shrink-0 text-[#0A3B1E]" />
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-mono text-[9px] font-bold text-emerald-800">
+                <Lock className="h-2.5 w-2.5" />
+                AES-256-GCM
+              </span>
             </div>
 
             {/* Channel Switcher: Email OTP vs Global Phone SMS OTP */}
@@ -334,17 +408,20 @@ export default function AuthSessionPill() {
                   className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
                 />
 
-                {/* Searchable All-Country Picker (Always available so Email + Phone carry country_iso) */}
+                {/* Searchable All-Country Picker with Full-Color Bundled 4x3 SVG Flags */}
                 <div className="relative">
                   <button
                     type="button"
                     onClick={() => setShowCountryPicker((v) => !v)}
-                    className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-left text-xs font-medium text-slate-800 hover:border-slate-300"
+                    className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-left text-xs font-medium text-slate-800 hover:border-slate-300"
                   >
-                    <span className="truncate">
-                      {isoToFlag(selectedCountry.iso)} {selectedCountry.name} ({selectedCountry.dial})
+                    <span className="inline-flex min-w-0 items-center gap-2">
+                      <CountryFlag iso={selectedCountry.iso} name={selectedCountry.name} className="h-3.5 w-5" />
+                      <span className="truncate">
+                        {selectedCountry.name} ({selectedCountry.dial})
+                      </span>
                     </span>
-                    <span className="font-mono text-[10px] text-slate-500">All {ALL_COUNTRIES.length} ▾</span>
+                    <span className="shrink-0 font-mono text-[10px] text-slate-500">All {ALL_COUNTRIES.length} ▾</span>
                   </button>
 
                   {showCountryPicker && (
@@ -369,16 +446,17 @@ export default function AuthSessionPill() {
                               setShowCountryPicker(false);
                               setCountryQuery('');
                             }}
-                            className={`flex w-full cursor-pointer items-center justify-between rounded-md px-2 py-1 text-left text-[11px] ${
+                            className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-[11px] ${
                               c.iso === countryIso
                                 ? 'bg-emerald-50 font-bold text-[#0A3B1E]'
                                 : 'text-slate-700 hover:bg-slate-50'
                             }`}
                           >
-                            <span className="truncate">
-                              {isoToFlag(c.iso)} {c.name}
+                            <span className="inline-flex min-w-0 items-center gap-2">
+                              <CountryFlag iso={c.iso} name={c.name} className="h-3 w-4" />
+                              <span className="truncate">{c.name}</span>
                             </span>
-                            <span className="font-mono text-[10px] text-slate-500">{c.dial}</span>
+                            <span className="shrink-0 font-mono text-[10px] text-slate-500">{c.dial}</span>
                           </button>
                         ))}
                       </div>
@@ -397,8 +475,9 @@ export default function AuthSessionPill() {
                   />
                 ) : (
                   <div className="flex gap-1.5">
-                    <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 px-2 font-mono text-xs font-semibold text-slate-700">
-                      {selectedCountry.dial}
+                    <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 font-mono text-xs font-semibold text-slate-700">
+                      <CountryFlag iso={selectedCountry.iso} name={selectedCountry.name} className="h-3 w-4" />
+                      <span>{selectedCountry.dial}</span>
                     </div>
                     <input
                       type="tel"
@@ -421,6 +500,47 @@ export default function AuthSessionPill() {
                   <KeyRound className="h-3.5 w-3.5" />
                   <span>{busy ? 'Sending Supabase OTP...' : `Send ${channel === 'email' ? 'Email' : 'SMS'} OTP`}</span>
                 </button>
+
+                {/* OAuth 2.0 + PKCE S256 */}
+                <div className="pt-1">
+                  <div className="mb-2 flex items-center gap-2 text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                    <span className="h-px flex-1 bg-slate-200" />
+                    <span>Or OAuth 2.0 PKCE</span>
+                    <span className="h-px flex-1 bg-slate-200" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleOAuthStart('google')}
+                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-800 hover:bg-slate-50"
+                    >
+                      <GoogleIcon />
+                      <span>Google</span>
+                      <span
+                        className={`rounded px-1 text-[9px] ${
+                          providers.oauth?.google ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'
+                        }`}
+                      >
+                        {providers.oauth?.google ? 'Live' : 'Key'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOAuthStart('github')}
+                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-800 hover:bg-slate-50"
+                    >
+                      <GithubIcon />
+                      <span>GitHub</span>
+                      <span
+                        className={`rounded px-1 text-[9px] ${
+                          providers.oauth?.github ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'
+                        }`}
+                      >
+                        {providers.oauth?.github ? 'Live' : 'Key'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
               </form>
             ) : (
               <form onSubmit={handleVerifyOtp} className="space-y-2.5">

@@ -46,6 +46,8 @@ test('Pathology catalog keeps CIBRC banned-molecule hygiene', () => {
 test('Core production API routes & Investor Data Room exist cleanly', () => {
   const requiredFiles = [
     'src/app/api/auth/session/route.ts',
+    'src/app/api/auth/oauth/route.ts',
+    'src/app/api/auth/callback/route.ts',
     'src/app/api/whatsapp/webhook/route.ts',
     'src/app/api/fintech/underwrite/route.ts',
     'src/app/api/investors/ic-qa/route.ts',
@@ -57,6 +59,9 @@ test('Core production API routes & Investor Data Room exist cleanly', () => {
     'src/app/investors/page.tsx',
     'src/lib/geo-shc-parser.ts',
     'src/lib/countries.ts',
+    'src/lib/crypto-seal.ts',
+    'src/lib/supabase-auth-server.ts',
+    'src/components/ui/country-flag.tsx',
     'src/lib/offline-queue.ts',
     'src/lib/rice-persistent-store.ts',
     'src/lib/agritech-absorber-engine.ts',
