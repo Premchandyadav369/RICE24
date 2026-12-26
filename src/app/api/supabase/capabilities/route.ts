@@ -12,6 +12,11 @@ interface SupabaseCapabilitiesSummary {
   farm_events: number;
   khata_entries: number;
   workflow_runs: number;
+  dpi_artifacts?: number;
+  fintech_underwriting?: number;
+  pathology_audits?: number;
+  agronomy_embeddings?: number;
+  storage_buckets?: number;
   recent_workflows: Array<{
     id: string;
     state_code: string;
@@ -29,11 +34,16 @@ const FALLBACK_SUMMARY: SupabaseCapabilitiesSummary = {
   chambers: 5,
   cluster_intents: 7,
   operations: 1,
-  pilots: 0,
+  pilots: 1,
   farm_twins: 2,
   farm_events: 1,
   khata_entries: 4,
-  workflow_runs: 3,
+  workflow_runs: 4,
+  dpi_artifacts: 3,
+  fintech_underwriting: 1,
+  pathology_audits: 1,
+  agronomy_embeddings: 2,
+  storage_buckets: 3,
   recent_workflows: [
     {
       id: 'wf-ap-farmer-01',
@@ -44,27 +54,36 @@ const FALLBACK_SUMMARY: SupabaseCapabilitiesSummary = {
       crop: 'Tomato',
       acres: 2.4,
       projected_value_inr: 104832,
-      created_at: '2026-12-25T04:00:00.000Z',
+      created_at: '2026-12-25T04:57:56.179212+00:00',
     },
   ],
 };
 
 export async function GET() {
   const cfg = getSupabaseConfig();
+  const projectRefFromUrl = cfg.url.match(/^https:\/\/([a-z0-9]+)\.supabase\.co/i)?.[1] || 'etubeaexgiirbszlngbo';
   const remote = await callRiceRpc<SupabaseCapabilitiesSummary>('rice_get_capabilities_summary');
   return NextResponse.json({
+    projectName: 'RICE-Bharat-OS (Dedicated)',
     region: 'ap-south-1 (Mumbai)',
-    projectRef: 'wqqncnoqwoojmxdwvhai',
+    projectRef: projectRefFromUrl,
     connected: Boolean(remote),
-    rlsEnabledTables: 8,
-    realtimePublished: ['rice_workflow_runs', 'rice_operations'],
+    rlsEnabledTables: 11,
+    storageBuckets: ['shc-scans', 'leaf-pathology', 'eudr-polygons'],
+    realtimePublished: [
+      'rice_workflow_runs',
+      'rice_operations',
+      'rice_chambers',
+      'rice_cluster_intents',
+      'rice_dpi_artifacts',
+    ],
     capabilities: [
-      { key: 'Postgres + RLS', status: 'Live', detail: '8 multi-tenant tables with Row-Level Security & SECURITY DEFINER RPCs' },
-      { key: 'Supabase Realtime', status: 'Live', detail: 'Instant WebSocket broadcast for crate reservations & workflow steps' },
-      { key: 'pgvector Embeddings', status: 'Ready', detail: '1536-dim market/agronomy semantic similarity search (market_event_embeddings)' },
-      { key: 'Auth & DPDP Consent', status: 'Live', detail: 'Role-scoped farmer, FPO & buyer authentication with consent ledger' },
-      { key: 'Edge / RPC Functions', status: 'Live', detail: '14 atomic SQL RPCs (WHR locks, Khata P&L, Game-Theory quota)' },
-      { key: 'Storage & Audit Logs', status: 'Ready', detail: 'Soil Health Card scans, leaf pathology images & EUDR polygon archives' },
+      { key: 'Postgres + RLS', status: 'Live', detail: '11 dedicated RICE tables with Row-Level Security & private_rice config' },
+      { key: 'Supabase Realtime', status: 'Live', detail: '5 published WebSocket tables for crates, quotas, DPI & workflows' },
+      { key: 'pgvector + PostGIS', status: 'Live', detail: '1536-dim agronomy memory embeddings + PostGIS 3.3 spatial geometry' },
+      { key: 'DPI & Fintech Ledger', status: 'Live', detail: 'AgriStack UFSI, ONDC:AGR10, EUDR & 70% e-NWR underwriting persistence' },
+      { key: '18 Atomic SQL RPCs', status: 'Live', detail: 'SECURITY DEFINER fixed search_path RPCs for Khata, WHR & Quotas' },
+      { key: 'Storage Buckets (3)', status: 'Live', detail: 'Private shc-scans, leaf-pathology & eudr-polygons object buckets' },
     ],
     writeConfigured: cfg.writeConfigured,
     summary: remote ?? FALLBACK_SUMMARY,

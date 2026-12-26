@@ -7,6 +7,7 @@ import {
   type VisionPixelHints,
 } from '@/lib/plant-pathology-catalog';
 import { getEnvKey } from '@/lib/env';
+import { logPathologyAuditAsync } from '@/lib/rice-persistent-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -400,6 +401,15 @@ Reply ONLY as valid JSON with keys:
     }
 
     // 4. Complete PlantVillage + IP102 + ICAR 28-Protocol Deterministic Atlas Fallback (Zero Failure)
+    void logPathologyAuditAsync({
+      id: `PATH-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      crop: catalogMatch.crop,
+      pathogenOrPest: catalogMatch.pathogen,
+      lesionPct: visionHints?.lesionAreaPct ?? 0,
+      severity: computedSeverity,
+      cibrcCleared: true,
+      phiDaysRemaining: catalogMatch.phiDays,
+    });
     return NextResponse.json({
       status: 'plantvillage-ip102-atlas',
       model: `PlantVillage + IP102 Deterministic CV & IPM (${PLANT_PATHOLOGY_CATALOG.length} Protocols)`,

@@ -299,50 +299,52 @@ const USER_WORKFLOWS: Record<
     icon: Database,
     tagline: 'Mumbai (ap-south-1) Supabase Postgres, RLS, Realtime, pgvector & 14 Atomic SQL RPCs.',
     steps: [
-      {
-        step: '01',
-        title: 'Multi-Tenant Postgres + RLS',
-        detail: () => '8 RICE production tables (chambers, intents, twins, events, khata, pilots, ops, workflows) protected by Row-Level Security.',
-        metric: '8 RLS Tables',
-        targetTab: 'competitor-os',
-      },
-      {
-        step: '02',
-        title: 'Supabase Realtime Broadcasts',
-        detail: () => 'Instant pub-sub streaming when cold crates are reserved or state/user workflow checkpoints execute.',
-        metric: 'WebSocket Live',
-        targetTab: 'customer-ops',
-      },
-      {
-        step: '03',
-        title: 'Atomic SECURITY DEFINER RPCs',
-        detail: () => 'Serverless writes (Khata, WHR crate locks, cluster quotas) validate secret + atomic transactions inside Postgres.',
-        metric: '14 SQL RPCs',
-        targetTab: 'khata',
-      },
-      {
-        step: '04',
-        title: 'pgvector Semantic Agri Memory',
-        detail: () => '1536-dim market_event_embeddings table supports cosine retrieval across mandi shocks & advisories.',
-        metric: 'vector ext Live',
-        targetTab: 'ontology',
-      },
-      {
-        step: '05',
-        title: 'Auth, Offline Sync & Storage',
-        detail: () => 'Role-based OTP sessions + IndexedDB offline queue replaying cleanly into Supabase on 2G reconnect.',
-        metric: 'Offline → Cloud',
-        targetTab: 'decision',
-      },
+  {
+    step: '01',
+    title: 'Multi-Tenant Postgres + RLS',
+    detail: () => '11 dedicated RICE tables (chambers, intents, twins, khata, DPI, fintech, pathology, workflows) protected by Row-Level Security.',
+    metric: '11 RLS Tables',
+    targetTab: 'competitor-os',
+  },
+  {
+    step: '02',
+    title: 'Supabase Realtime Broadcasts',
+    detail: () => '5 WebSocket streams broadcast live cold crate locks, quotas, DPI artifacts & state/user workflows.',
+    metric: '5 Live Streams',
+    targetTab: 'customer-ops',
+  },
+  {
+    step: '03',
+    title: 'Atomic SECURITY DEFINER RPCs',
+    detail: () => 'Serverless writes (Khata, WHR locks, DPI consent, fintech, quotas) validate private_rice secret inside Postgres.',
+    metric: '18 SQL RPCs',
+    targetTab: 'khata',
+  },
+  {
+    step: '04',
+    title: 'pgvector + PostGIS Spatial',
+    detail: () => '1536-dim rice_agronomy_embeddings cosine search + PostGIS 3.3 spatial polygon validation for EUDR.',
+    metric: 'vector + GIS',
+    targetTab: 'ontology',
+  },
+  {
+    step: '05',
+    title: 'Auth, Offline Sync & 3 Buckets',
+    detail: () => 'Role-based sessions + private Storage buckets (shc-scans, leaf-pathology, eudr-polygons) + offline 2G sync.',
+    metric: '3 Buckets Live',
+    targetTab: 'decision',
+  },
     ],
   },
 };
 
 interface SupabaseCapPayload {
+  projectName?: string;
   region: string;
   projectRef: string;
   connected: boolean;
   rlsEnabledTables: number;
+  storageBuckets?: string[];
   realtimePublished: string[];
   capabilities: Array<{ key: string; status: string; detail: string }>;
   summary: {
@@ -354,6 +356,11 @@ interface SupabaseCapPayload {
     farm_events: number;
     khata_entries: number;
     workflow_runs: number;
+    dpi_artifacts?: number;
+    fintech_underwriting?: number;
+    pathology_audits?: number;
+    agronomy_embeddings?: number;
+    storage_buckets?: number;
     recent_workflows: Array<{
       id: string;
       state_code: string;
@@ -602,18 +609,18 @@ export function StateUserWorkflowsSupabase({
                 </h3>
               </div>
               <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-200">
-                Project: {supa?.projectRef ?? 'wqqncnoqwoojmxdwvhai'}
+                RICE-Bharat-OS · {supa?.projectRef ?? 'etubeaexgiirbszlngbo'}
               </span>
             </div>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {(supa?.capabilities ?? [
-                { key: 'Postgres + RLS', status: 'Live', detail: '8 multi-tenant tables with Row-Level Security & SECURITY DEFINER RPCs' },
-                { key: 'Supabase Realtime', status: 'Live', detail: 'Instant WebSocket broadcast for crate reservations & workflow steps' },
-                { key: 'pgvector Embeddings', status: 'Ready', detail: '1536-dim market/agronomy semantic similarity search (market_event_embeddings)' },
-                { key: 'Auth & DPDP Consent', status: 'Live', detail: 'Role-scoped farmer, FPO & buyer authentication with consent ledger' },
-                { key: 'Edge / RPC Functions', status: 'Live', detail: '14 atomic SQL RPCs (WHR locks, Khata P&L, Game-Theory quota)' },
-                { key: 'Storage & Audit Logs', status: 'Ready', detail: 'Soil Health Card scans, leaf pathology images & EUDR polygon archives' },
+                { key: 'Postgres + RLS', status: 'Live', detail: '11 dedicated RICE tables with Row-Level Security & private_rice config' },
+                { key: 'Supabase Realtime', status: 'Live', detail: '5 published WebSocket tables for crates, quotas, DPI & workflows' },
+                { key: 'pgvector + PostGIS', status: 'Live', detail: '1536-dim agronomy memory embeddings + PostGIS 3.3 spatial geometry' },
+                { key: 'DPI & Fintech Ledger', status: 'Live', detail: 'AgriStack UFSI, ONDC:AGR10, EUDR & 70% e-NWR underwriting persistence' },
+                { key: '18 Atomic SQL RPCs', status: 'Live', detail: 'SECURITY DEFINER fixed search_path RPCs for Khata, WHR & Quotas' },
+                { key: 'Storage Buckets (3)', status: 'Live', detail: 'Private shc-scans, leaf-pathology & eudr-polygons object buckets' },
               ]).map((cap) => (
                 <div key={cap.key} className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
                   <div className="flex items-center justify-between gap-2">
@@ -628,12 +635,13 @@ export function StateUserWorkflowsSupabase({
             </div>
 
             {/* Live Table Counters */}
-            <div className="mt-4 grid grid-cols-4 gap-2 border-t border-white/10 pt-4 font-mono text-center">
+            <div className="mt-4 grid grid-cols-5 gap-2 border-t border-white/10 pt-4 font-mono text-center">
               {[
                 { label: 'Chambers', val: supa?.summary.chambers ?? 5 },
                 { label: 'Quotas', val: supa?.summary.cluster_intents ?? 7 },
-                { label: 'Khata Rows', val: supa?.summary.khata_entries ?? 4 },
-                { label: 'Workflow Runs', val: supa?.summary.workflow_runs ?? 3 },
+                { label: 'DPI / Fin', val: (supa?.summary.dpi_artifacts ?? 3) + (supa?.summary.fintech_underwriting ?? 1) },
+                { label: 'Buckets', val: supa?.summary.storage_buckets ?? 3 },
+                { label: 'Workflows', val: supa?.summary.workflow_runs ?? 4 },
               ].map((stat) => (
                 <div key={stat.label} className="rounded-xl bg-white/[0.04] p-2.5">
                   <div className="text-base font-extrabold text-amber-300">{stat.val}</div>

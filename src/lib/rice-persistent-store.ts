@@ -401,3 +401,71 @@ export async function deleteKhataCloudAsync(id: string): Promise<boolean> {
   await callRiceWriteRpc('rice_delete_khata', { p_id: id });
   return true;
 }
+
+export async function logDpiArtifactAsync(input: {
+  id: string;
+  protocol: 'AgriStack-UFSI' | 'ONDC-AGR10' | 'EU-2023-1115-EUDR' | 'Verra-VM0042';
+  subjectRef: string;
+  stateCode?: string;
+  payload?: Record<string, unknown>;
+  status?: string;
+}): Promise<boolean> {
+  const cfg = getSupabaseConfig();
+  if (!cfg.writeConfigured) return false;
+  const res = await callRiceWriteRpc('rice_log_dpi_artifact', {
+    p_id: input.id,
+    p_protocol: input.protocol,
+    p_subject_ref: input.subjectRef,
+    p_state_code: input.stateCode || 'AP',
+    p_payload: input.payload || {},
+    p_status: input.status || 'VERIFIED',
+  });
+  return Boolean(res);
+}
+
+export async function logFintechUnderwriteAsync(input: {
+  id: string;
+  farmOrHubRef: string;
+  instrumentType: 'ENWR_WHR_70' | 'PARAMETRIC_CLAIM' | 'UPI_SPLIT_ESCROW' | 'KCC_SCORE';
+  amountInr: number;
+  collateralRatio?: number;
+  status?: string;
+  metadata?: Record<string, unknown>;
+}): Promise<boolean> {
+  const cfg = getSupabaseConfig();
+  if (!cfg.writeConfigured) return false;
+  const res = await callRiceWriteRpc('rice_log_fintech_underwrite', {
+    p_id: input.id,
+    p_farm_or_hub_ref: input.farmOrHubRef,
+    p_instrument_type: input.instrumentType,
+    p_amount_inr: input.amountInr,
+    p_collateral_ratio: input.collateralRatio ?? null,
+    p_status: input.status || 'APPROVED',
+    p_metadata: input.metadata || {},
+  });
+  return Boolean(res);
+}
+
+export async function logPathologyAuditAsync(input: {
+  id: string;
+  crop: string;
+  pathogenOrPest: string;
+  lesionPct?: number;
+  severity?: string;
+  cibrcCleared?: boolean;
+  phiDaysRemaining?: number;
+}): Promise<boolean> {
+  const cfg = getSupabaseConfig();
+  if (!cfg.writeConfigured) return false;
+  const res = await callRiceWriteRpc('rice_log_pathology_audit', {
+    p_id: input.id,
+    p_crop: input.crop,
+    p_pathogen_or_pest: input.pathogenOrPest,
+    p_lesion_pct: input.lesionPct ?? 0,
+    p_severity: input.severity || 'Low',
+    p_cibrc_cleared: input.cibrcCleared ?? true,
+    p_phi_days_remaining: input.phiDaysRemaining ?? 0,
+    p_storage_object_path: null,
+  });
+  return Boolean(res);
+}

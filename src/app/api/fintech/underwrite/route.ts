@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logFintechUnderwriteAsync } from '@/lib/rice-persistent-store';
 
 export interface FintechUnderwriteInput {
   crop: string;
@@ -164,11 +165,25 @@ export async function POST(req: NextRequest) {
   try {
     const body = (await req.json().catch(() => ({}))) as Partial<FintechUnderwriteInput>;
     const sanitized = sanitizeInput(body);
+    const computed = computeUnderwriting(sanitized);
+    const persistedToSupabase = await logFintechUnderwriteAsync({
+      id: `FIN-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      farmOrHubRef: `${sanitized.crop} (${sanitized.acres} ac)`,
+      instrumentType: 'ENWR_WHR_70',
+      amountInr: computed.underwriting.whrCreditLimitInr,
+      collateralRatio: computed.underwriting.storedGrossValueInr > 0 ? Number((computed.underwriting.storedGrossValueInr / Math.max(1, computed.underwriting.whrCreditLimitInr)).toFixed(2)) : 1.43,
+      status: 'APPROVED',
+      metadata: {
+        riskGrade: computed.underwriting.riskGrade,
+        netFarmerGainInr: computed.underwriting.netFarmerGainInr,
+      },
+    });
     return NextResponse.json({
       engine: 'rice-embedded-fintech-v1',
       status: 'underwritten',
+      persistedToSupabase,
       generatedAt: new Date().toISOString(),
-      ...computeUnderwriting(sanitized),
+      ...computed,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unable to compute underwriting decision';

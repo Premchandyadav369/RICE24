@@ -4263,6 +4263,14 @@ export async function callUpstreamOrServerless(
         limitations: ['Builds & validates standard AgriStack UFSI/DEPA envelopes locally; live FIU call requires state credentials.'],
         warnings: granted ? [] : ['Consent flag is false: downstream ULI credit or private record queries remain blocked.'],
       };
+      void callRiceWriteRpc('rice_log_dpi_artifact', {
+        p_id: artifactId,
+        p_protocol: 'AgriStack-UFSI',
+        p_subject_ref: `${masked} (${survey})`,
+        p_state_code: lgdState === '28' ? 'AP' : lgdState,
+        p_payload: { crop, areaAcres, purpose, uliReady: granted },
+        p_status: granted ? 'VERIFIED' : 'BLOCKED',
+      });
       break;
     }
     case 'build_ondc_beckn_agr10_payload': {
@@ -4363,6 +4371,14 @@ export async function callUpstreamOrServerless(
         limitations: ['Generates signed-ready Beckn v1.2.0 JSON locally; live ONDC broadcast requires subscriber keys.'],
         warnings: coldStored ? [] : ['Cold-chain flag disabled: perishable shelf-life window restricted to local mandis.'],
       };
+      void callRiceWriteRpc('rice_log_dpi_artifact', {
+        p_id: `ONDC-${txnId}`,
+        p_protocol: 'ONDC-AGR10',
+        p_subject_ref: `${commodity} ${qtyQtl}q`,
+        p_state_code: 'AP',
+        p_payload: { action, unitPriceInrPerQtl: priceQtl, coldStored, eudrCompliant },
+        p_status: 'VERIFIED',
+      });
       break;
     }
     default:
