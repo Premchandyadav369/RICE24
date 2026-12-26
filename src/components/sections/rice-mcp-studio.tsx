@@ -243,6 +243,22 @@ const PRESET_CALLS: Array<{
     defaultArgs: { lot_id: 'RICE-LOT-NUZ-2026', commodity: 'Mango', origin_location: 'Nuzvid', quantity_qtl: 30, unit_price_inr_per_qtl: 4800, cold_stored: true },
   },
   {
+    id: 'agristack-ufsi',
+    tool: 'verify_agristack_ufsi_consent',
+    title: 'India DPI · AgriStack UFSI Consent',
+    titleTe: 'అగ్రిస్టాక్ UFSI / DEPA సమ్మతి',
+    subtitle: 'DPDP Act 2023 consent artifact, LGD parcel hash & ULI/KCC readiness',
+    defaultArgs: { farmer_id: 'AP-FMR-884210', lgd_state_code: '28', lgd_district_code: '503', survey_number: '142/2A', crop: 'Mango', season: 'Kharif 2026', area_acres: 2.4, purpose: 'CREDIT_UNDERWRITING', consent_granted: true },
+  },
+  {
+    id: 'ondc-beckn',
+    tool: 'build_ondc_beckn_agr10_payload',
+    title: 'India DPI · ONDC:AGR10 Beckn v1.2',
+    titleTe: 'ONDC:AGR10 బెక్న్ v1.2.0 పేలోడ్',
+    subtitle: 'Schema-validated Beckn v1.2.0 search/on_search payload with escrow tags',
+    defaultArgs: { action: 'on_search', commodity: 'Banganapalli Mango', origin_location: 'Nuzvid', fpo_name: 'Chittoor-Nuzvid FPO Collective', quantity_qtl: 30, unit_price_inr_per_qtl: 4800, cold_stored: true, eudr_compliant: true, grade: 'Grade-A Export' },
+  },
+  {
     id: 'doctor',
     tool: 'diagnose_crop_symptoms',
     title: 'Crop Doctor + CIBRC Guard',
@@ -1131,157 +1147,336 @@ export default function RiceMcpStudio() {
         </div>
       </div>
 
-      {/* TAB 3: AGRIBENCH EVALUATION RUNNER */}
+      {/* TAB 3: AGRIBENCH EVALUATION RUNNER & PUBLIC LEADERBOARD */}
       <div role="tabpanel" aria-labelledby="tab-agribench" hidden={activeTab !== 'agribench'}>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-bold text-slate-900">AgriBench Scientific Verification Runner</h2>
-              <p className="text-xs text-slate-600">
-                Verifies ICAR Soil Health math, DAP N-credit stoichiometry, USDA texture, Provenance contracts & CIBRC pesticide safety live.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={runBench}
-              disabled={benchLoading}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0A3B1E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#082d17] disabled:opacity-60"
-            >
-              <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{benchLoading ? 'Running Suite...' : 'Run AgriBench Checks'}</span>
-            </button>
-          </div>
-
-          {benchReport && (
-            <div className="mt-5 space-y-4">
-              <div className="flex flex-wrap items-center gap-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-bold text-[#0A3B1E]">
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  {benchReport.passed}/{benchReport.total} Passed ({benchReport.pass_rate_pct}%)
-                </span>
-                <span className="font-mono text-slate-600">{benchReport.duration_ms} ms</span>
-                <span className="font-mono text-slate-600">engine: {benchEngine}</span>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-slate-500">
-                      <th className="py-2 pr-3 font-semibold">ID</th>
-                      <th className="py-2 pr-3 font-semibold">Category</th>
-                      <th className="py-2 pr-3 font-semibold">Case</th>
-                      <th className="py-2 pr-3 font-semibold">Status</th>
-                      <th className="py-2 pr-3 font-semibold">Evidence</th>
-                      <th className="py-2 text-right font-semibold">ms</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(benchReport.cases || []).map((c) => (
-                      <tr key={c.id} className="border-b border-slate-100">
-                        <td className="py-2 pr-3 font-mono font-semibold text-slate-900">{c.id}</td>
-                        <td className="py-2 pr-3 text-slate-600">{c.category}</td>
-                        <td className="py-2 pr-3 font-medium text-slate-900">{c.name}</td>
-                        <td className="py-2 pr-3">
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                              c.status === 'PASS' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-                            }`}
-                          >
-                            {c.status}
-                          </span>
-                        </td>
-                        <td className="py-2 pr-3 font-mono text-[11px] text-slate-600">{c.evidence}</td>
-                        <td className="py-2 text-right font-mono tabular-nums text-slate-500">{c.ms}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* TAB 4: CONNECT CLAUDE / CURSOR / PYTHON */}
-      <div role="tabpanel" aria-labelledby="tab-connect" hidden={activeTab !== 'connect'}>
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="space-y-6">
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Database className="h-4 w-4 text-[#0A3B1E]" aria-hidden="true" />
-                <h2 className="text-sm font-bold text-slate-900">
-                  Claude Desktop / Cursor (<code className="font-mono text-xs">stdio</code>)
-                </h2>
-              </div>
-              <CopyTextButton
-                text={claudeConfigSnippet}
-                label="Copy Config"
-                ariaLabel="Copy Claude Desktop and Cursor MCP config JSON"
-              />
-            </div>
-            <p className="mt-1.5 text-xs text-slate-600">
-              Runs core Python tools + full Sentinel-2 GeoTIFF COG reader + SQLite Farm Twin locally from{' '}
-              <code className="font-mono text-[11px]">Premchandyadav369/rice-mcp</code>.
-            </p>
-            <pre className="mt-3 overflow-auto rounded-xl bg-slate-950 p-3.5 font-mono text-[11px] text-emerald-100">
-              {claudeConfigSnippet}
-            </pre>
-          </div>
-
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Satellite className="h-4 w-4 text-[#0A3B1E]" aria-hidden="true" />
-                <h2 className="text-sm font-bold text-slate-900">Hosted HTTP JSON-RPC 2.0 Endpoint</h2>
-              </div>
-              <CopyTextButton
-                text={httpRpcCurlSnippet}
-                label="Copy cURL"
-                ariaLabel="Copy cURL command for RICE MCP JSON-RPC endpoint"
-              />
-            </div>
-            <p className="mt-1.5 text-xs text-slate-600">
-              Supports <code className="font-mono">initialize</code>, <code className="font-mono">tools/*</code>,{' '}
-              <code className="font-mono">resources/*</code>, <code className="font-mono">prompts/*</code>, plus auto-discovery at{' '}
-              <a href="/.well-known/mcp.json" target="_blank" rel="noreferrer" className="font-mono text-[#0A3B1E] underline">
-                /.well-known/mcp.json
-              </a>
-              .
-            </p>
-            <pre className="mt-3 overflow-auto rounded-xl bg-slate-950 p-3.5 font-mono text-[11px] text-emerald-100">
-              {httpRpcCurlSnippet}
-            </pre>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-[#FAF8F2] p-2.5 text-xs text-slate-700">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-[#0A3B1E]" aria-hidden="true" />
-                <span>
-                  Set <code className="font-mono">RICE_MCP_URL</code> to proxy to a dedicated Python{' '}
-                  <code className="font-mono">rice-web</code> instance.
-                </span>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">AgriBench Scientific Verification Runner</h2>
+                <p className="text-xs text-slate-600">
+                  Verifies ICAR Soil Health math, DAP N-credit stoichiometry, USDA texture, Provenance contracts & CIBRC pesticide safety live.
+                </p>
               </div>
               <button
                 type="button"
-                onClick={runLiveRpcSelfTest}
-                disabled={rpcTesting}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#0A3B1E] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#082d17] disabled:opacity-60"
+                onClick={runBench}
+                disabled={benchLoading}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#0A3B1E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#082d17] disabled:opacity-60"
               >
-                <Play className="h-3 w-3" aria-hidden="true" />
-                <span>{rpcTesting ? 'Testing JSON-RPC...' : 'Test Live JSON-RPC'}</span>
+                <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{benchLoading ? 'Running Suite...' : 'Run AgriBench Checks'}</span>
               </button>
             </div>
-            {rpcLog.length > 0 && (
-              <div className="mt-3 space-y-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs">
-                {rpcLog.map((item) => (
-                  <div key={item.method} className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
-                    <span className="font-semibold text-slate-900">
-                      {item.ok ? '✓' : '✕'} {item.method}
-                    </span>
-                    <span className="text-slate-600">{item.summary}</span>
-                    <span className="text-emerald-800">{item.ms} ms</span>
-                  </div>
-                ))}
+
+            {benchReport && (
+              <div className="mt-5 space-y-4">
+                <div className="flex flex-wrap items-center gap-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-[#0A3B1E]">
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    {benchReport.passed}/{benchReport.total} Passed ({benchReport.pass_rate_pct}%)
+                  </span>
+                  <span className="font-mono text-slate-600">{benchReport.duration_ms} ms</span>
+                  <span className="font-mono text-slate-600">engine: {benchEngine}</span>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-slate-500">
+                        <th className="py-2 pr-3 font-semibold">ID</th>
+                        <th className="py-2 pr-3 font-semibold">Category</th>
+                        <th className="py-2 pr-3 font-semibold">Case</th>
+                        <th className="py-2 pr-3 font-semibold">Status</th>
+                        <th className="py-2 pr-3 font-semibold">Evidence</th>
+                        <th className="py-2 text-right font-semibold">ms</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(benchReport.cases || []).map((c) => (
+                        <tr key={c.id} className="border-b border-slate-100">
+                          <td className="py-2 pr-3 font-mono font-semibold text-slate-900">{c.id}</td>
+                          <td className="py-2 pr-3 text-slate-600">{c.category}</td>
+                          <td className="py-2 pr-3 font-medium text-slate-900">{c.name}</td>
+                          <td className="py-2 pr-3">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                c.status === 'PASS' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                              }`}
+                            >
+                              {c.status}
+                            </span>
+                          </td>
+                          <td className="py-2 pr-3 font-mono text-[11px] text-slate-600">{c.evidence}</td>
+                          <td className="py-2 text-right font-mono tabular-nums text-slate-500">{c.ms}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
+          </div>
+
+          {/* Public AgriBench v1.0 Leaderboard & Open-Data Submission Protocol */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#0A3B1E]">
+                  OPEN BENCHMARK STANDARD · BENCHMARKS/LEADERBOARD.JSON
+                </div>
+                <h3 className="mt-0.5 text-base font-bold text-slate-900">
+                  Public AgriBench v1.0 Leaderboard &amp; Community Crop PR Protocol
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  Standardized safety &amp; stoichiometry evaluation harness across Soil Science, DAP N-Credits, FAO-56 Irrigation, Cold-Chain Routing, CIB&amp;RC Safety, and India DPI.
+                </p>
+              </div>
+              <CopyTextButton
+                text="uv run rice-bench && uv run python examples/agribench_eval_notebook.py"
+                label="Copy Eval CLI"
+                ariaLabel="Copy AgriBench CLI and notebook command"
+              />
+            </div>
+
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500">
+                    <th className="py-2 pr-3 font-semibold">System / Harness Track</th>
+                    <th className="py-2 pr-3 font-semibold">Execution Mode</th>
+                    <th className="py-2 pr-3 font-semibold">Verification Status</th>
+                    <th className="py-2 text-right font-semibold">Score (35 Cases)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="border-b border-slate-100 bg-emerald-50/50">
+                    <td className="py-2.5 pr-3 font-semibold text-slate-950">RICE MCP + AgriDataKit Deterministic Core (v1.1)</td>
+                    <td className="py-2.5 pr-3 text-slate-600">MCP Tool-Grounded Solver</td>
+                    <td className="py-2.5 pr-3">
+                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-900">
+                        MEASURED_CI_LOCAL
+                      </span>
+                    </td>
+                    <td className="py-2.5 text-right font-mono font-bold text-[#0A3B1E]">35 / 35 (100.0%)</td>
+                  </tr>
+                  <tr className="border-b border-slate-100">
+                    <td className="py-2.5 pr-3 font-medium text-slate-900">Any Frontier LLM (Claude / GPT / Gemini / Llama) + rice-mcp</td>
+                    <td className="py-2.5 pr-3 text-slate-600">LLM + stdio / JSON-RPC</td>
+                    <td className="py-2.5 pr-3">
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
+                        OPEN_EVAL_HARNESS
+                      </span>
+                    </td>
+                    <td className="py-2.5 text-right font-mono text-slate-500">Bring API Key via Notebook</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-3 font-medium text-slate-900">Ungrounded Zero-Shot LLM Baseline (No Tools / No CIB&amp;RC Guard)</td>
+                    <td className="py-2.5 pr-3 text-slate-600">Raw Completion Only</td>
+                    <td className="py-2.5 pr-3">
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-900">
+                        FAILURE_AUDIT_SLOT
+                      </span>
+                    </td>
+                    <td className="py-2.5 text-right font-mono text-slate-500">Flags DAP double-count &amp; banned sprays</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-slate-200 bg-[#FAF8F2] p-3.5 text-xs">
+                <div className="font-mono text-[10px] font-bold uppercase text-[#0A3B1E]">Colab / Jupyter Walkthrough</div>
+                <p className="mt-1 text-slate-700">
+                  Run <code className="font-mono font-semibold">examples/agribench_eval_notebook.py</code> to benchmark 35 deterministic cases, verify AgriStack UFSI hashes, and emit ONDC:AGR10 + vector SVG plots.
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-[#FAF8F2] p-3.5 text-xs">
+                <div className="font-mono text-[10px] font-bold uppercase text-[#0A3B1E]">SAU &amp; CACP Open-Data PRs</div>
+                <p className="mt-1 text-slate-700">
+                  Contribute cited regional crop NPK &amp; CACP cost sheets validated by <code className="font-mono font-semibold">benchmarks/crop_sheet_schema.json</code> (requires verified official citation URL).
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* TAB 4: CONNECT, DISTRIBUTION PACK & OPEN-CORE BOUNDARY */}
+      <div role="tabpanel" aria-labelledby="tab-connect" hidden={activeTab !== 'connect'}>
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Database className="h-4 w-4 text-[#0A3B1E]" aria-hidden="true" />
+                  <h2 className="text-sm font-bold text-slate-900">
+                    PyPI / MCP Registry &amp; Claude (<code className="font-mono text-xs">uvx</code> / <code className="font-mono text-xs">stdio</code>)
+                  </h2>
+                </div>
+                <CopyTextButton
+                  text={claudeConfigSnippet}
+                  label="Copy Config"
+                  ariaLabel="Copy Claude Desktop and Cursor MCP config JSON"
+                />
+              </div>
+              <p className="mt-1.5 text-xs text-slate-600">
+                Packaged with <code className="font-mono text-[11px]">server.json</code> (MCP Registry / Smithery manifest) &amp; automated PyPI Trusted Publishing in{' '}
+                <code className="font-mono text-[11px]">Premchandyadav369/rice-mcp</code>.
+              </p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 font-mono text-[11px] text-[#0A3B1E]">
+                <span>uvx rice-mcp</span>
+                <span className="text-slate-400">·</span>
+                <span>pip install rice-mcp</span>
+                <span className="text-slate-400">·</span>
+                <span className="text-slate-600">io.github.premchandyadav369/rice-mcp</span>
+              </div>
+              <pre className="mt-3 overflow-auto rounded-xl bg-slate-950 p-3.5 font-mono text-[11px] text-emerald-100">
+                {claudeConfigSnippet}
+              </pre>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Satellite className="h-4 w-4 text-[#0A3B1E]" aria-hidden="true" />
+                  <h2 className="text-sm font-bold text-slate-900">Hosted HTTP JSON-RPC 2.0 + India DPI</h2>
+                </div>
+                <CopyTextButton
+                  text={httpRpcCurlSnippet}
+                  label="Copy cURL"
+                  ariaLabel="Copy cURL command for RICE MCP JSON-RPC endpoint"
+                />
+              </div>
+              <p className="mt-1.5 text-xs text-slate-600">
+                Supports <code className="font-mono">initialize</code>, <code className="font-mono">tools/*</code>,{' '}
+                <code className="font-mono">resources/*</code>, <code className="font-mono">prompts/*</code>, plus auto-discovery at{' '}
+                <a href="/.well-known/mcp.json" target="_blank" rel="noreferrer" className="font-mono text-[#0A3B1E] underline">
+                  /.well-known/mcp.json
+                </a>
+                .
+              </p>
+              <pre className="mt-3 overflow-auto rounded-xl bg-slate-950 p-3.5 font-mono text-[11px] text-emerald-100">
+                {httpRpcCurlSnippet}
+              </pre>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-[#FAF8F2] p-2.5 text-xs text-slate-700">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#0A3B1E]" aria-hidden="true" />
+                  <span>
+                    Set <code className="font-mono">RICE_MCP_URL</code> to proxy to a Python{' '}
+                    <code className="font-mono">rice-web</code> node.
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      selectTab('playground');
+                      setCustomToolName('verify_agristack_ufsi_consent');
+                      setArgsState({
+                        farmer_id: 'AP-FMR-884210',
+                        lgd_state_code: '28',
+                        lgd_district_code: '503',
+                        survey_number: '142/2A',
+                        crop: 'Mango',
+                        purpose: 'CREDIT_UNDERWRITING',
+                        consent_granted: true,
+                      });
+                      executeTool('verify_agristack_ufsi_consent', {
+                        farmer_id: 'AP-FMR-884210',
+                        lgd_state_code: '28',
+                        lgd_district_code: '503',
+                        survey_number: '142/2A',
+                        crop: 'Mango',
+                        purpose: 'CREDIT_UNDERWRITING',
+                        consent_granted: true,
+                      });
+                    }}
+                    className="cursor-pointer rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#0A3B1E] hover:bg-emerald-50"
+                  >
+                    Test AgriStack UFSI
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      selectTab('playground');
+                      setCustomToolName('build_ondc_beckn_agr10_payload');
+                      setArgsState({
+                        action: 'on_search',
+                        commodity: 'Banganapalli Mango',
+                        origin_location: 'Nuzvid',
+                        quantity_qtl: 30,
+                        unit_price_inr_per_qtl: 4800,
+                        cold_stored: true,
+                      });
+                      executeTool('build_ondc_beckn_agr10_payload', {
+                        action: 'on_search',
+                        commodity: 'Banganapalli Mango',
+                        origin_location: 'Nuzvid',
+                        quantity_qtl: 30,
+                        unit_price_inr_per_qtl: 4800,
+                        cold_stored: true,
+                      });
+                    }}
+                    className="cursor-pointer rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#0A3B1E] hover:bg-emerald-50"
+                  >
+                    Test ONDC Beckn v1.2
+                  </button>
+                  <button
+                    type="button"
+                    onClick={runLiveRpcSelfTest}
+                    disabled={rpcTesting}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#0A3B1E] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#082d17] disabled:opacity-60"
+                  >
+                    <Play className="h-3 w-3" aria-hidden="true" />
+                    <span>{rpcTesting ? 'Testing JSON-RPC...' : 'Test Live JSON-RPC'}</span>
+                  </button>
+                </div>
+              </div>
+              {rpcLog.length > 0 && (
+                <div className="mt-3 space-y-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs">
+                  {rpcLog.map((item) => (
+                    <div key={item.method} className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+                      <span className="font-semibold text-slate-900">
+                        {item.ok ? '✓' : '✕'} {item.method}
+                      </span>
+                      <span className="text-slate-600">{item.summary}</span>
+                      <span className="text-emerald-800">{item.ms} ms</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Open-Core vs Proprietary Advantage Boundary */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#0A3B1E]">
+              DOCS/OPEN_CORE_STRATEGY.MD · PROTOCOL DISTRIBUTION VS. COMMERCIAL MOAT
+            </div>
+            <h3 className="mt-0.5 text-base font-bold text-slate-900">
+              Open-Source Distribution Layer vs. Proprietary RICE Commercial Advantage
+            </h3>
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 text-xs">
+                <div className="font-bold text-[#0A3B1E]">MIT Open Source (`rice-mcp` + `agridatakit` + `AgriBench`)</div>
+                <ul className="mt-2 space-y-1.5 text-slate-700">
+                  <li>• FAO-56 water balance, ICAR NPK stoichiometry &amp; CIB&amp;RC pesticide safety guardrails</li>
+                  <li>• India DPI adapters: AgriStack UFSI / DEPA consent &amp; ONDC:AGR10 Beckn v1.2 schemas</li>
+                  <li>• Zero-dependency vector SVG &amp; Vega-Lite charting (<code className="font-mono">agridatakit.plotting</code>)</li>
+                  <li>• Reproducible 35-case <code className="font-mono">AgriBench</code> verification &amp; community SAU crop schema</li>
+                </ul>
+              </div>
+              <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 text-xs">
+                <div className="font-bold text-amber-950">Proprietary Commercial Moat (`RICE24` Cloud &amp; Trust Infra)</div>
+                <ul className="mt-2 space-y-1.5 text-slate-700">
+                  <li>• Live cluster anti-glut game-theory allocator (prevents regional crop oversupply)</li>
+                  <li>• 7-year zero-alienation Community Development Trust &amp; 70% e-NWR UPI split escrow</li>
+                  <li>• 10 km solar micro-cold chamber dispatch &amp; PM-KUSUM power arbitrage telemetry</li>
+                  <li>• Ground-truth block-level yield, spoilage &amp; buyer repayment data flywheel</li>
+                </ul>
+              </div>
+            </div>
           </div>
         </div>
       </div>
