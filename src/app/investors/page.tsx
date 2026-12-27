@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowLeft, Compass, Cpu, Sparkles } from 'lucide-react';
 import { InvestorDataRoom } from '@/components/sections/investor-data-room';
+import { EcosystemMarquee } from '@/components/sections/ecosystem-marquee';
 import { IndiaAgriRevolutionAtlas } from '@/components/sections/india-agri-revolution-atlas';
 import { EmbeddedFintechEngine } from '@/components/sections/embedded-fintech-engine';
 import TeamSection from '@/components/sections/team-section';
@@ -32,7 +33,7 @@ export default function InvestorsPage() {
             </Link>
             <Link href="/mcp" className="inline-flex items-center gap-1 hover:text-[#0A3B1E]">
               <Cpu className="h-3.5 w-3.5 text-sky-700" />
-              RICE MCP Studio (52 Tools · 13/13 AgriBench)
+              RICE MCP Studio (56 Tools · 13/13 AgriBench)
             </Link>
             <span className="inline-flex items-center gap-1 font-bold text-amber-800">
               <Sparkles className="h-3.5 w-3.5" />
@@ -41,6 +42,8 @@ export default function InvestorsPage() {
           </div>
         </div>
       </div>
+
+      <EcosystemMarquee compact />
 
       <InvestorDataRoom />
 

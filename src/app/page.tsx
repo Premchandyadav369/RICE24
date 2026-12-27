@@ -1,4 +1,5 @@
 import HeroSection from '@/components/sections/hero-section';
+import { EcosystemMarquee } from '@/components/sections/ecosystem-marquee';
 import PlatformShowcase from '@/components/sections/platform-showcase';
 import DesignPhilosophySection from '@/components/sections/design-philosophy-section';
 import OrganicAnalyticsSection from '@/components/sections/organic-analytics-section';
@@ -44,10 +45,13 @@ export default function HomePage() {
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
             <a href="/investors" className="whitespace-nowrap rounded-md bg-[#0A3B1E] px-2.5 py-1 font-bold text-white hover:bg-[#082d17]">/investors Deck</a>
             <a href="/digital-twin" className="whitespace-nowrap rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">/digital-twin</a>
-            <a href="/mcp" className="whitespace-nowrap rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">/mcp (52 Tools)</a>
+            <a href="/mcp" className="whitespace-nowrap rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">/mcp (56 Tools)</a>
           </div>
         </div>
       </div>
+
+      {/* 1B. Animated Dual-Track Infrastructure, Protocol & Public DPI SVG Marquee */}
+      <EcosystemMarquee />
 
       {/* 2. Core Operating System (24 Live Interconnected Workspaces + Telemetry Mesh) */}
       <PlatformShowcase />

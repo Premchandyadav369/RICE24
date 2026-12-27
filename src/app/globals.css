@@ -289,8 +289,53 @@
   }
 }
 
+@keyframes riceMarqueeLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes riceMarqueeRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.rice-marquee-track-left,
+.rice-marquee-track-right {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rice-marquee-track-left {
+    animation: riceMarqueeLeft 44s linear infinite;
+  }
+  .rice-marquee-track-right {
+    animation: riceMarqueeRight 48s linear infinite;
+  }
+  .rice-marquee-group:hover .rice-marquee-track-left,
+  .rice-marquee-group:hover .rice-marquee-track-right {
+    animation-play-state: paused;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .rice-marquee-track-left,
+  .rice-marquee-track-right {
+    animation: none;
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: center;
   }
 }
