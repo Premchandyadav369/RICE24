@@ -1,4 +1,14 @@
 import HeroSection from '@/components/sections/hero-section';
+import {
+  BarChart3,
+  Briefcase,
+  Compass,
+  Cpu,
+  Database,
+  HelpCircle,
+  MapPin,
+  Rocket,
+} from 'lucide-react';
 import { EcosystemMarquee } from '@/components/sections/ecosystem-marquee';
 import PlatformShowcase from '@/components/sections/platform-showcase';
 import DesignPhilosophySection from '@/components/sections/design-philosophy-section';
@@ -34,18 +44,42 @@ export default function HomePage() {
       <div className="border-b border-slate-200 bg-white/95 py-2.5 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 sm:px-6 text-[11px]">
           <div className="flex flex-wrap items-center gap-1 font-medium text-slate-600">
-            <a href="#platform" className="whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Live 25-Workspace OS</a>
-            <a href="#india-revolution" className="whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">15-Zone Atlas</a>
-            <a href="#workflows-supabase" className="whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">State/User Flows &amp; Supabase</a>
-            <a href="#investor-room" className="whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Investor Room</a>
-            <a href="#traction" className="whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Unit Economics</a>
-            <a href="#faq" className="whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">FAQs &amp; Contact</a>
-            <a href="#pilot" className="whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">Deploy Pilot</a>
+            <a href="#platform" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">
+              <Compass className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+              <span>Live 25-Workspace OS</span>
+            </a>
+            <a href="#india-revolution" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">
+              <MapPin className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+              <span>15-Zone Atlas</span>
+            </a>
+            <a href="#workflows-supabase" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">
+              <Database className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+              <span>State/User Flows &amp; Supabase</span>
+            </a>
+            <a href="#investor-room" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">
+              <Briefcase className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
+              <span>Investor Room</span>
+            </a>
+            <a href="#traction" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">
+              <BarChart3 className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+              <span>Unit Economics</span>
+            </a>
+            <a href="#faq" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">
+              <HelpCircle className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+              <span>FAQs &amp; Contact</span>
+            </a>
+            <a href="#pilot" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">
+              <Rocket className="h-3.5 w-3.5 text-[#0A3B1E]" aria-hidden="true" />
+              <span>Deploy Pilot</span>
+            </a>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
             <a href="/investors" className="whitespace-nowrap rounded-md bg-[#0A3B1E] px-2.5 py-1 font-bold text-white hover:bg-[#082d17]">/investors Deck</a>
             <a href="/digital-twin" className="whitespace-nowrap rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">/digital-twin</a>
-            <a href="/mcp" className="whitespace-nowrap rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">/mcp (57 Tools)</a>
+            <a href="/mcp" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">
+              <Cpu className="h-3 w-3 text-indigo-700" aria-hidden="true" />
+              <span>/mcp (57 Tools)</span>
+            </a>
           </div>
         </div>
       </div>

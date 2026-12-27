@@ -1,7 +1,15 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Check, ClipboardCheck, Copy, IndianRupee, ShieldCheck } from 'lucide-react';
+import { Check, ClipboardCheck, Copy, IndianRupee } from 'lucide-react';
+import {
+  CROP_PICTOGRAM_SPECS,
+  CibrcSafetyStamp,
+  ColdThermometerBadge,
+  DripEmitterIcon,
+  FertilizerBagIcon,
+  PattaTitleLockSeal,
+} from '@/components/icons/agri-pictograms';
 
 export function FarmerPnlPilotAudit() {
   const [farmerOrFpo, setFarmerOrFpo] = useState('Palamaner Vegetable FPO (Pilot Block A)');
@@ -90,7 +98,28 @@ export function FarmerPnlPilotAudit() {
         </button>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-12">
+      <div className="mt-4 flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 font-mono text-[10px] font-bold uppercase text-slate-500">Quick Crop Select:</span>
+        {CROP_PICTOGRAM_SPECS.map((c) => {
+          const active = crop.toLowerCase() === c.name.toLowerCase();
+          return (
+            <button
+              key={c.name}
+              type="button"
+              onClick={() => setCrop(c.name)}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold transition ${
+                active ? `${c.color} ring-1 ring-slate-900/20 shadow-2xs` : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              {c.renderIcon()}
+              <span>{c.name}</span>
+              <span className="text-[10px] font-normal opacity-75">({c.labelTe})</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-5 grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7 grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
           <label className="block sm:col-span-2">
             <span className="font-semibold text-slate-700">Farmer / FPO Collective Name</span>
@@ -132,7 +161,10 @@ export function FarmerPnlPilotAudit() {
             />
           </label>
           <label className="block">
-            <span className="font-semibold text-slate-700">Pumping / Diesel / Borewell (₹)</span>
+            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+              <DripEmitterIcon className="h-4 w-4 text-sky-600" />
+              <span>Pumping / Diesel / Borewell (₹)</span>
+            </span>
             <input
               type="number"
               step={500}
@@ -142,7 +174,10 @@ export function FarmerPnlPilotAudit() {
             />
           </label>
           <label className="block">
-            <span className="font-semibold text-slate-700">Urea / DAP / MOP Spend (₹)</span>
+            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+              <FertilizerBagIcon className="h-4 w-4 text-emerald-700" />
+              <span>Urea / DAP / MOP Bags Spend (₹)</span>
+            </span>
             <input
               type="number"
               step={500}
@@ -241,11 +276,12 @@ export function FarmerPnlPilotAudit() {
             </div>
           </div>
 
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-[11px] text-indigo-100">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
-            <span>
-              Zero land-title encumbrance. Use <strong>audit_farmer_baseline_pnl</strong> via MCP tool or export this LOI for FPO sign-off.
-            </span>
+          <div className="mt-4 space-y-2.5">
+            <div className="flex flex-wrap gap-1.5">
+              <ColdThermometerBadge ambientC={38} coldC={12.5} />
+              <CibrcSafetyStamp safe />
+            </div>
+            <PattaTitleLockSeal compact />
           </div>
         </div>
       </div>

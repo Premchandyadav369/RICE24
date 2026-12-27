@@ -16,12 +16,12 @@ export default function Header() {
   const isTe = lang === 'te';
 
   const navLinks = [
-    { href: '/#platform', label: isTe ? 'వేదిక' : 'Platform' },
-    { href: '/investors', label: isTe ? 'ఇన్వెస్టర్స్' : 'Investors' },
-    { href: '/digital-twin', label: isTe ? 'డిజిటల్ ట్విన్' : 'Digital Twin' },
-    { href: '/mcp', label: isTe ? 'MCP స్టూడియో' : 'RICE MCP' },
-    { href: '/#traction', label: isTe ? 'ఆర్థికం' : 'Economics' },
-    { href: '/#team', label: isTe ? 'బృందం' : 'Team' },
+    { href: '/#platform', label: isTe ? 'వేదిక' : 'Platform', badge: null },
+    { href: '/investors', label: isTe ? 'ఇన్వెస్టర్స్' : 'Investors', badge: null },
+    { href: '/digital-twin', label: isTe ? 'డిజిటల్ ట్విన్' : 'Digital Twin', badge: 'live' as const },
+    { href: '/mcp', label: isTe ? 'MCP స్టూడియో' : 'RICE MCP', badge: '57' as const },
+    { href: '/#traction', label: isTe ? 'ఆర్థికం' : 'Economics', badge: null },
+    { href: '/#team', label: isTe ? 'బృందం' : 'Team', badge: null },
   ];
 
   const langToggle = (
@@ -66,9 +66,17 @@ export default function Header() {
             <Link
               key={link.href}
               href={link.href}
-              className="whitespace-nowrap transition-colors hover:text-[#0A3B1E]"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap transition-colors hover:text-[#0A3B1E]"
             >
-              {link.label}
+              <span>{link.label}</span>
+              {link.badge === 'live' && (
+                <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+              )}
+              {link.badge === '57' && (
+                <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-[#0A3B1E]">
+                  57
+                </span>
+              )}
             </Link>
           ))}
         </nav>

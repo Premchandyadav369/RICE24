@@ -4,52 +4,80 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowRight, CheckCircle2, Satellite, Warehouse, Banknote } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Satellite, Warehouse, Banknote, Sun } from 'lucide-react';
 import { FarmerPnlPilotAudit } from '@/components/sections/farmer-pnl-pilot-audit';
+import { PattaTitleLockSeal } from '@/components/icons/agri-pictograms';
 
 export function HowItWorksSection() {
   const pillars = [
     {
       num: '01',
       icon: Satellite,
+      tag: 'Satellite + Soil',
       title: 'Sense & Diagnose',
-      desc: 'Live Open-Meteo weather, FAO-56 ET₀ water budgets, and s4ag soil & IPM protocols tell farmers exactly what to apply—and when to skip.',
+      desc: 'Live Open-Meteo ET₀ water budgets, Sentinel-2 NDVI, ICAR soil stoichiometry & CIB&RC chemical blocks guide every dose.',
     },
     {
       num: '02',
-      icon: Warehouse,
-      title: 'Store & Preserve',
-      desc: 'Solar micro-cold rooms within 10 km of the farm cut post-harvest spoilage from 22% to 4%, eliminating distress sales at harvest peak.',
+      icon: Sun,
+      tag: 'Agrivoltaics + VRA',
+      title: 'Shade & Precisely Drip',
+      desc: 'Elevated solar arrays cut crop heat stress & pump evaporation by 30-50% while generating clean feeder revenue.',
     },
     {
       num: '03',
+      icon: Warehouse,
+      tag: '10 km Solar Cold',
+      title: 'Store & Preserve',
+      desc: 'Pre-cooling within 10 km cuts spoilage from 22% to 4% and issues 70% e-NWR credit—ending harvest distress dumps.',
+    },
+    {
+      num: '04',
       icon: Banknote,
-      title: 'Sell & Settle',
-      desc: 'Net-realization routing deducts transport costs across APMC yards and connects graded lots directly to institutional buyers with T+0 UPI payouts.',
+      tag: 'e-NAM + ONDC',
+      title: 'Sell & Settle T+0',
+      desc: 'OSRM freight-deducted routing pairs graded FPO lots with direct institutional buyers and instant T+0 UPI payouts.',
     },
   ];
 
   return (
     <section id="how-it-works" className="border-b border-emerald-100 bg-gradient-to-br from-emerald-50/50 via-white to-sky-50/60 py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="max-w-2xl">
-          <div className="text-xs font-semibold uppercase tracking-wider text-sky-700">
-            Architecture
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="max-w-2xl">
+            <div className="text-xs font-semibold uppercase tracking-wider text-sky-700">
+              End-to-End Rural Value Flow
+            </div>
+            <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
+              Full-stack infrastructure, connected from soil drop to bank rupee.
+            </h2>
           </div>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
-            Full-stack infrastructure, not another advisory app.
-          </h2>
+          <PattaTitleLockSeal />
         </div>
 
-        <div className="mt-12 grid gap-8 md:grid-cols-3">
-          {pillars.map((p) => (
-            <div key={p.num} className="rounded-2xl border border-emerald-100 bg-white/90 p-6 shadow-sm">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-medium text-sky-600">{p.num}</span>
-                <p.icon className="h-5 w-5 text-[#0F5132]" />
+        <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+          {pillars.map((p, idx) => (
+            <div key={p.num} className="relative flex flex-col justify-between rounded-2xl border border-emerald-100 bg-white/95 p-6 shadow-sm">
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="rounded-full bg-sky-50 px-2.5 py-0.5 font-mono text-[10.5px] font-bold text-sky-700">
+                    {p.num} · {p.tag}
+                  </span>
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50">
+                    <p.icon className="h-5 w-5 text-[#0F5132]" />
+                  </div>
+                </div>
+                <h3 className="mt-5 text-base font-bold text-slate-900">{p.title}</h3>
+                <p className="mt-2 text-xs leading-relaxed text-slate-600">{p.desc}</p>
               </div>
-              <h3 className="mt-5 text-lg font-semibold text-slate-900">{p.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">{p.desc}</p>
+              {idx < pillars.length - 1 && (
+                <div className="pointer-events-none absolute -right-4 top-1/2 z-10 hidden -translate-y-1/2 lg:block" aria-hidden="true">
+                  <svg width="26" height="16" viewBox="0 0 26 16" fill="none">
+                    <line x1="0" y1="8" x2="18" y2="8" stroke="#10B981" strokeWidth="2" className="rice-branch-active" />
+                    <path d="M16 3l6 5-6 5" stroke="#0A3B1E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+              )}
             </div>
           ))}
         </div>

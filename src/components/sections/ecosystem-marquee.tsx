@@ -108,6 +108,16 @@ const ROW_ONE_RAILS: EcosystemRailItem[] = [
     href: '/mcp',
   },
   {
+    id: 'fastapi',
+    name: 'FastAPI (rice-web)',
+    category: 'Open Python Telemetry Server',
+    badge: 'REST + SSE',
+    logoPath: '/brands/fastapi.svg',
+    roleInRice:
+      'Serves self-hostable local MCP, Swagger docs, WhatsApp webhook verification, and vector SVG chart endpoints.',
+    href: '/mcp',
+  },
+  {
     id: 'pypi',
     name: 'PyPI Package Index',
     category: 'Open-Core Distribution',
@@ -117,9 +127,50 @@ const ROW_ONE_RAILS: EcosystemRailItem[] = [
       'Publishes RICE agricultural tools, vector charting helpers, and CLI endpoints for researchers and FPO engineers worldwide.',
     href: '/mcp',
   },
+  {
+    id: 'cloudflare',
+    name: 'Cloudflare Network',
+    category: 'Edge DNS & Rural CDN Cache',
+    badge: 'Low Latency',
+    logoPath: '/brands/cloudflare.svg',
+    roleInRice:
+      'Keeps offline-first farmer PWAs, vector country flags, and field charts crisp on low-bandwidth 3G rural phones.',
+    href: '#platform',
+  },
+  {
+    id: 'huggingface',
+    name: 'Hugging Face Weights',
+    category: 'PlantVillage & IP102 Taxonomies',
+    badge: 'Open ML',
+    logoPath: '/brands/huggingface.svg',
+    roleInRice:
+      'Informs multi-crop foliar lesion and pest reference classes checked deterministically against CIB&RC banned lists.',
+    href: '/mcp',
+  },
 ];
 
 const ROW_TWO_RAILS: EcosystemRailItem[] = [
+  {
+    id: 'digitalindia',
+    name: 'Digital India · AgriStack DPI',
+    category: 'UFSI / DEPA & Farmer Registry',
+    badge: 'India DPI',
+    logoPath: '/brands/digitalindia.svg',
+    wideLogo: true,
+    roleInRice:
+      'Aligns consent-first UFSI parcel digests, Digital Crop Survey bundles, and ULI/KCC credit portability without touching land title.',
+    href: '#india-revolution',
+  },
+  {
+    id: 'leaflet',
+    name: 'Leaflet Vector GIS',
+    category: 'All-India 15-Zone Atlas Engine',
+    badge: 'Spatial UI',
+    logoPath: '/brands/leaflet.svg',
+    roleInRice:
+      'Renders interactive multi-state district cluster layers, catchment polygons, and mandi corridors across India.',
+    href: '#india-revolution',
+  },
   {
     id: 'googlemaps',
     name: 'Google Maps Platform',
@@ -212,6 +263,16 @@ const ROW_TWO_RAILS: EcosystemRailItem[] = [
     href: '/mcp',
   },
   {
+    id: 'tailwindcss',
+    name: 'Tailwind CSS',
+    category: 'Accessible Bilingual EN / తెలుగు UI',
+    badge: 'Responsive',
+    logoPath: '/brands/tailwindcss.svg',
+    roleInRice:
+      'Delivers legible, high-contrast vernacular farmer consoles across 360px smartphones and desktop investor dashboards.',
+    href: '#platform',
+  },
+  {
     id: 'github',
     name: 'GitHub Open Source',
     category: 'Premchandyadav369/rice-mcp & RICE24',
@@ -282,7 +343,7 @@ export function EcosystemMarquee({ compact = false }: { compact?: boolean }) {
           </div>
           <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-slate-600">
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
-            20 Verified Brand &amp; Protocol Symbols
+            26 Official Brand &amp; Protocol Symbols
           </span>
         </div>
       </div>

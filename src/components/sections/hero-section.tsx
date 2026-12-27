@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Sprout, Building2, Landmark, TrendingUp } from 'lucide-react';
+import { ArrowRight, Sprout, Building2, Landmark, TrendingUp, Satellite, Sun, Snowflake, IndianRupee } from 'lucide-react';
+import { PattaTitleLockSeal } from '@/components/icons/agri-pictograms';
 import { useRiceOs } from '@/context/rice-os-context';
 
 type PersonaKey = 'farmer' | 'buyer' | 'lender' | 'investor';
@@ -197,6 +198,33 @@ export default function HeroSection() {
           >
             <Link href="#pilot">{isTe ? 'జిల్లా పైలట్ బుక్ చేయండి' : 'Book a District Pilot'}</Link>
           </Button>
+        </div>
+
+        {/* Mini 4-Step Physical & Rupee Loop Signpost */}
+        <div className="mx-auto mt-5 flex max-w-2xl flex-wrap items-center justify-center gap-1.5 text-[11px] font-medium text-emerald-100 sm:gap-2">
+          <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 backdrop-blur-xs">
+            <Satellite className="h-3.5 w-3.5 text-sky-300" />
+            <span>{isTe ? '1. ప్లాట్ సెన్సింగ్' : '1. Plot Sense'}</span>
+          </span>
+          <span className="text-amber-300/80" aria-hidden="true">→</span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 backdrop-blur-xs">
+            <Sun className="h-3.5 w-3.5 text-amber-300" />
+            <span>{isTe ? '2. సోలార్ & డ్రిప్' : '2. Solar Shade & Drip'}</span>
+          </span>
+          <span className="text-amber-300/80" aria-hidden="true">→</span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 backdrop-blur-xs">
+            <Snowflake className="h-3.5 w-3.5 text-cyan-300" />
+            <span>{isTe ? '3. 10km కోల్డ్ నిల్వ' : '3. 10 km Cold Hold'}</span>
+          </span>
+          <span className="text-amber-300/80" aria-hidden="true">→</span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 backdrop-blur-xs">
+            <IndianRupee className="h-3.5 w-3.5 text-emerald-300" />
+            <span>{isTe ? '4. T+0 UPI చెల్లింపు' : '4. T+0 UPI'}</span>
+          </span>
+        </div>
+
+        <div className="mt-4 flex justify-center">
+          <PattaTitleLockSeal compact isTe={isTe} />
         </div>
 
         {/* 3-tier Enterprise KPI Bar */}
