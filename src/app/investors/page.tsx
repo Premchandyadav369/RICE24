@@ -1,17 +1,23 @@
 import Link from 'next/link';
 import { ArrowLeft, Compass, Cpu, Sparkles } from 'lucide-react';
 import { InvestorDataRoom } from '@/components/sections/investor-data-room';
-import { EcosystemMarquee } from '@/components/sections/ecosystem-marquee';
 import { IndiaAgriRevolutionAtlas } from '@/components/sections/india-agri-revolution-atlas';
 import { EmbeddedFintechEngine } from '@/components/sections/embedded-fintech-engine';
+import { VentureThesisStudio } from '@/components/sections/venture-thesis-studio';
+import CompetitivePositioningSection from '@/components/sections/competitive-positioning-section';
+import DesignPhilosophySection from '@/components/sections/design-philosophy-section';
+import SystemArchitectureTreesSection from '@/components/sections/system-architecture-trees';
+import { StateUserWorkflowsSupabase } from '@/components/sections/state-user-workflows-supabase';
+import { PartnersAndPilotSection, TractionSection } from '@/components/sections/yc-sections';
+import { FlywheelAndMoatsSection, TrustAndRoadmapSection } from '@/components/sections/billion-dollar-sections';
 import TeamSection from '@/components/sections/team-section';
-import { PartnersAndPilotSection } from '@/components/sections/yc-sections';
 import { FaqAndContactSuite } from '@/components/sections/faq-contact-suite';
+import { EcosystemMarquee } from '@/components/sections/ecosystem-marquee';
 
 export const metadata = {
-  title: 'RICE Bharat — Institutional Investor Data Room & Capital Brief',
+  title: 'RICE Bharat — Institutional Investor Data Room, Moats & Technical Architecture',
   description:
-    'Interactive institutional pitch deck, TAM/SAM/SOM thesis, 4-year cluster ARR modeler, embedded fintech take-rate waterfall, and live AgriBench technical diligence.',
+    'Interactive institutional pitch deck, TAM/SAM/SOM thesis, 4-year cluster ARR modeler, embedded fintech take-rate waterfall, compounding moats, Supabase OS architecture, and AgriBench diligence.',
 };
 
 export default function InvestorsPage() {
@@ -24,7 +30,7 @@ export default function InvestorsPage() {
             className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-[#0A3B1E]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Back to Full Operating System
+            Back to Farmer &amp; FPO Platform
           </Link>
           <div className="flex flex-wrap items-center gap-4 font-mono text-[11px] text-slate-600">
             <Link href="/digital-twin" className="inline-flex items-center gap-1 hover:text-[#0A3B1E]">
@@ -33,11 +39,11 @@ export default function InvestorsPage() {
             </Link>
             <Link href="/mcp" className="inline-flex items-center gap-1 hover:text-[#0A3B1E]">
               <Cpu className="h-3.5 w-3.5 text-sky-700" />
-              RICE MCP Studio (57 Tools · 13/13 AgriBench)
+              RICE MCP Studio (57 Tools · 35/35 AgriBench)
             </Link>
             <span className="inline-flex items-center gap-1 font-bold text-amber-800">
               <Sparkles className="h-3.5 w-3.5" />
-              Confidential Data Room Live
+              Institutional Data Room &amp; Tech Stack
             </span>
           </div>
         </div>
@@ -45,17 +51,24 @@ export default function InvestorsPage() {
 
       <InvestorDataRoom />
 
-      <IndiaAgriRevolutionAtlas />
+      <VentureThesisStudio />
+      <CompetitivePositioningSection />
+      <FlywheelAndMoatsSection />
+      <TractionSection />
+      <TrustAndRoadmapSection />
 
       <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-14">
         <EmbeddedFintechEngine />
       </section>
 
+      <StateUserWorkflowsSupabase />
+      <SystemArchitectureTreesSection />
+      <DesignPhilosophySection />
+      <IndiaAgriRevolutionAtlas />
+
       <TeamSection />
       <PartnersAndPilotSection />
-
       <FaqAndContactSuite />
-
       <EcosystemMarquee compact />
     </main>
   );

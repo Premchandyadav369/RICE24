@@ -156,7 +156,7 @@ export default function PlatformShowcase() {
     },
     {
       id: 'intelligence',
-      label: isTe ? '5. పాలంటిర్ & ICAR సూచనలు' : '5. Palantir Twin & ICAR',
+      label: isTe ? '5. వాతావరణం, MSP & ICAR' : '5. Climate, MSP & Guides',
       icon: Cpu,
       items: ['ontology', 'warroom', 'intel', 'references'],
     },
@@ -182,14 +182,14 @@ export default function PlatformShowcase() {
     { id: 'b2b', domain: 'markets', label: isTe ? 'B2B, యంత్రాలు & రుణం' : 'B2B RFQs, CHC & Credit', icon: Handshake, url: 'b2b-credit' },
     { id: 'enterprise', domain: 'markets', label: isTe ? 'FPO, QR ట్రేసింగ్ & కార్బన్' : 'FPO, QR Export & Carbon', icon: Layers, url: 'enterprise-agrios' },
 
-    { id: 'fintech', domain: 'finance-ops', label: isTe ? '70% WHR & టేక్-రేట్ ఫిన్‌టెక్' : 'Embedded Fintech & Take-Rate', icon: Landmark, url: 'embedded-fintech' },
+    { id: 'fintech', domain: 'finance-ops', label: isTe ? '70% WHR & క్యాష్‌ఫ్లో' : 'WHR Credit & Cashflow', icon: Landmark, url: 'embedded-fintech' },
     { id: 'schemes', domain: 'finance-ops', label: isTe ? 'పథకాలు & పంట బీమా' : 'Schemes & PMFBY Insurance', icon: ShieldCheck, url: 'schemes-pmfby' },
     { id: 'khata', domain: 'finance-ops', label: isTe ? 'ఖాతా, ట్యాంక్-మిక్స్ & డెయిరీ' : 'Khata, Tank-Mix & Dairy', icon: BookOpen, url: 'khata-ops' },
     { id: 'rural-utils', domain: 'finance-ops', label: isTe ? 'సోలార్ పంప్, జీవామృతం & క్రేట్లు' : 'PM-KUSUM Solar, Bio-Prep & Crates', icon: Sun, url: 'rural-utilities' },
     { id: 'voice', domain: 'finance-ops', label: isTe ? 'తెలుగు వాయిస్ & పాస్‌పోర్ట్' : 'Voice, WhatsApp & Passport', icon: Languages, url: 'vernacular-passport' },
 
-    { id: 'ontology', domain: 'intelligence', label: isTe ? 'పాలంటిర్ & NASA డేటా' : 'Palantir Ontology & NASA', icon: Network, url: 'ontology-nasa' },
-    { id: 'warroom', domain: 'intelligence', label: isTe ? 'పాలంటిర్ & YC వార్ రూమ్' : 'Foundry Twin & YC War Room', icon: Cpu, url: 'foundry-yc-warroom' },
+    { id: 'ontology', domain: 'intelligence', label: isTe ? 'పంట టైమ్‌లైన్ & NASA' : 'Farm Timeline & NASA', icon: Network, url: 'ontology-nasa' },
+    { id: 'warroom', domain: 'intelligence', label: isTe ? 'క్లస్టర్ పంట ప్రణాళిక' : 'Cluster Crop Planning', icon: Cpu, url: 'foundry-yc-warroom' },
     { id: 'intel', domain: 'intelligence', label: isTe ? 'GDD & MSP ధరలు' : 'All-India GDD & MSP', icon: Radar, url: 'regional-intel' },
     { id: 'references', domain: 'intelligence', label: isTe ? 'ICAR & వ్యవసాయ ప్రమాణాలు' : 'Agri References & ICAR', icon: BookOpen, url: 'agri-references' },
   ];

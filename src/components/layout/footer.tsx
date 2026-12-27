@@ -28,14 +28,14 @@ export default function Footer() {
                 <li><Link href="/investors" className="hover:text-slate-900">Investor Data Room</Link></li>
                 <li><Link href="/digital-twin" className="hover:text-slate-900">6-Reality Digital Twin</Link></li>
                 <li><Link href="/mcp" className="hover:text-slate-900">RICE MCP Studio</Link></li>
-                <li><Link href="/#design-philosophy" className="hover:text-slate-900">24 Hubs &amp; All-Crop Engine</Link></li>
+                <li><Link href="/investors#design-philosophy" className="hover:text-slate-900">24 Hubs &amp; All-Crop Engine</Link></li>
               </ul>
             </div>
             <div>
               <div className="font-semibold text-slate-900">Company</div>
               <ul className="mt-3 space-y-2 text-slate-500">
                 <li><Link href="/#how-it-works" className="hover:text-slate-900">End-to-End Flow</Link></li>
-                <li><Link href="/#traction" className="hover:text-slate-900">Unit Economics</Link></li>
+                <li><Link href="/investors#traction" className="hover:text-slate-900">Unit Economics</Link></li>
                 <li><Link href="/#team" className="hover:text-slate-900">Founding Team</Link></li>
                 <li><Link href="/#faq" className="hover:text-slate-900">FAQs &amp; Support</Link></li>
                 <li><Link href="/#contact" className="hover:text-slate-900">Direct Contact Desk</Link></li>

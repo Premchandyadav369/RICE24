@@ -20,7 +20,7 @@ export default function Header() {
     { href: '/investors', label: isTe ? 'ఇన్వెస్టర్స్' : 'Investors', badge: null },
     { href: '/digital-twin', label: isTe ? 'డిజిటల్ ట్విన్' : 'Digital Twin', badge: 'live' as const },
     { href: '/mcp', label: isTe ? 'MCP స్టూడియో' : 'RICE MCP', badge: '57' as const },
-    { href: '/#traction', label: isTe ? 'ఆర్థికం' : 'Economics', badge: null },
+    { href: '/investors#traction', label: isTe ? 'ఆర్థికం' : 'Economics', badge: null },
     { href: '/#team', label: isTe ? 'బృందం' : 'Team', badge: null },
   ];
 
