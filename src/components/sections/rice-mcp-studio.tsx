@@ -1490,6 +1490,81 @@ export default function RiceMcpStudio() {
             </div>
           </div>
 
+          {/* Commercial Pricing & MCPMarketHUB Distribution Kit */}
+          <div className="rounded-2xl border border-amber-300 bg-gradient-to-br from-[#071D12] via-[#0B2E1E] to-slate-950 p-5 text-white">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                  MCPMARKETHUB COMMERCIAL PACK · OPEN-CORE HOSTED LICENSING
+                </div>
+                <h3 className="mt-0.5 text-base font-extrabold">
+                  Sell RICE MCP Toolkits &amp; Skills (27 Free Core + 30 Pro Commercial Tools)
+                </h3>
+              </div>
+              <CopyTextButton
+                text={JSON.stringify(
+                  {
+                    mcpServers: {
+                      'rice-agriculture-pro': {
+                        transport: 'streamable-http',
+                        url: 'https://rice-24.vercel.app/api/rice-mcp/rpc',
+                        headers: { Authorization: 'Bearer ${RICE_PRO_KEY}' },
+                      },
+                    },
+                  },
+                  null,
+                  2
+                )}
+                label="Copy Pro Config"
+                ariaLabel="Copy Pro MCP client configuration JSON"
+              />
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+              {[
+                {
+                  tier: 'Community Open',
+                  price: '$0 / Free',
+                  sub: '27 Core Agronomy & Audit Tools',
+                  desc: 'uvx rice-mcp & free HTTP RPC for weather, soil, NPK bags, FAO-56 drip, CIB&RC IPM & P&L baseline.',
+                  accent: 'border-white/15 bg-white/5 text-white',
+                },
+                {
+                  tier: 'Agent Skills Pack',
+                  price: '$19 once',
+                  sub: '2 Verified SKILL.md Workflows',
+                  desc: 'Ready for app.mcpmarket.com Skills: Export/EUDR/Carbon audit & Anti-Glut QUBO FPO orchestration.',
+                  accent: 'border-sky-400/40 bg-sky-950/50 text-sky-100',
+                },
+                {
+                  tier: 'Pro Hosted Toolkit',
+                  price: '$29/mo · $149 once',
+                  sub: 'All 57 Tools Unlocked via Bearer Key',
+                  desc: 'Gates EUDR polygons, Verra VM0042, Sentinel-2 NDVI, Parametric Strikes, ONDC, IoT VPD & QUBO.',
+                  accent: 'border-amber-400/50 bg-amber-950/40 text-amber-100',
+                },
+                {
+                  tier: 'Enterprise District',
+                  price: '$199 / mo',
+                  sub: 'Custom FPO + Quantum Batching',
+                  desc: 'Dedicated Supabase isolation, regional calibration, WhatsApp bot & Heron r2 QPU batch schedules.',
+                  accent: 'border-emerald-400/40 bg-emerald-950/50 text-emerald-100',
+                },
+              ].map((t) => (
+                <div key={t.tier} className={`rounded-xl border p-3.5 ${t.accent}`}>
+                  <div className="font-mono text-[10px] font-bold uppercase opacity-80">{t.tier}</div>
+                  <div className="mt-1 font-mono text-lg font-extrabold">{t.price}</div>
+                  <div className="mt-0.5 text-[11px] font-bold text-amber-300">{t.sub}</div>
+                  <p className="mt-1.5 text-[11px] leading-relaxed opacity-90">{t.desc}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-3 rounded-xl border border-white/15 bg-black/30 px-3.5 py-2.5 font-mono text-[11px] text-emerald-200">
+              Issue customer keys locally: <span className="text-white">node scripts/mint-mcp-license.mjs --buyer &quot;buyer@org&quot; --tier pro --days 365</span>
+            </div>
+          </div>
+
           {/* Open-Core vs Proprietary Advantage Boundary */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#0A3B1E]">

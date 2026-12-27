@@ -1,0 +1,42 @@
+{
+  "name": "RICE Bharat Agri-Climate, Export & Quantum MCP Toolkit",
+  "slug": "rice-bharat-pro-mcp",
+  "version": "1.2.0",
+  "license": "Open-Core (MIT Community + Hosted Pro License)",
+  "pricing_tiers": {
+    "community_free": {
+      "price_usd": 0,
+      "tools_included": 27,
+      "install": "uvx rice-mcp"
+    },
+    "skills_pack": {
+      "price_usd": 19,
+      "billing": "one_time",
+      "files": [
+        "rice-agri-export-carbon.SKILL.md",
+        "rice-quantum-antiglut-fpo.SKILL.md"
+      ]
+    },
+    "pro_hosted": {
+      "price_usd": 29,
+      "billing": "monthly",
+      "indie_lifetime_usd": 149,
+      "tools_included": 57
+    },
+    "enterprise_fpo": {
+      "price_usd": 199,
+      "billing": "monthly"
+    }
+  },
+  "mcpServers": {
+    "rice-agriculture-pro": {
+      "transport": "streamable-http",
+      "url": "https://rice-24.vercel.app/api/rice-mcp/rpc",
+      "headers": {
+        "Authorization": "Bearer ${RICE_PRO_KEY}"
+      }
+    }
+  },
+  "discovery": "https://rice-24.vercel.app/.well-known/mcp.json",
+  "repository": "https://github.com/Premchandyadav369/rice-mcp"
+}

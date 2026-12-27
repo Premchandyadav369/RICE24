@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { hydrateStoreFromSupabase } from '@/lib/rice-persistent-store';
+import { FREE_COMMUNITY_TOOLS, checkRpcToolAccess } from '@/lib/mcp-license';
 import {
   RICE_MCP_PROMPTS,
   RICE_MCP_RESOURCES,
@@ -33,6 +34,13 @@ export async function GET() {
     version: '1.2.0',
     methods: ['initialize', 'ping', 'tools/list', 'tools/call', 'resources/list', 'resources/read', 'prompts/list', 'prompts/get'],
     tools_count: RICE_MCP_TOOLS.length,
+    free_community_tools_count: FREE_COMMUNITY_TOOLS.size,
+    pro_commercial_tools_count: RICE_MCP_TOOLS.length - FREE_COMMUNITY_TOOLS.size,
+    licensing: {
+      model: 'Open-Core (Free Community + Commercial Pro Bearer Token)',
+      header: 'Authorization: Bearer rice_pro_v1.<payload>.<sig> (or x-rice-license-key)',
+      storefront_url: 'https://rice-24.vercel.app/mcp#connect',
+    },
     resources_count: RICE_MCP_RESOURCES.length,
     prompts_count: RICE_MCP_PROMPTS.length,
   });
@@ -69,7 +77,7 @@ export async function POST(req: NextRequest) {
       return rpcOk(id, {
         tools: RICE_MCP_TOOLS.map((t) => ({
           name: t.name,
-          description: t.description,
+          description: `[${FREE_COMMUNITY_TOOLS.has(t.name) ? 'Free' : 'Pro'}] ${t.description}`,
           inputSchema: {
             type: 'object',
             properties: Object.fromEntries(
@@ -94,6 +102,30 @@ export async function POST(req: NextRequest) {
           : {};
       if (!toolName) {
         return rpcError(id, -32602, 'Invalid params: missing tool name.');
+      }
+      const access = checkRpcToolAccess(toolName, req);
+      if (!access.allowed) {
+        return rpcOk(id, {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify(
+                {
+                  status: 'license_required',
+                  tool: toolName,
+                  tier_required: 'pro',
+                  message: `Commercial Pro license required for external RPC execution of '${toolName}'. ${FREE_COMMUNITY_TOOLS.size} core agronomy & farmer baseline tools run free without a key.`,
+                  reason: access.license.reason,
+                  how_to_unlock:
+                    'Pass header `Authorization: Bearer <RICE_PRO_KEY>` or `x-rice-license-key`. Purchase commercial access via MCPMarketHUB or test interactively at https://rice-24.vercel.app/mcp.',
+                },
+                null,
+                2
+              ),
+            },
+          ],
+          isError: true,
+        });
       }
       try {
         await hydrateStoreFromSupabase();
