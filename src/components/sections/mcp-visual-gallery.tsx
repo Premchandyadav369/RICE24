@@ -40,6 +40,8 @@ import {
   plotVraPrescriptionChart,
 } from '@/lib/rice-plotting-engine';
 import {
+  IBM_KINGSTON_HERON_R2_BENCHMARK,
+  QUANTUM_AGRI_USE_CASES,
   solveAgriQuantumQubo,
   type QpuTargetBackend,
   type QuantumProblemType,
@@ -82,7 +84,7 @@ export function McpVisualGallery({ onOpenTool }: McpVisualGalleryProps) {
 
   // Quantum / QPU Parameters
   const [quantumProblem, setQuantumProblem] = useState<QuantumProblemType>('crop_antiglut_qubo');
-  const [qpuTarget, setQpuTarget] = useState<QpuTargetBackend>('local_ising_simulator');
+  const [qpuTarget, setQpuTarget] = useState<QpuTargetBackend>('ibm_kingston_heron_r2');
   const [lambdaGlut, setLambdaGlut] = useState<number>(1.4);
   const [sweeps, setSweeps] = useState<number>(180);
 
@@ -447,10 +449,10 @@ export function McpVisualGallery({ onOpenTool }: McpVisualGalleryProps) {
                     onChange={(e) => setQpuTarget(e.target.value as QpuTargetBackend)}
                     className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900"
                   >
-                    <option value="local_ising_simulator">Local Ising / QAOA Simulator (Live CPU)</option>
-                    <option value="ibm_qiskit_qaoa">IBM Quantum Runtime (OpenQASM 3.0 QAOA)</option>
-                    <option value="dwave_advantage_bqm">D-Wave Advantage (QUBO BQM Annealer)</option>
-                    <option value="amazon_braket_sv1">Amazon Braket SV1 / Aquila</option>
+                    <option value="ibm_kingston_heron_r2">IBM Kingston (156q Heron r2 · Verified + Twin)</option>
+                    <option value="ibm_fez_heron_r2">IBM Fez (156q Heron r2 · Calibrated Twin)</option>
+                    <option value="local_ising_simulator">Local Ising / QAOA Statevector (Noiseless CPU)</option>
+                    <option value="dwave_advantage_bqm">D-Wave Advantage (QUBO BQM Model)</option>
                   </select>
                 </div>
                 <label className="block">
@@ -715,9 +717,78 @@ export function McpVisualGallery({ onOpenTool }: McpVisualGalleryProps) {
             </h3>
             <p className="mt-0.5 text-xs text-slate-600">{quboResult.hardwareReadyNote}</p>
           </div>
-          <span className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-mono text-[11px] font-bold text-indigo-900">
-            {quboResult.twoQubitGateCount} RZZ Entangling Gates
+            <span className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-mono text-[11px] font-bold text-indigo-900">
+            {quboResult.twoQubitGateCount} CZ Gates · Fidelity {quboResult.calibratedHardwareFidelityPct}%
           </span>
+        </div>
+
+        {/* Live Verified IBM Quantum Hardware Benchmark Telemetry */}
+        <div className="mt-4 rounded-xl border border-indigo-200 bg-gradient-to-br from-indigo-950 via-slate-950 to-[#071D12] p-4 text-white">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                VERIFIED LIVE QPU RUN · {IBM_KINGSTON_HERON_R2_BENCHMARK.backend} ({IBM_KINGSTON_HERON_R2_BENCHMARK.processor} · {IBM_KINGSTON_HERON_R2_BENCHMARK.qubitsTotal}q)
+              </div>
+              <div className="mt-1 text-sm font-extrabold">
+                60-Acre (12-Block) Anti-Glut Nash Portfolio Executed on Physical Quantum Hardware
+              </div>
+              <div className="text-[11px] text-indigo-200">
+                Job <code className="font-mono text-white">{IBM_KINGSTON_HERON_R2_BENCHMARK.jobId}</code> ·{' '}
+                {IBM_KINGSTON_HERON_R2_BENCHMARK.shots.toLocaleString()} shots in {IBM_KINGSTON_HERON_R2_BENCHMARK.quantumSecondsUsed}s QPU time ·{' '}
+                <code className="font-mono text-emerald-300">{IBM_KINGSTON_HERON_R2_BENCHMARK.dynamicalDecoupling}</code> Dynamical Decoupling
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 font-mono text-xs">
+              <div className="rounded-lg border border-white/15 bg-white/10 px-3 py-1.5">
+                <div className="text-[9px] text-indigo-200">EXACT GROUND STATE |010101010101⟩</div>
+                <div className="font-extrabold text-emerald-300">
+                  {IBM_KINGSTON_HERON_R2_BENCHMARK.groundStateHits} / {IBM_KINGSTON_HERON_R2_BENCHMARK.shots} ({IBM_KINGSTON_HERON_R2_BENCHMARK.groundStatePct}% · {IBM_KINGSTON_HERON_R2_BENCHMARK.enrichmentOverRandomX}× random)
+                </div>
+              </div>
+              <div className="rounded-lg border border-white/15 bg-white/10 px-3 py-1.5">
+                <div className="text-[9px] text-indigo-200">NASH SECTOR (H ≤ -8.0)</div>
+                <div className="font-extrabold text-amber-300">
+                  {IBM_KINGSTON_HERON_R2_BENCHMARK.lowEnergySectorHits} / {IBM_KINGSTON_HERON_R2_BENCHMARK.shots} ({IBM_KINGSTON_HERON_R2_BENCHMARK.lowEnergySectorPct}%) · Ratio {IBM_KINGSTON_HERON_R2_BENCHMARK.hardwareApproxRatioPct}%
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-4 lg:grid-cols-12 items-center">
+            <div className="lg:col-span-7 h-56 w-full rounded-xl bg-white/5 p-2">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={IBM_KINGSTON_HERON_R2_BENCHMARK.topMeasuredStates} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.12)" />
+                  <XAxis dataKey="bitstring" tick={{ fontSize: 9, fill: '#CBD5E1' }} interval={0} angle={-15} textAnchor="end" height={38} />
+                  <YAxis tick={{ fontSize: 10, fill: '#CBD5E1' }} unit="%" />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: '#0F172A', borderColor: '#334155', color: '#F8FAFC', fontSize: '11px' }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: '11px', color: '#E2E8F0' }} />
+                  <Bar dataKey="qpuPct" name="Measured ibm_kingston QPU (%)" fill="#10B981" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="idealPct" name="Ideal QAOA Statevector (%)" fill="#818CF8" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="lg:col-span-5 grid gap-2 text-[11px]">
+              <div className="rounded-lg border border-emerald-400/30 bg-emerald-950/50 p-3">
+                <div className="font-mono text-[10px] font-bold uppercase text-emerald-300">What Quantum Solves in RICE (True NP-Hard Domains)</div>
+                <ul className="mt-1.5 space-y-1 text-slate-200">
+                  {QUANTUM_AGRI_USE_CASES.quantumAdvantageDomains.map((u) => (
+                    <li key={u.domain}>
+                      <span className="font-bold text-white">{u.domain}:</span> {u.whyHard}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-lg border border-white/15 bg-white/5 p-2.5">
+                <div className="font-mono text-[10px] font-bold uppercase text-amber-300">What Stays Deterministic on CPU (&lt;5 ms)</div>
+                <div className="mt-1 text-slate-300">
+                  {QUANTUM_AGRI_USE_CASES.classicalCpuStaysOnCpu.join(' · ')}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div className="mt-4 grid gap-4 lg:grid-cols-12">

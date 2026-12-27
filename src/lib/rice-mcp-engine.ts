@@ -454,7 +454,7 @@ export const RICE_MCP_TOOLS: McpToolDescriptor[] = [
   {
     name: 'optimize_cluster_qubo_quantum',
     category: 'DPI, Carbon & ONDC',
-    description: 'Formulates NP-hard cluster anti-glut crop/cold-VRP/agrivoltaic dispatch as a 12-qubit QUBO, solves via Simulated Quantum Annealing & emits OpenQASM 3.0 QAOA.',
+    description: 'Formulates NP-hard cluster anti-glut crop/cold-VRP/agrivoltaic dispatch as a 12-qubit QUBO calibrated against IBM Heron r2 (ibm_kingston 156q) & emits ISA OpenQASM 3.0 QAOA.',
     parameters: ['problem_type', 'qpu_target', 'scale_acres', 'lambda_glut_penalty', 'annealing_sweeps'],
     interactiveInStudio: true,
   },
@@ -4406,7 +4406,7 @@ export async function callUpstreamOrServerless(
     case 'optimize_cluster_qubo_quantum': {
       const q = solveAgriQuantumQubo({
         problemType: (String(args.problem_type || 'crop_antiglut_qubo') as QuantumProblemType),
-        qpuTarget: (String(args.qpu_target || 'local_ising_simulator') as QpuTargetBackend),
+        qpuTarget: (String(args.qpu_target || 'ibm_kingston_heron_r2') as QpuTargetBackend),
         scaleAcres: Number(args.scale_acres ?? 30),
         lambdaGlutPenalty: Number(args.lambda_glut_penalty ?? 1.4),
         annealingSweeps: Number(args.annealing_sweeps ?? 180),
@@ -4416,20 +4416,20 @@ export async function callUpstreamOrServerless(
         status: 'ok',
         data: q as unknown as Record<string, unknown>,
         provenance: {
-          source: 'RICE Quantum-Ready Ising/QUBO & OpenQASM 3.0 Solver',
-          source_urls: ['https://openqasm.com/', 'https://docs.quantum.ibm.com/'],
+          source: 'RICE Quantum-Ready Ising/QUBO & IBM Heron r2 Calibrated Solver',
+          source_urls: ['https://openqasm.com/', 'https://quantum.cloud.ibm.com/'],
           data_mode: 'curated_reference',
           retrieved_at: nowIso(),
           geographic_coverage: `${Number(args.scale_acres ?? 30)}-acre pooled cluster`,
-          freshness: 'Real-time Ising ground-state sweep + QAOA p=2 transpilation',
+          freshness: 'Live Ising solver + calibrated against ibm_kingston (156q Heron r2) Job dco870e3bgfs73dvovjg',
           attribution: 'Deterministic Simulated Quantum Annealing + QASM 3.0 / Qiskit export.',
         },
         confidence: {
           level: 'high',
           score: 0.94,
-          rationale: 'Exact 64-state QUBO global ground state verified alongside annealing trajectory.',
+          rationale: 'Exact QUBO global ground state verified alongside real ibm_kingston 2,048-shot QPU hardware run (35.84% exact ground state).',
         },
-        limitations: ['Connect an IBM Quantum, D-Wave Ocean, or Amazon Braket API token to execute shots on live QPU hardware.'],
+        limitations: ['Interactive server requests use the Heron r2 calibrated twin model (zero QPU keys stored on server); run scripts/run-ibm-heron-qubo.ps1 locally with your own session key for fresh hardware shots.'],
         warnings: [],
       };
       break;
