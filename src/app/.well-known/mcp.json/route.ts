@@ -26,6 +26,6 @@ export async function GET(req: Request) {
       prompts: RICE_MCP_PROMPTS.length,
     },
     dpiAdapters: ['AgriStack-UFSI-DEPA-v1', 'ONDC-AGR10-Beckn-1.2.0', 'Verra-VM0042-CCTS', 'EU-2023-1115-EUDR'],
-    standards: ['AgriStack/DCS-DPDP', 'AgriStack-UFSI', 'Verra-VM0042/CCTS', 'ONDC-AGR10-Beckn', 'FAO-56', 'ICAR-CAZRI-Agrivoltaics'],
+    standards: ['AgriStack/DCS-DPDP', 'AgriStack-UFSI', 'Verra-VM0042/CCTS', 'ONDC-AGR10-Beckn', 'FAO-56', 'ICAR-CAZRI-Agrivoltaics', 'IBM-Heron-r2-QUBO-OpenQASM3'],
   });
 }

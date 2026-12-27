@@ -312,7 +312,15 @@ const PRESET_CALLS: Array<{
     title: 'Quantum QPU · 12-Qubit QUBO Optimizer',
     titleTe: 'క్వాంటం QPU · పంట & కోల్డ్-చైన్ ఆప్టిమైజర్',
     subtitle: 'Solves Anti-Glut Crop / Cold-VRP Hamiltonian & emits OpenQASM 3.0 QAOA',
-    defaultArgs: { problem_type: 'crop_antiglut_qubo', qpu_target: 'local_ising_simulator', scale_acres: 30, lambda_glut_penalty: 1.4, annealing_sweeps: 180 },
+    defaultArgs: { problem_type: 'crop_antiglut_qubo', qpu_target: 'ibm_kingston_heron_r2', scale_acres: 30, lambda_glut_penalty: 1.4, annealing_sweeps: 180 },
+  },
+  {
+    id: 'baseline-pnl',
+    tool: 'audit_farmer_baseline_pnl',
+    title: 'Field Audit · 12-Month Farmer P&L',
+    titleTe: 'రైతు 12-నెలల ఖర్చు & నికర ఆదాయ ఆడిట్',
+    subtitle: 'Audits pumping, NPK, sprays, spoilage & 36% loan leaks + LOI readiness',
+    defaultArgs: { acres: 2.0, crop: 'Tomato', pumping_spend_inr: 18000, fertilizer_spend_inr: 14500, pesticide_spend_inr: 11500, gross_revenue_inr: 82000, spoilage_loss_pct: 22, loan_principal_inr: 45000, loan_interest_apr_pct: 36, district: 'Chittoor' },
   },
 ];
 

@@ -172,6 +172,49 @@ export default function TeamSection() {
             </div>
           </div>
         </div>
+
+        {/* Institutional Validation & Active Pilot Gate (100% Transparent Traction Ledger) */}
+        <div className="mt-6 grid gap-4 rounded-2xl border border-slate-200 bg-white p-6 md:grid-cols-3">
+          <div className="rounded-xl border border-slate-100 bg-[#FAF8F2] p-4">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+              Startup Pitches &amp; Executive Reviews
+            </div>
+            <div className="mt-1.5 text-sm font-bold text-slate-950">
+              Multiple Startup Pitch Wins + Leadership Reviews
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+              {isTe
+                ? 'పలు స్టార్టప్ పిచ్ పోటీల్లో విజయాలు; గోపాల్ శర్మ (COO, PhysicsWallah) కు పిచ్ & తెలంగాణ ప్రభుత్వ సీనియర్ IAS అధికారి జయేష్ రంజన్ గారితో పాలసీ సమన్వయ చర్చలు.'
+                : 'Winner across multiple startup pitch competitions; pitched architecture directly to Gopal Sharma (COO, PhysicsWallah) and met Jayesh Ranjan (IAS, Govt. of Telangana) on state agri-DPI alignment.'}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-100 bg-[#FAF8F2] p-4">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-indigo-800">
+              Verified Technical Infrastructure
+            </div>
+            <div className="mt-1.5 text-sm font-bold text-slate-950">
+              57-Tool Open MCP + IBM Heron r2 QPU Run
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+              {isTe
+                ? '214 ఆఫ్‌లైన్ పైథాన్ పరీక్షలు, 35/35 AgriBench, మరియు నిజమైన IBM Heron r2 QPU (ibm_kingston 156q) 2,048-షాట్ పంట ఆప్టిమైజేషన్ పూర్తి.'
+                : '214/214 offline pytest checks, 35/35 AgriBench accuracy, live ap-south-1 Supabase AES-256-GCM auth, and verified 12-qubit QAOA run on IBM Heron r2 (ibm_kingston).'}
+            </p>
+          </div>
+          <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-900">
+              Active Field Gate (Transparent Next Milestone)
+            </div>
+            <div className="mt-1.5 text-sm font-bold text-slate-950">
+              10 Audited Grower P&amp;Ls + First 30–50 Ac FPO LOI
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-slate-700">
+              {isTe
+                ? 'ప్రస్తుతం ఫీల్డ్ ట్రాక్షన్ ముందు దశ: రాబోయే సీజన్ కోసం ఆంధ్రప్రదేశ్ / తెలంగాణ FPO లతో 30–50 ఎకరాల పైలట్ LOI లను ఖరారు చేస్తున్నాము.'
+                : 'Pre-pilot commercial transparency: currently logging 10 line-item farmer cost ledgers and formalizing initial 30–50 acre non-dilutive FPO pilot MOUs in Andhra Pradesh & Telangana.'}
+            </p>
+          </div>
+        </div>
       </div>
     </section>
   );

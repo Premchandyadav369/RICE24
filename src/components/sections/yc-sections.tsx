@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowRight, CheckCircle2, Satellite, Warehouse, Banknote } from 'lucide-react';
+import { FarmerPnlPilotAudit } from '@/components/sections/farmer-pnl-pilot-audit';
 
 export function HowItWorksSection() {
   const pillars = [
@@ -306,6 +307,9 @@ export function PartnersAndPilotSection() {
           className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-15"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/90 via-white/80 to-white/95" />
+        <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
+          <FarmerPnlPilotAudit />
+        </div>
         <div className="relative z-10 mx-auto max-w-3xl px-4 text-center sm:px-6">
           <h2 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
             Deploy RICE in your district or FPO.
