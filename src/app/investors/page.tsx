@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowLeft, Compass, Cpu, Sparkles } from 'lucide-react';
 import { InvestorDataRoom } from '@/components/sections/investor-data-room';
+import { InvestorAntiglutSlide } from '@/components/sections/investor-antiglut-slide';
 import { IndiaAgriRevolutionAtlas } from '@/components/sections/india-agri-revolution-atlas';
 import { EmbeddedFintechEngine } from '@/components/sections/embedded-fintech-engine';
 import { VentureThesisStudio } from '@/components/sections/venture-thesis-studio';
@@ -50,6 +51,10 @@ export default function InvestorsPage() {
       </div>
 
       <InvestorDataRoom />
+
+      <section id="game-theory" className="mx-auto max-w-6xl px-4 sm:px-6 pb-14">
+        <InvestorAntiglutSlide />
+      </section>
 
       <VentureThesisStudio />
       <CompetitivePositioningSection />

@@ -81,6 +81,19 @@ export function HowItWorksSection() {
             </div>
           ))}
         </div>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-white/90 px-4 py-3 text-xs">
+          <span className="text-slate-600">
+            <strong className="text-slate-900">Why prices don&apos;t crash:</strong> RICE routes neighboring blocks into staggered harvest windows, cold storage, and pre-signed B2B floors.
+          </span>
+          <a
+            href="/investors#game-theory"
+            className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#0A3B1E] hover:underline"
+          >
+            Simulate Crop Allocation &amp; Price Variables
+            <ArrowRight className="h-3.5 w-3.5" />
+          </a>
+        </div>
       </div>
     </section>
   );
