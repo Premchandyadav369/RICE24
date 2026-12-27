@@ -50,9 +50,6 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* 1B. Animated Dual-Track Infrastructure, Protocol & Public DPI SVG Marquee */}
-      <EcosystemMarquee />
-
       {/* 2. Core Operating System (24 Live Interconnected Workspaces + Telemetry Mesh) */}
       <PlatformShowcase />
 
@@ -93,6 +90,9 @@ export default function HomePage() {
 
       {/* 10. Direct Working FAQs & Live Contact Desk */}
       <FaqAndContactSuite />
+
+      {/* 11. Official Technology, Protocol & Stack Symbols (Bottom Marquee) */}
+      <EcosystemMarquee />
     </>
   );
 }

@@ -43,8 +43,6 @@ export default function InvestorsPage() {
         </div>
       </div>
 
-      <EcosystemMarquee compact />
-
       <InvestorDataRoom />
 
       <IndiaAgriRevolutionAtlas />
@@ -57,6 +55,8 @@ export default function InvestorsPage() {
       <PartnersAndPilotSection />
 
       <FaqAndContactSuite />
+
+      <EcosystemMarquee compact />
     </main>
   );
 }
