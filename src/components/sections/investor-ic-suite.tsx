@@ -13,6 +13,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { FormattedAiMarkdown } from '@/components/ui/formatted-ai-markdown';
+import { AiThinkingBanner } from '@/components/ui/ai-thinking-banner';
 
 interface ReturnModel {
   ticketCr: number;
@@ -345,7 +346,9 @@ export function InvestorIcSuite() {
           </button>
         </div>
 
-        {icVerdict && (
+        {loading && <AiThinkingBanner compact />}
+
+        {!loading && icVerdict && (
           <div className="rounded-xl border border-emerald-200 bg-white p-4 text-xs space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-[#0A3B1E]">{icVerdict.topic}</span>

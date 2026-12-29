@@ -13,6 +13,7 @@ import { getCropSuggestions } from '@/app/actions';
 import type { CropPlannerOutput } from '@/ai/flows/crop-planner';
 import { useRiceOs } from '@/context/rice-os-context';
 import { FormattedAiMarkdown } from '@/components/ui/formatted-ai-markdown';
+import { AiThinkingBanner } from '@/components/ui/ai-thinking-banner';
 import {
   Loader2,
   Trees,
@@ -458,7 +459,9 @@ export default function CropPlannerSection() {
 
               {askError && <p className="text-xs text-rose-600">{askError}</p>}
 
-              {askReply && (
+              {askBusy && <AiThinkingBanner compact />}
+
+              {!askBusy && askReply && (
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-xs leading-relaxed text-slate-800">
                   <div className="mb-2 flex items-center justify-between border-b border-emerald-200/70 pb-1.5 font-mono text-[10px] text-emerald-900">
                     <span>Groq Live · {askReply.modelUsed}</span>

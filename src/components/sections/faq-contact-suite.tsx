@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
 import { FormattedAiMarkdown } from '@/components/ui/formatted-ai-markdown';
+import { AiThinkingBanner } from '@/components/ui/ai-thinking-banner';
 
 type FaqCategory = 'All' | 'Farmers & Land' | 'FPO & Cold-Chain' | 'Buyers & EUDR' | 'Investors & Fintech' | 'MCP & API';
 
@@ -334,7 +335,12 @@ export function FaqAndContactSuite() {
                   {askingLive ? 'Checking...' : 'Ask Instant FAQ'}
                 </button>
               </div>
-              {liveAnswer && (
+              {askingLive && (
+                <div className="mt-3">
+                  <AiThinkingBanner compact />
+                </div>
+              )}
+              {!askingLive && liveAnswer && (
                 <div className="mt-3 rounded-xl border border-emerald-200 bg-white p-3 text-xs text-slate-800 space-y-1.5">
                   <div className="font-bold text-[#0A3B1E]">Q: {liveAnswer.question}</div>
                   <FormattedAiMarkdown text={liveAnswer.answer} compact />

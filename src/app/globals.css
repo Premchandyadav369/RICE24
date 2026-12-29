@@ -405,3 +405,40 @@ html[data-motion="reduced"] *::after {
 html[data-contrast="high"] [class*="bg-[#0A3B1E]"] {
   color: #ffffff !important;
 }
+
+/* ── AI Agent Thinking & Streaming Animations ───────────────────────────── */
+@keyframes riceWave {
+  0%, 100% {
+    transform: scaleY(0.35);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes riceShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.rice-wave-bar {
+  transform-origin: center bottom;
+  animation: riceWave 1.05s ease-in-out infinite;
+}
+
+.rice-ai-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(16, 185, 129, 0.08) 0%,
+    rgba(223, 159, 38, 0.16) 50%,
+    rgba(16, 185, 129, 0.08) 100%
+  );
+  background-size: 200% 100%;
+  animation: riceShimmer 1.8s linear infinite;
+}

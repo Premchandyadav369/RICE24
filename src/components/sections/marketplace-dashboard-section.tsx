@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FormattedAiMarkdown } from '@/components/ui/formatted-ai-markdown';
+import { AiThinkingBanner } from '@/components/ui/ai-thinking-banner';
 import {
   Select,
   SelectContent,
@@ -444,7 +445,13 @@ export default function MarketplaceDashboardSection() {
         </div>
 
         {/* Inline Groq AI Recommendation Banner (when triggered) */}
-        {aiAdvice && (
+        {aiLoading && (
+          <div className="mb-8">
+            <AiThinkingBanner tone="dark" />
+          </div>
+        )}
+
+        {!aiLoading && aiAdvice && (
           <div className="mb-8 rounded-xl border border-emerald-300 bg-slate-950 p-5 text-slate-100 shadow-sm">
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-emerald-400">
