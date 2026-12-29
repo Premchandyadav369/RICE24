@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
       });
 
     case 'notifications/initialized':
-      return NextResponse.json({ ok: true });
+      return new NextResponse(null, { status: 202 });
 
     case 'ping':
       return rpcOk(id, {});
