@@ -1,7 +1,16 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { Check, ClipboardCheck, Copy, IndianRupee } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Check,
+  ClipboardCheck,
+  Copy,
+  IndianRupee,
+  Loader2,
+  MapPin,
+  RefreshCw,
+  RotateCcw,
+} from 'lucide-react';
 import {
   CROP_PICTOGRAM_SPECS,
   CibrcSafetyStamp,
@@ -10,24 +19,302 @@ import {
   FertilizerBagIcon,
   PattaTitleLockSeal,
 } from '@/components/icons/agri-pictograms';
+import { useRiceOs } from '@/context/rice-os-context';
+
+interface CropAgriBaseline {
+  yieldQPerAcre: number;
+  fallbackModalPerQ: number;
+  pumpPerAcre: number;
+  sprayCount: number;
+  sprayCostPerAc: number;
+  spoilagePct: number;
+  targetColdPct: number;
+  loanPerAcre: number;
+}
+
+const CROP_BASELINES: Record<string, CropAgriBaseline> = {
+  Tomato: {
+    yieldQPerAcre: 85,
+    fallbackModalPerQ: 2450,
+    pumpPerAcre: 9000,
+    sprayCount: 7,
+    sprayCostPerAc: 820,
+    spoilagePct: 22,
+    targetColdPct: 4,
+    loanPerAcre: 22500,
+  },
+  Chilli: {
+    yieldQPerAcre: 22,
+    fallbackModalPerQ: 15800,
+    pumpPerAcre: 7200,
+    sprayCount: 9,
+    sprayCostPerAc: 950,
+    spoilagePct: 10,
+    targetColdPct: 2,
+    loanPerAcre: 25000,
+  },
+  Mango: {
+    yieldQPerAcre: 42,
+    fallbackModalPerQ: 4200,
+    pumpPerAcre: 4500,
+    sprayCount: 5,
+    sprayCostPerAc: 900,
+    spoilagePct: 18,
+    targetColdPct: 4,
+    loanPerAcre: 18000,
+  },
+  Turmeric: {
+    yieldQPerAcre: 28,
+    fallbackModalPerQ: 13400,
+    pumpPerAcre: 7800,
+    sprayCount: 4,
+    sprayCostPerAc: 750,
+    spoilagePct: 9,
+    targetColdPct: 2,
+    loanPerAcre: 24000,
+  },
+  Paddy: {
+    yieldQPerAcre: 26,
+    fallbackModalPerQ: 2320,
+    pumpPerAcre: 6200,
+    sprayCount: 4,
+    sprayCostPerAc: 650,
+    spoilagePct: 7,
+    targetColdPct: 1.5,
+    loanPerAcre: 15000,
+  },
+};
+
+function getBaseline(cropName: string): CropAgriBaseline {
+  const key = Object.keys(CROP_BASELINES).find(
+    (k) => k.toLowerCase() === cropName.trim().toLowerCase()
+  );
+  return CROP_BASELINES[key || 'Tomato'];
+}
+
+interface LiveEstimateMeta {
+  modalPerQ: number;
+  marketLabel: string;
+  sourceTag: string;
+  mspPerQ: number | null;
+  bagsSummary: string;
+  mcpFertMrpInr: number;
+}
 
 export function FarmerPnlPilotAudit() {
+  const { activePlot } = useRiceOs();
+
   const [farmerOrFpo, setFarmerOrFpo] = useState('Palamaner Vegetable FPO (Pilot Block A)');
-  const [district, setDistrict] = useState('Chittoor, Andhra Pradesh');
+  const [district, setDistrict] = useState(`${activePlot.hubName}, ${activePlot.state}`);
   const [crop, setCrop] = useState('Tomato');
   const [acres, setAcres] = useState(2.0);
-  const [grossRevenue, setGrossRevenue] = useState(82000);
+  const [grossRevenue, setGrossRevenue] = useState(208250);
   const [pumpingSpend, setPumpingSpend] = useState(18000);
   const [fertilizerSpend, setFertilizerSpend] = useState(14500);
-  const [pesticideSpend, setPesticideSpend] = useState(11500);
+  const [pesticideSpend, setPesticideSpend] = useState(11480);
   const [spoilagePct, setSpoilagePct] = useState(22);
   const [loanPrincipal, setLoanPrincipal] = useState(45000);
   const [loanApr, setLoanApr] = useState(36);
+
+  const [fetchingLive, setFetchingLive] = useState(false);
+  const [autoEstimateOn, setAutoEstimateOn] = useState(true);
+  const [manualEdits, setManualEdits] = useState<Record<string, boolean>>({});
+  const [liveMeta, setLiveMeta] = useState<LiveEstimateMeta>({
+    modalPerQ: activePlot.modalPricePerQ || 2450,
+    marketLabel: activePlot.mandiName || activePlot.hubName,
+    sourceTag: 'Hub Reference',
+    mspPerQ: null,
+    bagsSummary: 'ICAR NPK bags syncing...',
+    mcpFertMrpInr: 11200,
+  });
   const [copiedLoi, setCopiedLoi] = useState(false);
+
+  const abortRef = useRef<AbortController | null>(null);
+
+  const fetchAndApplyLiveEstimates = useCallback(
+    async (
+      targetCrop: string,
+      targetAcres: number,
+      targetState: string,
+      targetHub: string,
+      targetMandi: string,
+      forceApply = false
+    ) => {
+      abortRef.current?.abort();
+      const ctrl = new AbortController();
+      abortRef.current = ctrl;
+
+      setFetchingLive(true);
+      const base = getBaseline(targetCrop);
+      const safeAcres = Math.max(0.25, targetAcres);
+
+      let resolvedModal =
+        activePlot.crop.toLowerCase().includes(targetCrop.toLowerCase()) && activePlot.modalPricePerQ > 0
+          ? activePlot.modalPricePerQ
+          : base.fallbackModalPerQ;
+      let resolvedMarket = targetMandi || targetHub;
+      let resolvedSource = 'ICAR / Hub Benchmark';
+      let resolvedMsp: number | null = null;
+      let resolvedFertMrp = Math.round(safeAcres * 5600);
+      let resolvedBags = 'Loading ICAR 50 kg bags...';
+
+      try {
+        const [mandiStateRes, fertRes] = await Promise.allSettled([
+          fetch(
+            `/api/india-mandi?commodity=${encodeURIComponent(targetCrop)}&state=${encodeURIComponent(targetState)}&limit=30`,
+            { signal: ctrl.signal }
+          ),
+          fetch('/api/rice-mcp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              tool: 'calculate_fertilizer',
+              args: { crop: targetCrop.toLowerCase(), area_acres: safeAcres },
+            }),
+            signal: ctrl.signal,
+          }),
+        ]);
+
+        if (ctrl.signal.aborted) return;
+
+        let matchedMandi = null as null | {
+          modalPerQ: number;
+          market: string;
+          state: string;
+          mspPerQ: number | null;
+        };
+        let feedStatus = 'reference_fallback';
+
+        if (mandiStateRes.status === 'fulfilled' && mandiStateRes.value.ok) {
+          const j = await mandiStateRes.value.json();
+          feedStatus = j.status || feedStatus;
+          if (Array.isArray(j.mandis) && j.mandis.length > 0) {
+            matchedMandi = j.mandis[0];
+          }
+        }
+
+        // Pan-India fallback if selected state has no arrival row for that commodity
+        if (!matchedMandi) {
+          const panRes = await fetch(
+            `/api/india-mandi?commodity=${encodeURIComponent(targetCrop)}&limit=30`,
+            { signal: ctrl.signal }
+          );
+          if (panRes.ok) {
+            const j2 = await panRes.json();
+            feedStatus = j2.status || feedStatus;
+            if (Array.isArray(j2.mandis) && j2.mandis.length > 0) {
+              matchedMandi = j2.mandis[0];
+            }
+          }
+        }
+
+        if (matchedMandi && Number(matchedMandi.modalPerQ) > 0) {
+          resolvedModal = Number(matchedMandi.modalPerQ);
+          resolvedMarket = `${matchedMandi.market}, ${matchedMandi.state}`;
+          resolvedMsp = matchedMandi.mspPerQ ?? null;
+          resolvedSource =
+            feedStatus === 'live' ? 'LIVE AGMARKNET' : 'AGMARKNET / CACP Benchmark';
+        }
+
+        if (fertRes.status === 'fulfilled' && fertRes.value.ok) {
+          const fj = await fertRes.value.json();
+          const fData = fj?.envelope?.data;
+          if (fData && typeof fData.total_estimated_cost_inr === 'number') {
+            resolvedFertMrp = Math.round(fData.total_estimated_cost_inr);
+          }
+          if (Array.isArray(fData?.commercial_products) && fData.commercial_products.length > 0) {
+            resolvedBags = fData.commercial_products
+              .map(
+                (p: { product: string; bags_50kg: number }) =>
+                  `${p.bags_50kg}× ${p.product.split(' ')[0]}`
+              )
+              .join(' + ');
+          }
+        }
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return;
+      } finally {
+        if (!ctrl.signal.aborted) setFetchingLive(false);
+      }
+
+      if (ctrl.signal.aborted) return;
+
+      const estGross = Math.round(base.yieldQPerAcre * safeAcres * resolvedModal);
+      const estPump = Math.round(base.pumpPerAcre * safeAcres);
+      // Typical farmer pays ~1.3x GoI MRP due to retail/credit bundles & excess basal bags
+      const estFert = Math.max(resolvedFertMrp, Math.round(resolvedFertMrp * 1.3));
+      const estSpray = Math.round(base.sprayCount * base.sprayCostPerAc * safeAcres);
+      const estLoan = Math.round(base.loanPerAcre * safeAcres);
+
+      setLiveMeta({
+        modalPerQ: resolvedModal,
+        marketLabel: resolvedMarket,
+        sourceTag: resolvedSource,
+        mspPerQ: resolvedMsp,
+        bagsSummary: resolvedBags,
+        mcpFertMrpInr: resolvedFertMrp,
+      });
+
+      if (forceApply || autoEstimateOn) {
+        if (forceApply || !manualEdits.gross) setGrossRevenue(estGross);
+        if (forceApply || !manualEdits.pump) setPumpingSpend(estPump);
+        if (forceApply || !manualEdits.fert) setFertilizerSpend(estFert);
+        if (forceApply || !manualEdits.spray) setPesticideSpend(estSpray);
+        if (forceApply || !manualEdits.spoilage) setSpoilagePct(base.spoilagePct);
+        if (forceApply || !manualEdits.loan) setLoanPrincipal(estLoan);
+      }
+    },
+    [activePlot.crop, activePlot.modalPricePerQ, autoEstimateOn, manualEdits]
+  );
+
+  // Sync district & live estimates when active hub or selected crop or acres changes
+  useEffect(() => {
+    setDistrict(`${activePlot.hubName}, ${activePlot.state}`);
+    void fetchAndApplyLiveEstimates(
+      crop,
+      acres,
+      activePlot.state,
+      activePlot.hubName,
+      activePlot.mandiName,
+      false
+    );
+    // Intentionally sync on plot / crop / acres changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activePlot.hubId, activePlot.state, activePlot.hubName, activePlot.mandiName, crop, acres]);
+
+  const handleSelectCrop = (nextCrop: string) => {
+    setCrop(nextCrop);
+    setManualEdits({});
+    setAutoEstimateOn(true);
+    void fetchAndApplyLiveEstimates(
+      nextCrop,
+      acres,
+      activePlot.state,
+      activePlot.hubName,
+      activePlot.mandiName,
+      true
+    );
+  };
+
+  const handleResetToLiveEstimate = () => {
+    setManualEdits({});
+    setAutoEstimateOn(true);
+    void fetchAndApplyLiveEstimates(
+      crop,
+      acres,
+      activePlot.state,
+      activePlot.hubName,
+      activePlot.mandiName,
+      true
+    );
+  };
+
+  const base = getBaseline(crop);
 
   const audit = useMemo(() => {
     const ac = Math.max(0.25, acres);
     const interestPaid = Math.round(loanPrincipal * (loanApr / 100) * 0.5);
+    const enwrInterest = Math.round(loanPrincipal * 0.07 * 0.5); // 7% KCC / e-NWR 6-mo cost
     const spoilageLost = Math.round(grossRevenue * (spoilagePct / 100));
     const cashCost = Math.round(pumpingSpend + fertilizerSpend + pesticideSpend + interestPaid);
     const baselineNet = Math.round(grossRevenue - spoilageLost - cashCost);
@@ -35,13 +322,19 @@ export function FarmerPnlPilotAudit() {
 
     const waterSaving = Math.round(pumpingSpend * 0.35);
     const inputSaving = Math.round((fertilizerSpend + pesticideSpend) * 0.28);
-    const coldRecovery = Math.round(Math.max(0, spoilageLost - grossRevenue * 0.04));
-    const interestSaving = Math.round(Math.max(0, interestPaid - loanPrincipal * 0.035));
+    const targetColdFraction = base.targetColdPct / 100;
+    const coldRecovery = Math.round(Math.max(0, spoilageLost - grossRevenue * targetColdFraction));
+    const interestSaving = Math.round(Math.max(0, interestPaid - enwrInterest));
     const totalRecovery = waterSaving + inputSaving + coldRecovery + interestSaving;
     const projectedPerAcre = Math.round((baselineNet + totalRecovery) / ac);
 
+    const estimatedQTotal = Math.round(base.yieldQPerAcre * ac);
+    const spoiledQuintals = Number(((estimatedQTotal * spoilagePct) / 100).toFixed(1));
+    const autoGrossRef = Math.round(base.yieldQPerAcre * ac * liveMeta.modalPerQ);
+
     return {
       interestPaid,
+      enwrInterest,
       spoilageLost,
       cashCost,
       baselineNet,
@@ -53,13 +346,30 @@ export function FarmerPnlPilotAudit() {
       totalRecovery,
       projectedPerAcre,
       upliftPerAcre: projectedPerAcre - baselinePerAcre,
+      estimatedQTotal,
+      spoiledQuintals,
+      autoGrossRef,
+      pumpHoursEst: Math.max(1, Math.round(pumpingSpend / 160)),
     };
-  }, [acres, grossRevenue, pumpingSpend, fertilizerSpend, pesticideSpend, spoilagePct, loanPrincipal, loanApr]);
+  }, [
+    acres,
+    grossRevenue,
+    pumpingSpend,
+    fertilizerSpend,
+    pesticideSpend,
+    spoilagePct,
+    loanPrincipal,
+    loanApr,
+    base.yieldQPerAcre,
+    base.targetColdPct,
+    liveMeta.modalPerQ,
+  ]);
 
   const loiText = [
     'RICE BHARAT — NON-DILUTIVE 30-ACRE FPO PILOT LOI & BASELINE P&L BRIEF',
     `FPO / Grower: ${farmerOrFpo}`,
     `District: ${district} | Primary Crop: ${crop} | Plot Sampled: ${acres} acres`,
+    `Mandi Price Basis: Rs ${liveMeta.modalPerQ.toLocaleString('en-IN')}/q (${liveMeta.marketLabel} · ${liveMeta.sourceTag})`,
     `Audited 12-Mo Baseline Net: Rs ${audit.baselinePerAcre.toLocaleString('en-IN')}/acre (Spoilage leak: Rs ${audit.spoilageLost.toLocaleString('en-IN')}, Informal interest leak: Rs ${audit.interestPaid.toLocaleString('en-IN')})`,
     `Projected Post-Pilot Net (FAO-56 + 10km Solar Cold + e-NWR): Rs ${audit.projectedPerAcre.toLocaleString('en-IN')}/acre (+Rs ${audit.upliftPerAcre.toLocaleString('en-IN')}/acre uplift)`,
     'Governance Guarantee: 100% Patta Land Ownership Retained by Farmers; Zero Land Title Transfer.',
@@ -85,17 +395,60 @@ export function FarmerPnlPilotAudit() {
             12-Month Farmer P&amp;L Baseline Auditor &amp; Zero-Title FPO Pilot LOI
           </h3>
           <p className="mt-1 max-w-2xl text-xs text-slate-600 sm:text-sm">
-            Plug in an actual farmer&apos;s real 12-month spend on pumping, fertilizer, sprays, spoilage crates, and informal debt to pinpoint exact ₹/acre margin leaks before signing a 30–50 acre pilot.
+            Auto-estimated from live regional mandi quotes and ICAR 50 kg fertilizer bags. Edit any row with a farmer&apos;s actual spend to check exact ₹/acre margin leaks before signing a 30–50 acre pilot.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={copyLoi}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#0A3B1E] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#082d17]"
-        >
-          {copiedLoi ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
-          <span>{copiedLoi ? 'LOI Brief Copied ✓' : 'Copy FPO Pilot LOI Draft'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleResetToLiveEstimate}
+            disabled={fetchingLive}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-[#0A3B1E] hover:bg-emerald-100 disabled:opacity-60"
+          >
+            {fetchingLive ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RotateCcw className="h-3.5 w-3.5" />
+            )}
+            <span>Auto-Fill Live Mandi Rates</span>
+          </button>
+          <button
+            type="button"
+            onClick={copyLoi}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#0A3B1E] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#082d17]"
+          >
+            {copiedLoi ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
+            <span>{copiedLoi ? 'LOI Brief Copied ✓' : 'Copy FPO Pilot LOI Draft'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Live Price Grounding Telemetry Strip */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/80 bg-[#FAF8F2] px-3.5 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#0A3B1E] px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-200">
+            {fetchingLive ? (
+              <RefreshCw className="h-3 w-3 animate-spin" />
+            ) : (
+              <MapPin className="h-3 w-3" />
+            )}
+            {liveMeta.sourceTag}
+          </span>
+          <span className="font-semibold text-slate-900">
+            {crop} @ {liveMeta.marketLabel}:
+          </span>
+          <span className="font-mono font-bold text-[#0A3B1E]">
+            ₹{liveMeta.modalPerQ.toLocaleString('en-IN')}/q modal
+          </span>
+          {liveMeta.mspPerQ ? (
+            <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-900">
+              MSP ₹{liveMeta.mspPerQ.toLocaleString('en-IN')}/q
+            </span>
+          ) : null}
+        </div>
+        <div className="font-mono text-[10px] text-slate-600">
+          Est. Yield: {base.yieldQPerAcre} q/ac × {acres} ac = {audit.estimatedQTotal} q · MCP NPK: {liveMeta.bagsSummary}
+        </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-1.5">
@@ -106,9 +459,11 @@ export function FarmerPnlPilotAudit() {
             <button
               key={c.name}
               type="button"
-              onClick={() => setCrop(c.name)}
+              onClick={() => handleSelectCrop(c.name)}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold transition ${
-                active ? `${c.color} ring-1 ring-slate-900/20 shadow-2xs` : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                active
+                  ? `${c.color} ring-1 ring-slate-900/20 shadow-2xs`
+                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
               }`}
             >
               {c.renderIcon()}
@@ -138,6 +493,9 @@ export function FarmerPnlPilotAudit() {
               }}
               className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FAF8F2] px-3 py-2 font-medium text-slate-900"
             />
+            <span className="mt-1 block font-mono text-[10px] text-slate-500">
+              Synced to active hub · Market: {liveMeta.marketLabel}
+            </span>
           </label>
           <label className="block">
             <span className="font-semibold text-slate-700">Cultivated Acres</span>
@@ -146,55 +504,110 @@ export function FarmerPnlPilotAudit() {
               min={0.5}
               step={0.5}
               value={acres}
-              onChange={(e) => setAcres(Number(e.target.value) || 1)}
+              onChange={(e) => setAcres(Math.max(0.5, Number(e.target.value) || 1))}
               className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FAF8F2] px-3 py-2 font-mono font-bold text-slate-900"
             />
+            <span className="mt-1 block font-mono text-[10px] text-slate-500">
+              Output: {base.yieldQPerAcre} q/ac × {acres} ac = {audit.estimatedQTotal} q harvest
+            </span>
           </label>
           <label className="block">
-            <span className="font-semibold text-slate-700">Gross Harvest Value (₹/yr)</span>
+            <div className="flex items-center justify-between gap-1">
+              <span className="font-semibold text-slate-700">Gross Harvest Value (₹/yr)</span>
+              {manualEdits.gross && (
+                <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-900">
+                  Custom
+                </span>
+              )}
+            </div>
             <input
               type="number"
               step={2000}
               value={grossRevenue}
-              onChange={(e) => setGrossRevenue(Number(e.target.value) || 0)}
+              onChange={(e) => {
+                setManualEdits((m) => ({ ...m, gross: true }));
+                setGrossRevenue(Number(e.target.value) || 0);
+              }}
               className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono font-bold text-slate-900"
             />
+            <span className="mt-1 block font-mono text-[10px] text-emerald-800">
+              Est: {audit.estimatedQTotal} q × ₹{liveMeta.modalPerQ.toLocaleString('en-IN')}/q = ₹{audit.autoGrossRef.toLocaleString('en-IN')}
+            </span>
           </label>
           <label className="block">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-              <DripEmitterIcon className="h-4 w-4 text-sky-600" />
-              <span>Pumping / Diesel / Borewell (₹)</span>
-            </span>
+            <div className="flex items-center justify-between gap-1">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                <DripEmitterIcon className="h-4 w-4 text-sky-600" />
+                <span>Pumping / Diesel / Borewell (₹)</span>
+              </span>
+              {manualEdits.pump && (
+                <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-900">
+                  Custom
+                </span>
+              )}
+            </div>
             <input
               type="number"
               step={500}
               value={pumpingSpend}
-              onChange={(e) => setPumpingSpend(Number(e.target.value) || 0)}
+              onChange={(e) => {
+                setManualEdits((m) => ({ ...m, pump: true }));
+                setPumpingSpend(Number(e.target.value) || 0);
+              }}
               className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono font-bold text-slate-900"
             />
+            <span className="mt-1 block font-mono text-[10px] text-slate-600">
+              Est: ₹{base.pumpPerAcre.toLocaleString('en-IN')}/ac × {acres} ac (~{audit.pumpHoursEst} diesel/pump hrs)
+            </span>
           </label>
           <label className="block">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-              <FertilizerBagIcon className="h-4 w-4 text-emerald-700" />
-              <span>Urea / DAP / MOP Bags Spend (₹)</span>
-            </span>
+            <div className="flex items-center justify-between gap-1">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                <FertilizerBagIcon className="h-4 w-4 text-emerald-700" />
+                <span>Urea / DAP / MOP Bags Spend (₹)</span>
+              </span>
+              {manualEdits.fert && (
+                <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-900">
+                  Custom
+                </span>
+              )}
+            </div>
             <input
               type="number"
               step={500}
               value={fertilizerSpend}
-              onChange={(e) => setFertilizerSpend(Number(e.target.value) || 0)}
+              onChange={(e) => {
+                setManualEdits((m) => ({ ...m, fert: true }));
+                setFertilizerSpend(Number(e.target.value) || 0);
+              }}
               className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono font-bold text-slate-900"
             />
+            <span className="mt-1 block font-mono text-[10px] text-emerald-800">
+              MCP NPK MRP: {liveMeta.bagsSummary} = ₹{liveMeta.mcpFertMrpInr.toLocaleString('en-IN')} (+retail overspend)
+            </span>
           </label>
           <label className="block">
-            <span className="font-semibold text-slate-700">Pesticide / Chemical Sprays (₹)</span>
+            <div className="flex items-center justify-between gap-1">
+              <span className="font-semibold text-slate-700">Pesticide / Chemical Sprays (₹)</span>
+              {manualEdits.spray && (
+                <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-900">
+                  Custom
+                </span>
+              )}
+            </div>
             <input
               type="number"
               step={500}
               value={pesticideSpend}
-              onChange={(e) => setPesticideSpend(Number(e.target.value) || 0)}
+              onChange={(e) => {
+                setManualEdits((m) => ({ ...m, spray: true }));
+                setPesticideSpend(Number(e.target.value) || 0);
+              }}
               className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono font-bold text-slate-900"
             />
+            <span className="mt-1 block font-mono text-[10px] text-slate-600">
+              Est: {base.sprayCount} sprays × ₹{base.sprayCostPerAc}/ac × {acres} ac (-28% bio-IPM target)
+            </span>
           </label>
           <label className="block">
             <span className="font-semibold text-slate-700">Post-Harvest Spoilage ({spoilagePct}%)</span>
@@ -203,9 +616,15 @@ export function FarmerPnlPilotAudit() {
               min={2}
               max={45}
               value={spoilagePct}
-              onChange={(e) => setSpoilagePct(Number(e.target.value))}
+              onChange={(e) => {
+                setManualEdits((m) => ({ ...m, spoilage: true }));
+                setSpoilagePct(Number(e.target.value));
+              }}
               className="mt-2.5 w-full accent-rose-600"
             />
+            <span className="mt-1 block font-mono text-[10px] text-rose-700">
+              Loss: ~{audit.spoiledQuintals} q = -₹{audit.spoilageLost.toLocaleString('en-IN')} ({crop} baseline: {base.spoilagePct}% → {base.targetColdPct}% cold)
+            </span>
           </label>
           <label className="block">
             <span className="font-semibold text-slate-700">Loan Principal / APR ({loanApr}%)</span>
@@ -214,7 +633,10 @@ export function FarmerPnlPilotAudit() {
                 type="number"
                 step={2500}
                 value={loanPrincipal}
-                onChange={(e) => setLoanPrincipal(Number(e.target.value) || 0)}
+                onChange={(e) => {
+                  setManualEdits((m) => ({ ...m, loan: true }));
+                  setLoanPrincipal(Number(e.target.value) || 0);
+                }}
                 className="w-2/3 rounded-xl border border-slate-200 bg-white px-2.5 py-2 font-mono font-bold text-slate-900"
               />
               <input
@@ -226,6 +648,9 @@ export function FarmerPnlPilotAudit() {
                 className="w-1/3 rounded-xl border border-slate-200 bg-white px-2.5 py-2 font-mono font-bold text-rose-700"
               />
             </div>
+            <span className="mt-1 block font-mono text-[10px] text-slate-600">
+              6-mo interest: -₹{audit.interestPaid.toLocaleString('en-IN')} vs ₹{audit.enwrInterest.toLocaleString('en-IN')} @ 7% KCC/e-NWR
+            </span>
           </label>
         </div>
 
@@ -262,15 +687,15 @@ export function FarmerPnlPilotAudit() {
 
             <div className="mt-4 space-y-1.5 text-xs text-slate-200">
               <div className="flex justify-between border-b border-white/10 pb-1">
-                <span>10 km Cold Chain (22% → 4% loss)</span>
+                <span>10 km Cold Chain ({spoilagePct}% → {base.targetColdPct}% loss)</span>
                 <span className="font-mono font-bold text-emerald-300">+₹{audit.coldRecovery.toLocaleString('en-IN')}</span>
               </div>
               <div className="flex justify-between border-b border-white/10 pb-1">
-                <span>VRA Bio-NPK + IPM (-28% spend)</span>
+                <span>VRA Bio-NPK + IPM (-28% on ₹{(fertilizerSpend + pesticideSpend).toLocaleString('en-IN')})</span>
                 <span className="font-mono font-bold text-emerald-300">+₹{audit.inputSaving.toLocaleString('en-IN')}</span>
               </div>
               <div className="flex justify-between border-b border-white/10 pb-1">
-                <span>FAO-56 Pump Cut + e-NWR Credit</span>
+                <span>FAO-56 Pump (-35%) + 7% e-NWR Credit</span>
                 <span className="font-mono font-bold text-emerald-300">+₹{(audit.waterSaving + audit.interestSaving).toLocaleString('en-IN')}</span>
               </div>
             </div>
