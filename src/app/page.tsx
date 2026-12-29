@@ -8,10 +8,12 @@ import {
   HelpCircle,
   MapPin,
   Rocket,
+  Smartphone,
   Sprout,
 } from 'lucide-react';
 import { EcosystemMarquee } from '@/components/sections/ecosystem-marquee';
 import PlatformShowcase from '@/components/sections/platform-showcase';
+import MobileSuperAppDemo from '@/components/sections/mobile-superapp-demo';
 import OrganicAnalyticsSection from '@/components/sections/organic-analytics-section';
 import AnimatedWeatherDashboard from '@/components/sections/animated-weather-dashboard';
 import TeamSection from '@/components/sections/team-section';
@@ -60,6 +62,10 @@ export default function HomePage() {
             </a>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+            <Link href="/app" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-[#0A3B1E] hover:bg-emerald-100">
+              <Smartphone className="h-3 w-3 text-emerald-700" aria-hidden="true" />
+              <span>Pocket App</span>
+            </Link>
             <Link href="/digital-twin" className="whitespace-nowrap rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">
               Farm Digital Twin
             </Link>
@@ -77,6 +83,9 @@ export default function HomePage() {
 
       {/* 2. Core Live Farmer & FPO Operating Desk */}
       <PlatformShowcase />
+
+      {/* 2b. Interactive Dual-Mode Mobile SuperApp & B2B Pocket Terminal */}
+      <MobileSuperAppDemo variant="section" />
 
       {/* 3. Simple 4-Step End-to-End Rural Flow */}
       <HowItWorksSection />

@@ -85,6 +85,16 @@ export default function CommandPalette() {
         },
       },
       {
+        id: 'page-mobile-superapp',
+        label: 'Pocket SuperApp & B2B Enterprise Mobile Demo (/app)',
+        category: 'Section' as const,
+        detail: 'Dual-mode Farmer App <-> B2B FPO & Buyer Terminal synced live with APIs (/app)',
+        action: () => {
+          window.location.href = '/app';
+          setOpen(false);
+        },
+      },
+      {
         id: 'page-investors',
         label: 'Institutional Investor Data Room & Pitch Deck',
         category: 'Section' as const,

@@ -176,6 +176,14 @@ export default function HeroSection() {
             asChild
             size="lg"
             variant="outline"
+            className="h-11 rounded-lg border-emerald-300/45 bg-emerald-950/70 px-5 text-sm font-semibold text-emerald-200 backdrop-blur-md transition-colors hover:bg-emerald-900/90 hover:text-white"
+          >
+            <Link href="/app">{isTe ? 'పాకెట్ సూపర్-యాప్ డెమో' : 'Mobile SuperApp & B2B'}</Link>
+          </Button>
+          <Button
+            asChild
+            size="lg"
+            variant="outline"
             className="h-11 rounded-lg border-amber-300/40 bg-emerald-950/60 px-5 text-sm font-semibold text-amber-200 backdrop-blur-md transition-colors hover:bg-emerald-900/80 hover:text-white"
           >
             <Link href="/investors">{isTe ? 'ఇన్వెస్టర్ డేటా రూమ్' : 'Investor Data Room'}</Link>

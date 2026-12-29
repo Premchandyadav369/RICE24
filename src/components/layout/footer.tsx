@@ -25,6 +25,7 @@ export default function Footer() {
               <div className="font-semibold text-slate-900">Product</div>
               <ul className="mt-3 space-y-2 text-slate-500">
                 <li><Link href="/#platform" className="hover:text-slate-900">Live OS &amp; Customer Desk</Link></li>
+                <li><Link href="/app" className="hover:text-slate-900">Mobile SuperApp &amp; B2B Demo</Link></li>
                 <li><Link href="/investors" className="hover:text-slate-900">Investor Data Room</Link></li>
                 <li><Link href="/digital-twin" className="hover:text-slate-900">6-Reality Digital Twin</Link></li>
                 <li><Link href="/mcp" className="hover:text-slate-900">RICE MCP Studio</Link></li>

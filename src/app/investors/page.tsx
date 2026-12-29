@@ -34,6 +34,9 @@ export default function InvestorsPage() {
             Back to Farmer &amp; FPO Platform
           </Link>
           <div className="flex flex-wrap items-center gap-4 font-mono text-[11px] text-slate-600">
+            <Link href="/app" className="inline-flex items-center gap-1 font-semibold text-[#0A3B1E] hover:underline">
+              Mobile SuperApp &amp; B2B
+            </Link>
             <Link href="/digital-twin" className="inline-flex items-center gap-1 hover:text-[#0A3B1E]">
               <Compass className="h-3.5 w-3.5 text-emerald-700" />
               6-Reality Digital Twin

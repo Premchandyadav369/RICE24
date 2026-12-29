@@ -17,10 +17,10 @@ export default function Header() {
 
   const navLinks = [
     { href: '/#platform', label: isTe ? 'వేదిక' : 'Platform', badge: null },
+    { href: '/app', label: isTe ? 'సూపర్-యాప్' : 'SuperApp', badge: 'app' as const },
     { href: '/investors', label: isTe ? 'ఇన్వెస్టర్స్' : 'Investors', badge: null },
     { href: '/digital-twin', label: isTe ? 'డిజిటల్ ట్విన్' : 'Digital Twin', badge: 'live' as const },
-    { href: '/mcp', label: isTe ? 'MCP స్టూడియో' : 'RICE MCP', badge: '57' as const },
-    { href: '/investors#traction', label: isTe ? 'ఆర్థికం' : 'Economics', badge: null },
+    { href: '/mcp', label: isTe ? 'MCP' : 'MCP', badge: '57' as const },
     { href: '/#team', label: isTe ? 'బృందం' : 'Team', badge: null },
   ];
 
@@ -53,14 +53,14 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-amber-200/60 bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link href="/" aria-label="RICE Home" className="shrink-0">
           <RiceLogo className="h-7 w-auto" />
         </Link>
 
         <nav
           key={lang}
-          className="rice-lang-fade hidden items-center gap-4 text-sm font-medium text-slate-600 md:flex lg:gap-5"
+          className="rice-lang-fade hidden items-center gap-3 text-[13px] font-medium text-slate-600 md:flex xl:gap-4"
         >
           {navLinks.map((link) => (
             <Link
@@ -69,6 +69,11 @@ export default function Header() {
               className="inline-flex items-center gap-1.5 whitespace-nowrap transition-colors hover:text-[#0A3B1E]"
             >
               <span>{link.label}</span>
+              {link.badge === 'app' && (
+                <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-amber-900">
+                  B2B
+                </span>
+              )}
               {link.badge === 'live' && (
                 <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
               )}
