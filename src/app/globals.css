@@ -54,7 +54,12 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    font-family: var(--font-sans), var(--font-telugu), system-ui, -apple-system, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display), var(--font-sans), var(--font-telugu), system-ui, sans-serif;
+    letter-spacing: -0.02em;
   }
 }
 

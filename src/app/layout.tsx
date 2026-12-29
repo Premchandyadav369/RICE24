@@ -1,10 +1,41 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import {
+  Bricolage_Grotesque,
+  Instrument_Serif,
+  JetBrains_Mono,
+  Noto_Sans_Telugu,
+  Plus_Jakarta_Sans,
+} from 'next/font/google';
 import 'leaflet/dist/leaflet.css';
 import './globals.css';
 
-const interFont = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
-const jetbrainsFont = JetBrains_Mono({ subsets: ['latin'], display: 'swap', variable: '--font-mono' });
+const plusJakartaFont = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-sans',
+});
+const bricolageFont = Bricolage_Grotesque({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-display',
+});
+const instrumentSerifFont = Instrument_Serif({
+  weight: '400',
+  style: ['normal', 'italic'],
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-serif',
+});
+const jetbrainsFont = JetBrains_Mono({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-mono',
+});
+const notoTeluguFont = Noto_Sans_Telugu({
+  subsets: ['telugu', 'latin'],
+  display: 'swap',
+  variable: '--font-telugu',
+});
 import { Toaster } from '@/components/ui/toaster';
 import Header from '@/components/layout/header';
 import Footer from '@/components/layout/footer';
@@ -118,7 +149,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${interFont.variable} ${jetbrainsFont.variable}`}>
+    <html
+      lang="en"
+      className={`${plusJakartaFont.variable} ${bricolageFont.variable} ${instrumentSerifFont.variable} ${jetbrainsFont.variable} ${notoTeluguFont.variable}`}
+    >
       <head>
         <script
           type="application/ld+json"

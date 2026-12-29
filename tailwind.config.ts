@@ -10,9 +10,10 @@ export default {
   theme: {
   	extend: {
   		fontFamily: {
-  			serif: ['"Instrument Serif"', 'Georgia', 'serif'],
-  			sans: ['Inter', 'system-ui', 'sans-serif'],
-  			mono: ['"JetBrains Mono"', 'monospace'],
+  			display: ['var(--font-display)', 'var(--font-sans)', 'var(--font-telugu)', 'system-ui', 'sans-serif'],
+  			serif: ['var(--font-serif)', 'Georgia', 'serif'],
+  			sans: ['var(--font-sans)', 'var(--font-telugu)', 'system-ui', '-apple-system', 'sans-serif'],
+  			mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
   		},
   		colors: {
   			background: 'hsl(var(--background))',
