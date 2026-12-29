@@ -60,7 +60,7 @@ export default function Header() {
 
         <nav
           key={lang}
-          className="rice-lang-fade hidden items-center gap-3 text-[13px] font-medium text-slate-600 md:flex xl:gap-4"
+          className="rice-lang-fade hidden items-center gap-3 text-[13px] font-medium text-slate-600 lg:flex xl:gap-4"
         >
           {navLinks.map((link) => (
             <Link
@@ -86,7 +86,7 @@ export default function Header() {
           ))}
         </nav>
 
-        <div className="hidden shrink-0 items-center gap-2 md:flex">
+        <div className="hidden shrink-0 items-center gap-2 lg:flex">
           {langToggle}
           <AuthSessionPill />
           <CommandPalette />
@@ -105,7 +105,7 @@ export default function Header() {
           </Button>
         </div>
 
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2 lg:hidden">
           {langToggle}
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>

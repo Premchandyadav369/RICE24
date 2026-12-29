@@ -4,52 +4,44 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import Link from 'next/link';
 import {
   Activity,
-  ArrowRight,
   ArrowUpRight,
   BatteryFull,
   BookOpen,
   Building2,
   Camera,
-  CheckCircle2,
   CloudSun,
   Coins,
   Cpu,
-  Droplets,
-  FileCheck2,
-  IndianRupee,
+  FlaskConical,
   Landmark,
   Layers,
-  Leaf,
   Loader2,
-  MapPin,
   Mic,
-  PackageCheck,
+  Package,
   Plus,
   QrCode,
   Radio,
-  RefreshCw,
   Scale,
   ScanLine,
   ShieldCheck,
   ShoppingBag,
+  Signal,
   Smartphone,
   Snowflake,
   Sparkles,
   Sprout,
   Sun,
-  Tractor,
-  TrendingUp,
   Truck,
   Users,
-  Wallet,
   Wifi,
 } from 'lucide-react';
 import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
 import { solveClusterGameEquilibrium } from '@/lib/game-theory-engine';
 
-type AppPersona = 'farmer' | 'b2b';
-type FarmerTab = 'home' | 'scan' | 'khata' | 'finance' | 'services';
-type B2bTab = 'rfq' | 'antiglut' | 'fleet' | 'esg' | 'settlement';
+export type AppPersona = 'farmer' | 'fpo' | 'b2b';
+export type FarmerTab = 'home' | 'scan' | 'khata' | 'finance' | 'services';
+export type FpoTab = 'sowing' | 'pool' | 'fleet' | 'dividend' | 'members';
+export type B2bTab = 'rfq' | 'trace' | 'logistics' | 'esg' | 'settlement';
 
 interface ApiTelemetryEvent {
   id: string;
@@ -93,11 +85,9 @@ interface LeafScanOutput {
   severity: string;
   biological: string;
   organic: string;
-  chemicalFallback: string;
   phiDays: number;
   plotDoseSummary?: string;
   weatherNote?: string;
-  spraySafe?: boolean;
 }
 
 interface UnderwriteSnapshot {
@@ -158,16 +148,28 @@ const QUICK_SCANS = [
   { key: 'wheat-yellow-rust', crop: 'Wheat', label: 'Wheat Yellow Rust' },
 ];
 
-export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section' | 'page' }) {
+const TANK_DOSES = [
+  { id: 'neem', name: 'Azadirachtin Neem 1500 ppm', ml15: 45, ml200: 600, unit: 'ml', note: 'Spray post 17:00 IST' },
+  { id: 'tricho', name: 'Trichoderma viride Bio', ml15: 75, ml200: 1000, unit: 'g', note: 'Drip root-zone wilt guard' },
+  { id: 'npk', name: 'Water-Soluble 19:19:19', ml15: 75, ml200: 1000, unit: 'g', note: 'Fertigation vegetative shift' },
+];
+
+export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' | 'page' }) {
   const { activePlot: sharedPlot, selectHubById, lang, setLang } = useRiceOs();
   const isTe = lang === 'te';
 
   const [persona, setPersona] = useState<AppPersona>('farmer');
   const [farmerTab, setFarmerTab] = useState<FarmerTab>('home');
+  const [fpoTab, setFpoTab] = useState<FpoTab>('sowing');
   const [b2bTab, setB2bTab] = useState<B2bTab>('rfq');
   const [activeWalkthroughStep, setActiveWalkthroughStep] = useState<number>(0);
 
-  // Shared live state connecting Farmer Phone <-> B2B Enterprise Terminal
+  // Farmer state
+  const [farmerKhataSubTab, setFarmerKhataSubTab] = useState<'ledger' | 'tank'>('ledger');
+  const [selectedTankId, setSelectedTankId] = useState('neem');
+  const [tankSize, setTankSize] = useState<15 | 200>(15);
+  const [solarHp, setSolarHp] = useState(5);
+
   const [rfqs, setRfqs] = useState<ActiveRfq[]>(INITIAL_RFQS);
   const [newRfqBuyer, setNewRfqBuyer] = useState('BigBasket FPO Direct');
   const [newRfqPrice, setNewRfqPrice] = useState('2890');
@@ -205,10 +207,22 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
     savedInr: number;
   } | null>(null);
 
+  // FPO & Cluster state
   const [b2bForwardPct, setB2bForwardPct] = useState(35);
   const [coldChambersActive, setColdChambersActive] = useState(2);
   const [sowingLockReceipt, setSowingLockReceipt] = useState<string | null>(null);
-
+  const [poolFarmsCount, setPoolFarmsCount] = useState(145);
+  const [poolReceipt, setPoolReceipt] = useState<{
+    indentId: string;
+    discountPct: number;
+    savedInr: number;
+    perFarmerInr: number;
+  } | null>(null);
+  const [sharedTruckReceipt, setSharedTruckReceipt] = useState<{
+    truckId: string;
+    savedInr: number;
+    fillPct: number;
+  } | null>(null);
   const [dividendAudit, setDividendAudit] = useState<{
     fpoEntity: string;
     avgPayoutPerMemberInr: number;
@@ -224,9 +238,35 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
     const ts = now.toTimeString().slice(0, 8);
     setTelemetryFeed((prev) => [
       { ...ev, id: `ev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, ts },
-      ...prev.slice(0, 9),
+      ...prev.slice(0, 11),
     ]);
   }, []);
+
+  // Switch persona/tab dynamically when triggered by RICE Groq AI Navigator
+  const applyAppMode = useCallback((nextPersona?: AppPersona, nextTab?: string) => {
+    if (nextPersona) setPersona(nextPersona);
+    if (!nextTab) return;
+    if (nextPersona === 'farmer') setFarmerTab(nextTab as FarmerTab);
+    else if (nextPersona === 'fpo') setFpoTab(nextTab as FpoTab);
+    else if (nextPersona === 'b2b') setB2bTab(nextTab as B2bTab);
+  }, []);
+
+  useEffect(() => {
+    try {
+      const pendingRaw = sessionStorage.getItem('rice_pending_app_mode');
+      if (pendingRaw) {
+        sessionStorage.removeItem('rice_pending_app_mode');
+        const parsed = JSON.parse(pendingRaw) as { persona?: AppPersona; tab?: string };
+        applyAppMode(parsed.persona, parsed.tab);
+      }
+    } catch {}
+    const onSwitchMode = (e: Event) => {
+      const detail = (e as CustomEvent<{ persona?: AppPersona; tab?: string }>).detail;
+      if (detail) applyAppMode(detail.persona, detail.tab);
+    };
+    window.addEventListener('rice:switch-app-mode', onSwitchMode);
+    return () => window.removeEventListener('rice:switch-app-mode', onSwitchMode);
+  }, [applyAppMode]);
 
   // Hydrate Khata from Supabase/API on hub switch
   useEffect(() => {
@@ -246,7 +286,6 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
     };
   }, [sharedPlot.hubId]);
 
-  // Run real underwriting calculation
   const runUnderwrite = useCallback(
     async (quintalsVal: number, holdVal: number, sourcePersona: AppPersona = persona) => {
       setUnderwritingLoading(true);
@@ -297,7 +336,7 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
           });
         }
       } catch {
-        // fail silent on transient network interruption
+        // transient error ignored
       } finally {
         setUnderwritingLoading(false);
       }
@@ -332,7 +371,6 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
     [b2bForwardPct, coldChambersActive, sharedPlot.hubName, sharedPlot.soilPh]
   );
 
-  // Farmer Action: Run Leaf Scan
   const handleRunLeafScan = async (symptomKey: string, cropName: string, imageBase64?: string) => {
     setScanning(true);
     const t0 = performance.now();
@@ -359,11 +397,9 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
           severity: data.diagnosis.severity,
           biological: data.diagnosis.biological,
           organic: data.diagnosis.organic,
-          chemicalFallback: data.diagnosis.chemicalFallback,
           phiDays: data.diagnosis.phiDays ?? 5,
           plotDoseSummary: data.plotDoseSummary,
           weatherNote: data.weather?.note,
-          spraySafe: data.weather?.spraySafe,
         });
         pushTelemetry({
           persona: 'farmer',
@@ -375,8 +411,6 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
           summary: `${data.diagnosis.pathogen} (${data.diagnosis.severity}) · ${cropName}`,
         });
       }
-    } catch {
-      // ignore transient error
     } finally {
       setScanning(false);
     }
@@ -388,14 +422,11 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = typeof reader.result === 'string' ? reader.result : undefined;
-      if (dataUrl) {
-        handleRunLeafScan('', sharedPlot.crop, dataUrl);
-      }
+      if (dataUrl) handleRunLeafScan('', sharedPlot.crop, dataUrl);
     };
     reader.readAsDataURL(file);
   };
 
-  // Farmer Action: Add Khata Entry
   const handleAddKhata = async (type: 'expense' | 'income', label: string, amountNum: number) => {
     if (!label.trim() || !Number.isFinite(amountNum) || amountNum <= 0) return;
     setBusyAction('khata');
@@ -433,7 +464,6 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
     }
   };
 
-  // Farmer Action: Reserve Solar Micro-Cold Crates
   const handleReserveCold = async () => {
     setBusyAction('cold');
     const t0 = performance.now();
@@ -475,8 +505,7 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
     }
   };
 
-  // Farmer Action: Dispatch Drone / Tractor CHC
-  const handleDispatchChc = async (fleetId: string) => {
+  const handleDispatchChc = async (fleetId: string, sourcePersona: AppPersona = persona) => {
     setBusyAction('chc');
     const t0 = performance.now();
     try {
@@ -502,7 +531,7 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
           savedInr: data.savedInr,
         });
         pushTelemetry({
-          persona: 'farmer',
+          persona: sourcePersona,
           endpoint: 'POST /api/operations/execute',
           action: 'book_chc (Fleet Dispatch)',
           ok: true,
@@ -516,7 +545,6 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
     }
   };
 
-  // Farmer -> B2B Sync Action: Commit Harvest Lot to Corporate RFQ
   const handleCommitToRfq = (rfqId: string, addQuintals = 24) => {
     setRfqs((prev) =>
       prev.map((r) =>
@@ -533,11 +561,91 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
       ok: true,
       latencyMs: 12,
       receiptId: `LOT-${rfqId.toUpperCase()}`,
-      summary: `+${addQuintals} q queued for ${target?.buyer ?? 'Buyer'} (synced live to B2B Terminal)`,
+      summary: `+${addQuintals} q queued for ${target?.buyer ?? 'Buyer'} (synced live to B2B OS)`,
     });
   };
 
-  // B2B Buyer Action: Broadcast New RFQ (appears immediately in Farmer App)
+  const handlePoolInputs = async () => {
+    setBusyAction('pool');
+    const t0 = performance.now();
+    try {
+      const res = await fetch('/api/operations/execute', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'indent_pool',
+          hubName: sharedPlot.hubName,
+          crop: sharedPlot.crop,
+          farmersCount: poolFarmsCount,
+          ureaBagsPerFarm: 4,
+          dapBagsPerFarm: 2,
+          bioKitsPerFarm: 2,
+          creditDeductFromHarvest: true,
+        }),
+      });
+      const data = await res.json();
+      const ms = Math.round(performance.now() - t0);
+      if (res.ok && data?.indentId) {
+        setPoolReceipt({
+          indentId: data.indentId,
+          discountPct: data.bulkDiscountPct,
+          savedInr: data.totalClusterSavingsInr,
+          perFarmerInr: data.savingsPerFarmerInr,
+        });
+        pushTelemetry({
+          persona: 'fpo',
+          endpoint: 'POST /api/operations/execute',
+          action: 'indent_pool (FCO PoS)',
+          ok: true,
+          latencyMs: ms,
+          receiptId: data.indentId,
+          summary: `${poolFarmsCount} farms · ${data.bulkDiscountPct}% bulk rebate · Saved ₹${Number(data.totalClusterSavingsInr).toLocaleString('en-IN')}`,
+        });
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleSharedTruck = async (sourcePersona: AppPersona) => {
+    setBusyAction('truck');
+    const t0 = performance.now();
+    try {
+      const res = await fetch('/api/operations/execute', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'post_shared_truck',
+          hubName: sharedPlot.hubName,
+          crop: sharedPlot.crop,
+          destinationMandi: 'Bengaluru / Hyderabad Cold Hub',
+          quantityQtl: 28,
+          distanceKm: 185,
+        }),
+      });
+      const data = await res.json();
+      const ms = Math.round(performance.now() - t0);
+      if (res.ok && data?.sharedTruckId) {
+        setSharedTruckReceipt({
+          truckId: data.sharedTruckId,
+          savedInr: data.freightSavedInr,
+          fillPct: data.fillUtilizationPct,
+        });
+        pushTelemetry({
+          persona: sourcePersona,
+          endpoint: 'POST /api/operations/execute',
+          action: 'post_shared_truck',
+          ok: true,
+          latencyMs: ms,
+          receiptId: data.sharedTruckId,
+          summary: `${data.fillUtilizationPct}% load · Saved ₹${data.freightSavedInr} freight`,
+        });
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   const handleCreateRfq = () => {
     const price = Math.max(500, Number(newRfqPrice) || 2800);
     const mt = Math.max(5, Number(newRfqMt) || 25);
@@ -565,7 +673,6 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
     });
   };
 
-  // B2B Buyer Action: Pre-Dispatch QC Assay + E-Way + T+0 Payout
   const handleAssayAndClear = async (rfq: ActiveRfq) => {
     setBusyAction(`assay-${rfq.id}`);
     const t0 = performance.now();
@@ -620,7 +727,6 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
     }
   };
 
-  // B2B FPO Action: Lock Sowing Intent (Anti-Glut)
   const handleLockClusterSowing = async () => {
     setBusyAction('sow');
     const t0 = performance.now();
@@ -642,7 +748,7 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
       if (res.ok && data?.intentLockId) {
         setSowingLockReceipt(`${data.intentLockId} · ${data.b2bCollarRule}`);
         pushTelemetry({
-          persona: 'b2b',
+          persona: 'fpo',
           endpoint: 'POST /api/operations/execute',
           action: 'lock_sowing_intent',
           ok: true,
@@ -656,7 +762,6 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
     }
   };
 
-  // B2B FPO Action: Run Dividend & DBT Audit
   const handleDividendAudit = async () => {
     setBusyAction('dividend');
     const t0 = performance.now();
@@ -683,13 +788,13 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
           activeMembers: data.activeMembers,
         });
         pushTelemetry({
-          persona: 'b2b',
+          persona: 'fpo',
           endpoint: 'POST /api/operations/execute',
           action: 'fpo_dividend_audit',
           ok: true,
           latencyMs: ms,
           receiptId: 'NPCI-DBT-96%',
-          summary: `${data.dbtClearedCount}/${data.activeMembers} farmers cleared · Avg ₹${data.avgPayoutPerMemberInr.toLocaleString('en-IN')}`,
+          summary: `${data.dbtClearedCount}/${data.activeMembers} DBT verified · Avg ₹${data.avgPayoutPerMemberInr.toLocaleString('en-IN')}`,
         });
       }
     } finally {
@@ -697,7 +802,6 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
     }
   };
 
-  // 1-Click Guided Investor Walkthrough
   const runWalkthroughStep = async (step: number) => {
     setActiveWalkthroughStep(step);
     if (step === 1) {
@@ -710,13 +814,16 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
       await runUnderwrite(95, 42, 'farmer');
       await handleReserveCold();
     } else if (step === 3) {
+      setPersona('fpo');
+      setFpoTab('pool');
+      await handlePoolInputs();
+    } else if (step === 4) {
       setPersona('farmer');
-      setFarmerTab('services');
       handleCommitToRfq(rfqs[0].id, 24);
       setPersona('b2b');
       setB2bTab('rfq');
       await handleAssayAndClear({ ...rfqs[0], committedQuintals: rfqs[0].committedQuintals + 24 });
-    } else if (step === 4) {
+    } else if (step === 5) {
       setPersona('b2b');
       setB2bTab('settlement');
       await runUnderwrite(140, 45, 'b2b');
@@ -728,12 +835,14 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
     [rfqs]
   );
 
+  const selectedTank = TANK_DOSES.find((t) => t.id === selectedTankId) ?? TANK_DOSES[0];
+
   return (
     <section
       id="superapp"
       className={
         variant === 'page'
-          ? 'scroll-mt-16 py-8 sm:py-10'
+          ? 'scroll-mt-16 py-6 sm:py-9'
           : 'scroll-mt-16 border-b border-slate-200 bg-[#FAF8F2] py-12 sm:py-16'
       }
     >
@@ -743,25 +852,29 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-700/20 bg-emerald-50 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0A3B1E]">
               <Smartphone className="h-3.5 w-3.5 text-emerald-700" />
-              <span>{isTe ? 'B2B & అగ్రిటెక్ సూపర్-యాప్ సిమ్యులేటర్' : 'Live Mobile SuperApp & B2B Enterprise Terminal'}</span>
+              <span>
+                {isTe
+                  ? 'iPhone 16 Pro డెమో · రైతు, FPO & B2B టెర్మినల్'
+                  : 'Flagship Mobile SuperApp · Farmer · FPO Cluster · B2B Enterprise'}
+              </span>
             </div>
-            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
+            <h1 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
               {isTe
-                ? 'ఒక్క ఫోన్ యాప్: రైతు పాకెట్ సూపర్-యాప్ ↔ B2B ఎంటర్‌ప్రైజ్ టెర్మినల్'
-                : 'One Pocket App, Two Operating Modes: Farmer SuperApp ↔ B2B FPO & Buyer OS'}
-            </h2>
+                ? 'ఒకే పాకెట్ ప్లాట్‌ఫామ్: సాధారణ రైతు యాప్ ↔ FPO క్లస్టర్ ↔ B2B కొనుగోలుదారు OS'
+                : 'Three Pocket Apps, One Shared Backend: Farmer App ↔ FPO Cluster ↔ B2B Buyer OS'}
+            </h1>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
               {isTe
-                ? 'డిజైన్ మాకప్ కాదు — ప్రతి బటన్ నిజమైన APIలు (/api/leaf-diagnose, /api/khata, /api/fintech/underwrite, /api/operations/execute) తో పనిచేస్తుంది.'
-                : 'Interactive end-to-end mobile demo wired directly to RICE backend APIs. Scan a leaf, log Khata, unlock 70% WHR credit, commit harvest lots, and switch to B2B Mode to issue an instant E-Way Bill + T+0 UPI Escrow payout.'}
+                ? 'ప్రతి స్క్రీన్ నిజమైన APIలు, Supabase ఖాతా, Leaf AI డాక్టర్, 70% WHR, FPO ఎరువుల పూల్ మరియు B2B E-Way బిల్లుతో ప్రత్యక్షంగా పనిచేస్తుంది.'
+                : 'Switch seamlessly between Normal Farmer Mode (all field, weather, leaf AI, Khata, WHR & schemes), FPO Cluster OS (anti-glut lock, bulk fertilizer pool, DBT dividend audit), and B2B Buyer Terminal (live RFQs, E-Way QC assay, 4.05x take-rate).'}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Persona Toggle */}
+            {/* Triple Persona Selector */}
             <div
               role="group"
-              aria-label="Mobile Demo Mode Switch"
+              aria-label="Select Mobile Operating Mode"
               className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs"
             >
               <button
@@ -774,19 +887,31 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
                 }`}
               >
                 <Sprout className="h-3.5 w-3.5" />
-                <span>{isTe ? 'రైతు సూపర్-యాప్' : 'Farmer SuperApp'}</span>
+                <span>{isTe ? 'రైతు యాప్' : 'Farmer App'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPersona('fpo')}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  persona === 'fpo'
+                    ? 'bg-emerald-900 text-amber-200 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-950'
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" />
+                <span>{isTe ? 'FPO క్లస్టర్' : 'FPO Cluster'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setPersona('b2b')}
                 className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                   persona === 'b2b'
-                    ? 'bg-slate-900 text-amber-300 shadow-xs'
+                    ? 'bg-slate-950 text-amber-300 shadow-xs'
                     : 'text-slate-600 hover:text-slate-950'
                 }`}
               >
                 <Building2 className="h-3.5 w-3.5" />
-                <span>{isTe ? 'B2B & FPO టెర్మినల్' : 'B2B FPO & Buyer OS'}</span>
+                <span>{isTe ? 'B2B కొనుగోలు' : 'B2B Buyer OS'}</span>
               </button>
             </div>
 
@@ -802,16 +927,6 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
                 </option>
               ))}
             </select>
-
-            {variant === 'section' && (
-              <Link
-                href="/app"
-                className="inline-flex h-9 items-center gap-1 rounded-xl border border-emerald-700/25 bg-emerald-50 px-3 text-xs font-semibold text-[#0A3B1E] hover:bg-emerald-100"
-              >
-                <span>Open Full /app</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-            )}
           </div>
         </div>
 
@@ -820,14 +935,15 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-900">
               <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-              {isTe ? '60-సెకన్ల ఎండ్-టు-ఎండ్ లైవ్ డెమో:' : '60-Second Guided End-to-End Walkthrough (Hits Live APIs):'}
+              {isTe ? 'ఎండ్-టు-ఎండ్ లైవ్ డెమో:' : 'Guided End-to-End Demo (All 3 Apps Synced Live):'}
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
               {[
                 { n: 1, label: '1. Leaf Scan AI' },
-                { n: 2, label: '2. Solar Cold + 70% WHR' },
-                { n: 3, label: '3. Commit Lot -> B2B E-Way' },
-                { n: 4, label: '4. B2B Take-Rate (3.4x+)' },
+                { n: 2, label: '2. 70% WHR + Cold' },
+                { n: 3, label: '3. FPO Bulk Pool' },
+                { n: 4, label: '4. B2B E-Way + T+0' },
+                { n: 5, label: '5. B2B Take-Rate' },
               ].map((step) => (
                 <button
                   key={step.n}
@@ -846,888 +962,1139 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
           </div>
         </div>
 
-        {/* Main 2-Column Stage: Mobile Phone Shell + Live Backend Counterparty Console */}
-        <div className="mt-6 grid items-start gap-6 lg:grid-cols-12">
-          {/* LEFT: Authentic Interactive Mobile Phone Frame */}
+        {/* Main Stage: Latest Flagship iPhone Frame + Live Counterparty Telemetry */}
+        <div className="mt-6 grid items-start gap-8 lg:grid-cols-12">
+          {/* LEFT: Latest Flagship iPhone Pro Titanium Chassis */}
           <div className="flex justify-center lg:col-span-5">
-            <div className="relative w-full max-w-[375px] rounded-[42px] border-[8px] border-slate-900 bg-slate-950 p-2 shadow-2xl ring-1 ring-slate-800/40">
-              {/* Dynamic Island */}
-              <div className="mx-auto mb-1.5 flex h-5 w-28 items-center justify-between rounded-full bg-black px-3">
-                <span className="h-2 w-2 rounded-full bg-slate-800" />
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              </div>
-
-              {/* Inner Phone Screen */}
+            <div className="relative select-none px-1.5">
+              {/* Left Side Titanium Hardware Buttons (Action + Vol Up/Down) */}
               <div
-                className={`flex h-[640px] flex-col overflow-hidden rounded-[30px] ${
-                  persona === 'farmer' ? 'bg-[#F8FAF7] text-slate-900' : 'bg-[#0B1220] text-slate-100'
-                }`}
-              >
-                {/* Mobile Status Bar */}
-                <div
-                  className={`flex items-center justify-between px-4 py-2 text-[10px] font-mono ${
-                    persona === 'farmer'
-                      ? 'bg-[#0A3B1E] text-emerald-100'
-                      : 'border-b border-slate-800 bg-slate-950 text-amber-300'
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-1 font-semibold">
-                    <Radio className="h-2.5 w-2.5 animate-pulse" />
-                    {persona === 'farmer' ? 'RICE Pocket v2.4' : 'RICE B2B Enterprise'}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setLang(isTe ? 'en' : 'te')}
-                      className="cursor-pointer rounded bg-white/15 px-1.5 py-0.5 text-[9px] font-bold hover:bg-white/25"
-                    >
-                      {isTe ? 'EN' : 'తెలుగు'}
-                    </button>
-                    <Wifi className="h-3 w-3" />
-                    <BatteryFull className="h-3.5 w-3.5" />
-                  </div>
-                </div>
+                aria-hidden="true"
+                className="absolute -left-[3px] top-28 h-7 w-[4px] rounded-l-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute -left-[3px] top-40 h-12 w-[4px] rounded-l-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute -left-[3px] top-56 h-12 w-[4px] rounded-l-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs"
+              />
+              {/* Right Side Power + Camera Control Hardware Buttons */}
+              <div
+                aria-hidden="true"
+                className="absolute -right-[3px] top-44 h-16 w-[4px] rounded-r-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute -right-[2px] bottom-44 h-12 w-[3px] rounded-r-sm bg-gradient-to-b from-amber-200/80 via-zinc-400 to-zinc-600"
+              />
 
-                {/* App Sub-Header */}
-                <div
-                  className={`flex items-center justify-between border-b px-3.5 py-2.5 ${
-                    persona === 'farmer'
-                      ? 'border-emerald-100 bg-white'
-                      : 'border-slate-800 bg-slate-900/90'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="truncate text-xs font-bold">
-                      {persona === 'farmer'
-                        ? `${sharedPlot.hubName} · ${sharedPlot.crop}`
-                        : `FPO Cluster: ${sharedPlot.hubName}`}
-                    </div>
-                    <div
-                      className={`truncate font-mono text-[10px] ${
-                        persona === 'farmer' ? 'text-slate-500' : 'text-slate-400'
-                      }`}
-                    >
-                      {persona === 'farmer'
-                        ? `${sharedPlot.acres} ac · pH ${sharedPlot.soilPh} · ₹${sharedPlot.modalPricePerQ.toLocaleString('en-IN')}/q`
-                        : `280 Farmers · 600 ac · B2B Lock ${b2bForwardPct}%`}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setPersona(persona === 'farmer' ? 'b2b' : 'farmer')}
-                    className={`shrink-0 cursor-pointer rounded-full px-2 py-1 font-mono text-[9px] font-bold transition-colors ${
+              {/* Outer Brushed Titanium Bezel Ring */}
+              <div
+                className="w-[372px] max-w-full rounded-[54px] p-[3px] shadow-[0_28px_70px_-15px_rgba(15,23,42,0.48)]"
+                style={{
+                  background:
+                    'linear-gradient(145deg, #d6d3cd 0%, #6b7280 22%, #e7e5e4 48%, #52525b 78%, #d6d3cd 100%)',
+                }}
+              >
+                {/* Ultra-Thin Ceramic Black Display Border */}
+                <div className="relative overflow-hidden rounded-[51px] bg-[#06080b] p-[9px] ring-1 ring-black/60">
+                  {/* Top Speaker Slit Hairline */}
+                  <div
+                    aria-hidden="true"
+                    className="mx-auto mb-0.5 h-[2px] w-12 rounded-full bg-zinc-800/90"
+                  />
+
+                  {/* OLED Display Surface */}
+                  <div
+                    className={`relative flex h-[690px] flex-col overflow-hidden rounded-[42px] ${
                       persona === 'farmer'
-                        ? 'bg-slate-900 text-amber-300 hover:bg-slate-800'
-                        : 'bg-emerald-600 text-white hover:bg-emerald-500'
+                        ? 'bg-[#F6F8F5] text-slate-900'
+                        : persona === 'fpo'
+                          ? 'bg-[#081510] text-slate-100'
+                          : 'bg-[#090F1C] text-slate-100'
                     }`}
                   >
-                    {persona === 'farmer' ? 'Switch B2B ⇄' : 'Farmer App ⇄'}
-                  </button>
-                </div>
+                    {/* iOS Status Bar + Dynamic Island */}
+                    <div
+                      className={`relative flex items-center justify-between px-6 pt-3 pb-2 text-[11px] font-semibold ${
+                        persona === 'farmer' ? 'text-slate-950' : 'text-white'
+                      }`}
+                    >
+                      <span className="font-mono tracking-tight">9:41</span>
 
-                {/* Scrollable Mobile Viewport */}
-                <div className="flex-1 space-y-3 overflow-y-auto p-3.5">
-                  {/* ================= FARMER SUPERAPP SCREENS ================= */}
-                  {persona === 'farmer' && farmerTab === 'home' && (
-                    <>
-                      {/* 4-Cashflow Wallet Card */}
-                      <div className="rounded-2xl bg-gradient-to-br from-[#0A3B1E] to-[#115E32] p-3.5 text-white shadow-sm">
-                        <div className="flex items-center justify-between text-[10px] font-mono text-emerald-200">
-                          <span>{isTe ? '4-క్యాష్‌ఫ్లో ఎకరా వాలెట్' : '4-Cashflow Acre Passport'}</span>
-                          <span className="rounded bg-emerald-400/20 px-1.5 py-0.5 text-amber-200">
-                            {khataCloudSynced ? 'Supabase Synced' : 'Offline-Ready'}
+                      {/* Dynamic Island Pill */}
+                      <div className="absolute left-1/2 top-2.5 flex h-[26px] w-[106px] -translate-x-1/2 items-center justify-between rounded-full bg-black px-2.5 shadow-md ring-1 ring-white/10">
+                        <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" title="Live OS Sync" />
+                        <span className="font-mono text-[8px] font-bold tracking-wider text-zinc-400">
+                          {persona.toUpperCase()}
+                        </span>
+                        <span className="relative h-2.5 w-2.5 rounded-full bg-[#0f172a] ring-1 ring-zinc-700">
+                          <span className="absolute right-0.5 top-0.5 h-1 w-1 rounded-full bg-sky-400/70" />
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <Signal className="h-3 w-3" />
+                        <Wifi className="h-3 w-3" />
+                        <BatteryFull className="h-4 w-4" />
+                      </div>
+                    </div>
+
+                    {/* App Identity Header inside iPhone */}
+                    <div
+                      className={`flex items-center justify-between border-b px-4 py-2 ${
+                        persona === 'farmer'
+                          ? 'border-emerald-950/10 bg-white/90 backdrop-blur-md'
+                          : 'border-white/10 bg-white/5 backdrop-blur-md'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate text-xs font-bold">
+                            {persona === 'farmer'
+                              ? sharedPlot.hubName
+                              : persona === 'fpo'
+                                ? `FPO: ${sharedPlot.hubName.split(',')[0]}`
+                                : `B2B Desk: ${sharedPlot.crop}`}
+                          </span>
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 font-mono text-[8px] font-bold ${
+                              persona === 'farmer'
+                                ? 'bg-emerald-100 text-emerald-900'
+                                : persona === 'fpo'
+                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  : 'bg-amber-400/20 text-amber-300'
+                            }`}
+                          >
+                            {persona === 'farmer' ? 'FARMER' : persona === 'fpo' ? 'FPO OS' : 'ENTERPRISE'}
                           </span>
                         </div>
-                        <div className="mt-1.5 flex items-baseline justify-between">
-                          <div>
-                            <div className="text-[11px] text-emerald-100">
-                              {isTe ? 'నికర లాభం (Khata + Escrow)' : 'Net Plot Balance + Cleared T+0'}
-                            </div>
-                            <div className="font-mono text-xl font-bold tabular-nums">
-                              ₹{(khataSummary.net + totalClearedPayoutInr).toLocaleString('en-IN')}
-                            </div>
-                          </div>
-                          <QrCode className="h-8 w-8 rounded-lg bg-white/10 p-1 text-amber-300" />
-                        </div>
-                        <div className="mt-3 grid grid-cols-2 gap-1.5 text-[10px]">
-                          <div className="rounded-lg bg-black/25 px-2 py-1.5">
-                            <div className="text-emerald-200">Crop Realization</div>
-                            <div className="font-mono font-bold">₹{sharedPlot.modalPricePerQ.toLocaleString('en-IN')}/q</div>
-                          </div>
-                          <div className="rounded-lg bg-black/25 px-2 py-1.5">
-                            <div className="text-amber-200">Solar + Cold Arbitrage</div>
-                            <div className="font-mono font-bold">+₹24,400/ac</div>
-                          </div>
+                        <div
+                          className={`truncate font-mono text-[10px] ${
+                            persona === 'farmer' ? 'text-slate-500' : 'text-slate-400'
+                          }`}
+                        >
+                          {sharedPlot.crop} · {sharedPlot.acres} ac · ₹{sharedPlot.modalPricePerQ.toLocaleString('en-IN')}/q
                         </div>
                       </div>
 
-                      {/* Weather & Spray Alert Strip */}
-                      <div className="flex items-center justify-between rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-[11px]">
-                        <div className="flex items-center gap-2">
-                          <CloudSun className="h-4 w-4 text-sky-700" />
-                          <div>
-                            <div className="font-semibold text-sky-950">
-                              ET₀ {sharedPlot.et0MmDay} mm/d · 5d Rain {sharedPlot.rain5dMm} mm
+                      <button
+                        type="button"
+                        onClick={() => setLang(isTe ? 'en' : 'te')}
+                        className={`shrink-0 cursor-pointer rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold ${
+                          persona === 'farmer'
+                            ? 'border-slate-200 bg-slate-50 text-slate-800'
+                            : 'border-white/15 bg-white/10 text-white'
+                        }`}
+                      >
+                        {isTe ? 'EN' : 'తెలుగు'}
+                      </button>
+                    </div>
+
+                    {/* In-Phone Quick Persona Switch Pill Row */}
+                    <div
+                      className={`grid grid-cols-3 gap-1 border-b px-3 py-1.5 text-[10px] font-semibold ${
+                        persona === 'farmer'
+                          ? 'border-slate-200/80 bg-slate-100/70'
+                          : 'border-white/10 bg-black/30'
+                      }`}
+                    >
+                      {(
+                        [
+                          { id: 'farmer', label: isTe ? 'రైతు' : 'Farmer' },
+                          { id: 'fpo', label: 'FPO Cluster' },
+                          { id: 'b2b', label: 'B2B Buyer' },
+                        ] as const
+                      ).map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setPersona(m.id)}
+                          className={`cursor-pointer rounded-lg py-1 transition-all ${
+                            persona === m.id
+                              ? persona === 'farmer'
+                                ? 'bg-[#0A3B1E] text-white shadow-2xs'
+                                : 'bg-amber-400 text-slate-950 shadow-2xs'
+                              : persona === 'farmer'
+                                ? 'text-slate-600 hover:bg-white'
+                                : 'text-slate-300 hover:bg-white/10'
+                          }`}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Scrollable App Viewport */}
+                    <div className="flex-1 space-y-3 overflow-y-auto px-3.5 py-3">
+                      {/* ================= 1. NORMAL FARMER APP ================= */}
+                      {persona === 'farmer' && farmerTab === 'home' && (
+                        <>
+                          {/* 4-Cashflow Wallet Card */}
+                          <div className="rounded-2xl bg-gradient-to-br from-[#0A3B1E] via-[#0F5132] to-[#13693f] p-3.5 text-white shadow-md">
+                            <div className="flex items-center justify-between font-mono text-[9px] text-emerald-200">
+                              <span>{isTe ? '4-క్యాష్‌ఫ్లో ఎకరా పాస్‌పోర్ట్' : '4-CASHFLOW FARM PASSPORT'}</span>
+                              <span className="rounded-full bg-white/15 px-2 py-0.5 text-amber-200">
+                                {khataCloudSynced ? 'Supabase Live' : 'Offline PWA'}
+                              </span>
                             </div>
-                            <div className="text-[10px] text-sky-800">
-                              {sharedPlot.rain5dMm > 20 ? 'High humidity — delay urea, watch fungal spots' : 'Calm spray window today 17:00 IST'}
+                            <div className="mt-1.5 flex items-baseline justify-between">
+                              <div>
+                                <div className="text-[10px] text-emerald-100">
+                                  {isTe ? 'నికర ఖాతా + B2B T+0 Escrow' : 'Net Khata + Cleared B2B Escrow'}
+                                </div>
+                                <div className="font-mono text-2xl font-bold tracking-tight tabular-nums">
+                                  ₹{(khataSummary.net + totalClearedPayoutInr).toLocaleString('en-IN')}
+                                </div>
+                              </div>
+                              <QrCode className="h-8 w-8 rounded-lg bg-white/10 p-1 text-amber-300" />
+                            </div>
+                            <div className="mt-3 grid grid-cols-2 gap-1.5 text-[10px]">
+                              <div className="rounded-xl bg-black/25 px-2.5 py-1.5">
+                                <div className="text-emerald-200">Crop + Mandi</div>
+                                <div className="font-mono font-bold">₹{sharedPlot.modalPricePerQ.toLocaleString('en-IN')}/q</div>
+                              </div>
+                              <div className="rounded-xl bg-black/25 px-2.5 py-1.5">
+                                <div className="text-amber-200">Solar + Cold Gain</div>
+                                <div className="font-mono font-bold">+₹24,400/ac</div>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </div>
 
-                      {/* Quick Action SuperApp Tiles */}
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setFarmerTab('scan')}
-                          className="flex cursor-pointer flex-col items-start gap-1 rounded-xl border border-emerald-200 bg-white p-2.5 text-left shadow-2xs hover:border-emerald-400"
-                        >
-                          <Camera className="h-4 w-4 text-emerald-700" />
-                          <div className="text-xs font-bold text-slate-900">
-                            {isTe ? 'ఆకు AI స్కాన్' : 'Leaf AI Doctor'}
+                          {/* Weather & Spray Strip */}
+                          <div className="flex items-center gap-2.5 rounded-2xl border border-sky-200 bg-sky-50/90 p-3 text-[11px]">
+                            <CloudSun className="h-5 w-5 shrink-0 text-sky-700" />
+                            <div>
+                              <div className="font-semibold text-sky-950">
+                                ET₀ {sharedPlot.et0MmDay} mm/d · Rain {sharedPlot.rain5dMm} mm · Soil pH {sharedPlot.soilPh}
+                              </div>
+                              <div className="text-[10px] text-sky-800">
+                                {sharedPlot.rain5dMm > 20 ? 'Rain window ahead — delay urea & guard fungal spots' : 'Calm spray window today 17:00 IST'}
+                              </div>
+                            </div>
                           </div>
-                          <div className="text-[10px] text-slate-500">ICAR + CIBRC safe spray</div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setFarmerTab('khata')}
-                          className="flex cursor-pointer flex-col items-start gap-1 rounded-xl border border-amber-200 bg-white p-2.5 text-left shadow-2xs hover:border-amber-400"
-                        >
-                          <BookOpen className="h-4 w-4 text-amber-600" />
-                          <div className="text-xs font-bold text-slate-900">
-                            {isTe ? 'ఖాతా లెడ్జర్' : 'Plot Khata'}
-                          </div>
-                          <div className="text-[10px] text-slate-500">Voice & instant P&L</div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setFarmerTab('finance')}
-                          className="flex cursor-pointer flex-col items-start gap-1 rounded-xl border border-indigo-200 bg-white p-2.5 text-left shadow-2xs hover:border-indigo-400"
-                        >
-                          <Landmark className="h-4 w-4 text-indigo-700" />
-                          <div className="text-xs font-bold text-slate-900">
-                            {isTe ? '70% WHR రుణం' : '70% WHR Cash'}
-                          </div>
-                          <div className="text-[10px] text-slate-500">Avoid 36% sahukar debt</div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setFarmerTab('services')}
-                          className="flex cursor-pointer flex-col items-start gap-1 rounded-xl border border-sky-200 bg-white p-2.5 text-left shadow-2xs hover:border-sky-400"
-                        >
-                          <ShoppingBag className="h-4 w-4 text-sky-700" />
-                          <div className="text-xs font-bold text-slate-900">
-                            {isTe ? 'B2B అమ్మకం & డ్రోన్' : 'Sell B2B & Drone'}
-                          </div>
-                          <div className="text-[10px] text-slate-500">{rfqs.length} live corporate RFQs</div>
-                        </button>
-                      </div>
 
-                      {/* Incoming B2B Floor Notice */}
-                      <div className="rounded-xl border border-slate-200 bg-white p-3">
-                        <div className="flex items-center justify-between text-[11px] font-semibold text-slate-800">
-                          <span>Live B2B Floor Offer Nearby</span>
-                          <span className="font-mono text-emerald-700">₹{rfqs[0]?.offerPerQ.toLocaleString('en-IN')}/q</span>
-                        </div>
-                        <div className="mt-1 text-[10px] text-slate-500">
-                          {rfqs[0]?.buyer} · {rfqs[0]?.qtyMt} MT · {rfqs[0]?.settlement}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            handleCommitToRfq(rfqs[0].id, 20);
-                            setFarmerTab('services');
-                          }}
-                          className="mt-2 w-full cursor-pointer rounded-lg bg-[#0A3B1E] py-1.5 text-[11px] font-semibold text-white hover:bg-[#082d17]"
-                        >
-                          Commit 20 q Lot (Syncs to B2B Buyer)
-                        </button>
-                      </div>
-                    </>
-                  )}
-
-                  {persona === 'farmer' && farmerTab === 'scan' && (
-                    <div className="space-y-3">
-                      <div className="rounded-xl border border-emerald-200 bg-white p-3">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-900">Pocket Leaf &amp; Pest Triage</span>
-                          <span className="font-mono text-[10px] text-emerald-700">/api/leaf-diagnose</span>
-                        </div>
-                        <p className="mt-1 text-[10px] text-slate-500">
-                          Tap a preset field specimen or upload any real leaf photo for CIBRC-scrubbed dosing.
-                        </p>
-                        <div className="mt-2.5 grid grid-cols-2 gap-1.5">
-                          {QUICK_SCANS.map((q) => (
+                          {/* All-Farmer Quick Action Tiles */}
+                          <div className="grid grid-cols-2 gap-2">
                             <button
-                              key={q.key}
                               type="button"
-                              onClick={() => handleRunLeafScan(q.key, q.crop)}
-                              disabled={scanning}
-                              className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-left text-[10px] font-semibold text-slate-800 hover:border-emerald-400 hover:bg-emerald-50"
+                              onClick={() => setFarmerTab('scan')}
+                              className="flex cursor-pointer flex-col items-start gap-1 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-2xs hover:border-emerald-400"
                             >
-                              {q.label}
+                              <Camera className="h-4 w-4 text-emerald-700" />
+                              <div className="text-xs font-bold text-slate-900">{isTe ? 'ఆకు AI స్కాన్' : 'Leaf AI Doctor'}</div>
+                              <div className="text-[10px] text-slate-500">Photo scan &amp; bio spray</div>
                             </button>
-                          ))}
+                            <button
+                              type="button"
+                              onClick={() => setFarmerTab('khata')}
+                              className="flex cursor-pointer flex-col items-start gap-1 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-2xs hover:border-amber-400"
+                            >
+                              <BookOpen className="h-4 w-4 text-amber-600" />
+                              <div className="text-xs font-bold text-slate-900">{isTe ? 'ఖాతా & ట్యాంక్-మిక్స్' : 'Khata & Tank-Mix'}</div>
+                              <div className="text-[10px] text-slate-500">Ledger + 15L/200L doses</div>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setFarmerTab('finance')}
+                              className="flex cursor-pointer flex-col items-start gap-1 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-2xs hover:border-indigo-400"
+                            >
+                              <Landmark className="h-4 w-4 text-indigo-700" />
+                              <div className="text-xs font-bold text-slate-900">{isTe ? '70% WHR & సోలార్' : 'WHR 70% & Solar'}</div>
+                              <div className="text-[10px] text-slate-500">Cold + PM-KUSUM 60%</div>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setFarmerTab('services')}
+                              className="flex cursor-pointer flex-col items-start gap-1 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-2xs hover:border-sky-400"
+                            >
+                              <ShoppingBag className="h-4 w-4 text-sky-700" />
+                              <div className="text-xs font-bold text-slate-900">{isTe ? 'B2B అమ్మకం & డ్రోన్' : 'Mandi, CHC & Schemes'}</div>
+                              <div className="text-[10px] text-slate-500">Drone, PMFBY &amp; RFQs</div>
+                            </button>
+                          </div>
+
+                          {/* Nearby Corporate B2B Offer Card */}
+                          <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
+                            <div className="flex items-center justify-between text-[11px] font-bold text-slate-900">
+                              <span>Direct B2B Floor: {rfqs[0]?.buyer}</span>
+                              <span className="font-mono text-emerald-700">₹{rfqs[0]?.offerPerQ.toLocaleString('en-IN')}/q</span>
+                            </div>
+                            <div className="mt-0.5 text-[10px] text-slate-500">
+                              {rfqs[0]?.qtyMt} MT demand · {rfqs[0]?.collarPct}% upside collar · {rfqs[0]?.settlement}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                handleCommitToRfq(rfqs[0].id, 20);
+                                setFarmerTab('services');
+                              }}
+                              className="mt-2 w-full cursor-pointer rounded-xl bg-[#0A3B1E] py-2 text-[11px] font-semibold text-white hover:bg-[#082d17]"
+                            >
+                              Commit 20 q Lot → Sync to B2B
+                            </button>
+                          </div>
+                        </>
+                      )}
+
+                      {persona === 'farmer' && farmerTab === 'scan' && (
+                        <div className="space-y-3">
+                          <div className="rounded-2xl border border-emerald-200 bg-white p-3 shadow-2xs">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-slate-900">Leaf &amp; Pest AI Triage</span>
+                              <span className="font-mono text-[9px] text-emerald-700">/api/leaf-diagnose</span>
+                            </div>
+                            <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+                              {QUICK_SCANS.map((q) => (
+                                <button
+                                  key={q.key}
+                                  type="button"
+                                  onClick={() => handleRunLeafScan(q.key, q.crop)}
+                                  disabled={scanning}
+                                  className="cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-left text-[10px] font-semibold text-slate-800 hover:border-emerald-400 hover:bg-emerald-50"
+                                >
+                                  {q.label}
+                                </button>
+                              ))}
+                            </div>
+                            <input ref={fileInputRef} type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+                            <button
+                              type="button"
+                              onClick={() => fileInputRef.current?.click()}
+                              disabled={scanning}
+                              className="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-emerald-500 bg-emerald-50/70 py-2 text-[11px] font-semibold text-[#0A3B1E] hover:bg-emerald-100"
+                            >
+                              {scanning ? (
+                                <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Diagnosing Leaf...</>
+                              ) : (
+                                <><Camera className="h-3.5 w-3.5" /> Snap / Upload Real Leaf Photo</>
+                              )}
+                            </button>
+                          </div>
+
+                          {scanOutput && (
+                            <div className="space-y-2 rounded-2xl border border-emerald-300 bg-white p-3 text-[11px] shadow-2xs">
+                              <div className="flex items-start justify-between gap-2">
+                                <div>
+                                  <div className="font-bold text-slate-950">{scanOutput.pathogen}</div>
+                                  <div className="text-[10px] text-slate-500">{scanOutput.category} · PHI {scanOutput.phiDays} days</div>
+                                </div>
+                                <span className="rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[9px] font-bold text-amber-900">
+                                  {scanOutput.severity}
+                                </span>
+                              </div>
+                              {scanOutput.weatherNote && (
+                                <div className="rounded-xl bg-sky-50 p-2 text-[10px] text-sky-900">
+                                  <strong>Weather:</strong> {scanOutput.weatherNote}
+                                </div>
+                              )}
+                              <div className="rounded-xl bg-emerald-50 p-2 text-[10px] text-emerald-950">
+                                <div><strong>Bio-First:</strong> {scanOutput.biological}</div>
+                                <div className="mt-1"><strong>Organic:</strong> {scanOutput.organic}</div>
+                              </div>
+                              {scanOutput.plotDoseSummary && (
+                                <div className="font-mono text-[10px] text-slate-600">{scanOutput.plotDoseSummary}</div>
+                              )}
+                            </div>
+                          )}
                         </div>
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="image/*"
-                          onChange={handlePhotoUpload}
-                          className="hidden"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          disabled={scanning}
-                          className="mt-2 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-emerald-500 bg-emerald-50/70 py-2 text-[11px] font-semibold text-[#0A3B1E] hover:bg-emerald-100"
-                        >
-                          {scanning ? (
+                      )}
+
+                      {persona === 'farmer' && farmerTab === 'khata' && (
+                        <div className="space-y-3">
+                          <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-200/70 p-1 text-[10px] font-semibold">
+                            <button
+                              type="button"
+                              onClick={() => setFarmerKhataSubTab('ledger')}
+                              className={`cursor-pointer rounded-lg py-1.5 ${farmerKhataSubTab === 'ledger' ? 'bg-white text-slate-950 shadow-2xs' : 'text-slate-600'}`}
+                            >
+                              {isTe ? 'ఖాతా లెడ్జర్' : 'Plot Khata P&L'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setFarmerKhataSubTab('tank')}
+                              className={`cursor-pointer rounded-lg py-1.5 ${farmerKhataSubTab === 'tank' ? 'bg-white text-slate-950 shadow-2xs' : 'text-slate-600'}`}
+                            >
+                              {isTe ? 'ట్యాంక్-మిక్స్ 15L/200L' : 'Tank-Mix Doser'}
+                            </button>
+                          </div>
+
+                          {farmerKhataSubTab === 'ledger' ? (
                             <>
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Running Plant Pathology AI...
+                              <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-slate-200 bg-white p-2.5 text-center shadow-2xs">
+                                <div>
+                                  <div className="text-[9px] text-slate-500">{isTe ? 'ఆదాయం' : 'INCOME'}</div>
+                                  <div className="font-mono text-xs font-bold text-emerald-700">₹{khataSummary.income.toLocaleString('en-IN')}</div>
+                                </div>
+                                <div>
+                                  <div className="text-[9px] text-slate-500">{isTe ? 'ఖర్చు' : 'EXPENSE'}</div>
+                                  <div className="font-mono text-xs font-bold text-rose-700">₹{khataSummary.expense.toLocaleString('en-IN')}</div>
+                                </div>
+                                <div>
+                                  <div className="text-[9px] text-slate-500">{isTe ? 'నికర లాభం' : 'NET'}</div>
+                                  <div className="font-mono text-xs font-bold text-slate-950">₹{khataSummary.net.toLocaleString('en-IN')}</div>
+                                </div>
+                              </div>
+
+                              <div className="rounded-2xl border border-slate-200 bg-white p-3 space-y-2 shadow-2xs">
+                                <div className="flex items-center justify-between text-[11px] font-bold text-slate-900">
+                                  <span>{isTe ? 'వాయిస్ / తక్షణ ఖాతా' : 'Voice & Quick Entry'}</span>
+                                  <Mic className="h-3.5 w-3.5 text-emerald-700" />
+                                </div>
+                                <div className="grid grid-cols-2 gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAddKhata('expense', 'Solar Bio-NPK 19:19:19', 4200)}
+                                    className="cursor-pointer rounded-xl border border-rose-200 bg-rose-50 px-2 py-1.5 text-[10px] font-semibold text-rose-800"
+                                  >
+                                    + Bio-NPK (₹4,200)
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAddKhata('income', `Grade-A ${sharedPlot.crop} Sale`, 28500)}
+                                    className="cursor-pointer rounded-xl border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-[10px] font-semibold text-emerald-800"
+                                  >
+                                    + Lot Sale (₹28,500)
+                                  </button>
+                                </div>
+                                <div className="flex gap-1.5 pt-1">
+                                  <select
+                                    aria-label="Khata type"
+                                    value={khataType}
+                                    onChange={(e) => setKhataType(e.target.value as 'expense' | 'income')}
+                                    className="rounded-xl border border-slate-200 px-2 text-[10px] font-semibold"
+                                  >
+                                    <option value="expense">Exp</option>
+                                    <option value="income">Inc</option>
+                                  </select>
+                                  <input
+                                    type="text"
+                                    placeholder="Item"
+                                    value={khataLabel}
+                                    onChange={(e) => setKhataLabel(e.target.value)}
+                                    className="min-w-0 flex-1 rounded-xl border border-slate-200 px-2.5 py-1 text-[11px]"
+                                  />
+                                  <input
+                                    type="number"
+                                    placeholder="₹"
+                                    value={khataAmount}
+                                    onChange={(e) => setKhataAmount(e.target.value)}
+                                    className="w-16 rounded-xl border border-slate-200 px-2 py-1 font-mono text-[11px]"
+                                  />
+                                  <button
+                                    type="button"
+                                    disabled={busyAction === 'khata'}
+                                    onClick={() => handleAddKhata(khataType, khataLabel, Number(khataAmount))}
+                                    className="cursor-pointer rounded-xl bg-[#0A3B1E] px-2.5 text-white"
+                                  >
+                                    <Plus className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div className="space-y-1.5">
+                                {khataEntries.slice(0, 4).map((item) => (
+                                  <div
+                                    key={item.id}
+                                    className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px]"
+                                  >
+                                    <div className="min-w-0">
+                                      <div className="truncate font-semibold text-slate-800">{item.label}</div>
+                                      <div className="font-mono text-[9px] text-slate-400">{item.date}</div>
+                                    </div>
+                                    <span className={`shrink-0 font-mono font-bold ${item.type === 'income' ? 'text-emerald-700' : 'text-rose-700'}`}>
+                                      {item.type === 'income' ? '+' : '-'}₹{item.amount.toLocaleString('en-IN')}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
                             </>
                           ) : (
-                            <>
-                              <Camera className="h-3.5 w-3.5" /> Upload Real Leaf Photo
-                            </>
-                          )}
-                        </button>
-                      </div>
-
-                      {scanOutput && (
-                        <div className="space-y-2 rounded-xl border border-emerald-300 bg-white p-3 text-[11px] shadow-xs">
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <div className="font-bold text-slate-950">{scanOutput.pathogen}</div>
-                              <div className="text-[10px] text-slate-500">{scanOutput.category} · PHI {scanOutput.phiDays} days</div>
-                            </div>
-                            <span
-                              className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-bold ${
-                                scanOutput.severity === 'High'
-                                  ? 'bg-rose-100 text-rose-800'
-                                  : 'bg-amber-100 text-amber-800'
-                              }`}
-                            >
-                              {scanOutput.severity}
-                            </span>
-                          </div>
-                          {scanOutput.weatherNote && (
-                            <div className="rounded-lg bg-sky-50 p-2 text-[10px] text-sky-900">
-                              <strong>Live Weather:</strong> {scanOutput.weatherNote}
-                            </div>
-                          )}
-                          <div className="rounded-lg bg-emerald-50 p-2 text-[10px] text-emerald-950">
-                            <div><strong>Bio-First:</strong> {scanOutput.biological}</div>
-                            <div className="mt-1"><strong>Organic:</strong> {scanOutput.organic}</div>
-                          </div>
-                          {scanOutput.plotDoseSummary && (
-                            <div className="font-mono text-[10px] text-slate-600">{scanOutput.plotDoseSummary}</div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {persona === 'farmer' && farmerTab === 'khata' && (
-                    <div className="space-y-3">
-                      <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200 bg-white p-2.5 text-center">
-                        <div>
-                          <div className="text-[9px] text-slate-500">{isTe ? 'ఆదాయం' : 'INCOME'}</div>
-                          <div className="font-mono text-xs font-bold text-emerald-700">
-                            ₹{khataSummary.income.toLocaleString('en-IN')}
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-[9px] text-slate-500">{isTe ? 'ఖర్చు' : 'EXPENSE'}</div>
-                          <div className="font-mono text-xs font-bold text-rose-700">
-                            ₹{khataSummary.expense.toLocaleString('en-IN')}
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-[9px] text-slate-500">{isTe ? 'నికర లాభం' : 'NET PROFIT'}</div>
-                          <div className="font-mono text-xs font-bold text-slate-950">
-                            ₹{khataSummary.net.toLocaleString('en-IN')}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
-                        <div className="flex items-center justify-between text-[11px] font-bold text-slate-900">
-                          <span>Add Voice / Quick Khata</span>
-                          <Mic className="h-3.5 w-3.5 text-emerald-700" />
-                        </div>
-                        <div className="grid grid-cols-2 gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleAddKhata('expense', 'Solar Bio-NPK 19:19:19', 4200)}
-                            className="cursor-pointer rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-semibold text-rose-800 hover:bg-rose-100"
-                          >
-                            + Bio-NPK (₹4,200)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleAddKhata('income', `Grade-A ${sharedPlot.crop} Sale`, 28500)}
-                            className="cursor-pointer rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-800 hover:bg-emerald-100"
-                          >
-                            + Lot Sale (₹28,500)
-                          </button>
-                        </div>
-                        <div className="flex gap-1.5 pt-1">
-                          <select
-                            aria-label="Khata entry type"
-                            value={khataType}
-                            onChange={(e) => setKhataType(e.target.value as 'expense' | 'income')}
-                            className="rounded-lg border border-slate-200 px-2 text-[10px] font-semibold"
-                          >
-                            <option value="expense">Exp</option>
-                            <option value="income">Inc</option>
-                          </select>
-                          <input
-                            type="text"
-                            placeholder="Item (e.g. Drip mulch)"
-                            value={khataLabel}
-                            onChange={(e) => setKhataLabel(e.target.value)}
-                            className="min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-1 text-[11px]"
-                          />
-                          <input
-                            type="number"
-                            placeholder="₹"
-                            value={khataAmount}
-                            onChange={(e) => setKhataAmount(e.target.value)}
-                            className="w-16 rounded-lg border border-slate-200 px-2 py-1 font-mono text-[11px]"
-                          />
-                          <button
-                            type="button"
-                            disabled={busyAction === 'khata'}
-                            onClick={() => handleAddKhata(khataType, khataLabel, Number(khataAmount))}
-                            className="cursor-pointer rounded-lg bg-[#0A3B1E] px-2.5 text-white hover:bg-[#082d17]"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        {khataEntries.slice(0, 5).map((item) => (
-                          <div
-                            key={item.id}
-                            className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px]"
-                          >
-                            <div className="min-w-0">
-                              <div className="truncate font-semibold text-slate-800">{item.label}</div>
-                              <div className="font-mono text-[9px] text-slate-400">{item.date}</div>
-                            </div>
-                            <span
-                              className={`shrink-0 font-mono font-bold ${
-                                item.type === 'income' ? 'text-emerald-700' : 'text-rose-700'
-                              }`}
-                            >
-                              {item.type === 'income' ? '+' : '-'}₹{item.amount.toLocaleString('en-IN')}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {persona === 'farmer' && farmerTab === 'finance' && (
-                    <div className="space-y-3">
-                      <div className="rounded-xl border border-indigo-200 bg-white p-3 space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-900">Instant 70% WHR &amp; Solar Cold</span>
-                          {underwritingLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-700" />}
-                        </div>
-                        <label className="block text-[10px] font-medium text-slate-600">
-                          Stored Harvest: <span className="font-mono font-bold text-slate-900">{storedQuintals} q</span>
-                          <input
-                            type="range"
-                            min={15}
-                            max={250}
-                            step={5}
-                            value={storedQuintals}
-                            onChange={(e) => setStoredQuintals(Number(e.target.value))}
-                            className="mt-1 w-full accent-[#0A3B1E]"
-                          />
-                        </label>
-                        <label className="block text-[10px] font-medium text-slate-600">
-                          Off-Peak Cold Hold: <span className="font-mono font-bold text-slate-900">{holdDays} days</span>
-                          <input
-                            type="range"
-                            min={10}
-                            max={90}
-                            step={5}
-                            value={holdDays}
-                            onChange={(e) => setHoldDays(Number(e.target.value))}
-                            className="mt-1 w-full accent-[#0A3B1E]"
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => runUnderwrite(storedQuintals, holdDays, 'farmer')}
-                          className="w-full cursor-pointer rounded-lg border border-indigo-200 bg-indigo-50 py-1.5 text-[11px] font-semibold text-indigo-900 hover:bg-indigo-100"
-                        >
-                          Recalculate Live Credit Limit
-                        </button>
-                      </div>
-
-                      {underwriting && (
-                        <div className="rounded-xl border border-emerald-200 bg-white p-3 space-y-2">
-                          <div className="flex items-center justify-between text-[10px]">
-                            <span className="font-semibold text-slate-500">CREDIT GRADE</span>
-                            <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono font-bold text-emerald-900">
-                              {underwriting.riskGrade}
-                            </span>
-                          </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            <div className="rounded-lg bg-slate-50 p-2">
-                              <div className="text-[9px] text-slate-500">70% WHR ADVANCE</div>
-                              <div className="font-mono text-sm font-bold text-[#0A3B1E]">
-                                ₹{underwriting.whrCreditLimitInr.toLocaleString('en-IN')}
+                            <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 text-[11px] shadow-2xs">
+                              <div className="flex items-center gap-1.5 font-bold text-slate-900">
+                                <FlaskConical className="h-4 w-4 text-emerald-700" />
+                                <span>Exact Spray Tank Doser</span>
+                              </div>
+                              <select
+                                aria-label="Tank mix chemical"
+                                value={selectedTankId}
+                                onChange={(e) => setSelectedTankId(e.target.value)}
+                                className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-medium"
+                              >
+                                {TANK_DOSES.map((t) => (
+                                  <option key={t.id} value={t.id}>{t.name}</option>
+                                ))}
+                              </select>
+                              <div className="grid grid-cols-2 gap-1.5">
+                                {([15, 200] as const).map((sz) => (
+                                  <button
+                                    key={sz}
+                                    type="button"
+                                    onClick={() => setTankSize(sz)}
+                                    className={`cursor-pointer rounded-xl border py-1.5 font-mono text-[10px] font-bold ${
+                                      tankSize === sz ? 'border-[#0A3B1E] bg-emerald-50 text-[#0A3B1E]' : 'border-slate-200'
+                                    }`}
+                                  >
+                                    {sz}L {sz === 15 ? 'Knapsack' : 'Drum'}
+                                  </button>
+                                ))}
+                              </div>
+                              <div className="rounded-xl bg-emerald-50 p-2.5">
+                                <div className="text-[10px] text-emerald-800">Mix per {tankSize}L tank ({sharedPlot.acres} ac plot):</div>
+                                <div className="font-mono text-lg font-bold text-[#0A3B1E]">
+                                  {tankSize === 15 ? selectedTank.ml15 : selectedTank.ml200} {selectedTank.unit}
+                                </div>
+                                <div className="text-[10px] text-emerald-900">{selectedTank.note}</div>
                               </div>
                             </div>
-                            <div className="rounded-lg bg-slate-50 p-2">
-                              <div className="text-[9px] text-slate-500">NET ARBITRAGE GAIN</div>
-                              <div className="font-mono text-sm font-bold text-emerald-700">
-                                +₹{underwriting.netFarmerGainInr.toLocaleString('en-IN')}
-                              </div>
-                            </div>
-                          </div>
-                          <div className="text-[10px] text-slate-600">{underwriting.collateralTrack}</div>
-                          <button
-                            type="button"
-                            disabled={busyAction === 'cold'}
-                            onClick={handleReserveCold}
-                            className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#0A3B1E] py-2 text-[11px] font-semibold text-white hover:bg-[#082d17]"
-                          >
-                            <Snowflake className="h-3.5 w-3.5" />
-                            <span>{busyAction === 'cold' ? 'Reserving Crates...' : 'Lock Solar Micro-Cold + e-NWR'}</span>
-                          </button>
+                          )}
                         </div>
                       )}
 
-                      {coldBookingReceipt && (
-                        <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-2.5 text-[10px] text-emerald-950">
-                          <div className="font-bold">Confirmed: {coldBookingReceipt.receiptId}</div>
-                          <div>{coldBookingReceipt.chamberName}</div>
-                          <div className="font-mono">
-                            {coldBookingReceipt.crates} crates · Eligible ₹{coldBookingReceipt.advanceInr.toLocaleString('en-IN')}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {persona === 'farmer' && farmerTab === 'services' && (
-                    <div className="space-y-3">
-                      <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
-                        <div className="text-xs font-bold text-slate-900">1-Tap CHC Drone &amp; Tractor Dispatch</div>
-                        <div className="grid grid-cols-2 gap-1.5">
-                          <button
-                            type="button"
-                            disabled={busyAction === 'chc'}
-                            onClick={() => handleDispatchChc('chc-drone-10l')}
-                            className="cursor-pointer rounded-lg border border-sky-200 bg-sky-50 p-2 text-left text-[10px] font-semibold text-sky-950 hover:bg-sky-100"
-                          >
-                            <div>10L Bio-Drone</div>
-                            <div className="font-mono text-sky-700">₹380/ac</div>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyAction === 'chc'}
-                            onClick={() => handleDispatchChc('chc-tractor-45')}
-                            className="cursor-pointer rounded-lg border border-amber-200 bg-amber-50 p-2 text-left text-[10px] font-semibold text-amber-950 hover:bg-amber-100"
-                          >
-                            <div>45HP Tractor</div>
-                            <div className="font-mono text-amber-700">₹620/hr</div>
-                          </button>
-                        </div>
-                        {chcReceipt && (
-                          <div className="rounded-lg bg-emerald-50 p-2 text-[10px] text-emerald-950">
-                            <strong>{chcReceipt.slipId}</strong> · {chcReceipt.assetName} ({chcReceipt.slot}) · Saved ₹{chcReceipt.savedInr}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="space-y-2">
-                        <div className="text-xs font-bold text-slate-900">Commit Lot to B2B Buyers (Live Sync)</div>
-                        {rfqs.map((r) => (
-                          <div key={r.id} className="rounded-xl border border-slate-200 bg-white p-2.5 text-[11px]">
+                      {persona === 'farmer' && farmerTab === 'finance' && (
+                        <div className="space-y-3">
+                          <div className="rounded-2xl border border-indigo-200 bg-white p-3 space-y-2 shadow-2xs">
                             <div className="flex items-center justify-between">
-                              <span className="font-bold text-slate-900">{r.buyer}</span>
-                              <span className="font-mono font-bold text-emerald-700">₹{r.offerPerQ.toLocaleString('en-IN')}/q</span>
+                              <span className="text-xs font-bold text-slate-900">70% WHR &amp; Solar Micro-Cold</span>
+                              {underwritingLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-700" />}
                             </div>
-                            <div className="text-[10px] text-slate-500">
-                              {r.crop} · Committed {r.committedQuintals} q · {r.collarPct}% upside collar
+                            <label className="block text-[10px] text-slate-600">
+                              Stored Produce: <strong className="font-mono text-slate-900">{storedQuintals} q</strong>
+                              <input
+                                type="range"
+                                min={15}
+                                max={250}
+                                step={5}
+                                value={storedQuintals}
+                                onChange={(e) => setStoredQuintals(Number(e.target.value))}
+                                className="mt-1 w-full accent-[#0A3B1E]"
+                              />
+                            </label>
+                            <label className="block text-[10px] text-slate-600">
+                              Hold Duration: <strong className="font-mono text-slate-900">{holdDays} days</strong>
+                              <input
+                                type="range"
+                                min={10}
+                                max={90}
+                                step={5}
+                                value={holdDays}
+                                onChange={(e) => setHoldDays(Number(e.target.value))}
+                                className="mt-1 w-full accent-[#0A3B1E]"
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => runUnderwrite(storedQuintals, holdDays, 'farmer')}
+                              className="w-full cursor-pointer rounded-xl border border-indigo-200 bg-indigo-50 py-1.5 text-[11px] font-semibold text-indigo-900 hover:bg-indigo-100"
+                            >
+                              Recalculate Live Credit
+                            </button>
+                          </div>
+
+                          {underwriting && (
+                            <div className="rounded-2xl border border-emerald-200 bg-white p-3 space-y-2 shadow-2xs">
+                              <div className="flex items-center justify-between text-[10px]">
+                                <span className="font-semibold text-slate-500">CREDIT GRADE</span>
+                                <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-mono font-bold text-emerald-900">
+                                  {underwriting.riskGrade}
+                                </span>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2">
+                                <div className="rounded-xl bg-slate-50 p-2">
+                                  <div className="text-[9px] text-slate-500">70% WHR ADVANCE</div>
+                                  <div className="font-mono text-sm font-bold text-[#0A3B1E]">
+                                    ₹{underwriting.whrCreditLimitInr.toLocaleString('en-IN')}
+                                  </div>
+                                </div>
+                                <div className="rounded-xl bg-slate-50 p-2">
+                                  <div className="text-[9px] text-slate-500">NET HOLD GAIN</div>
+                                  <div className="font-mono text-sm font-bold text-emerald-700">
+                                    +₹{underwriting.netFarmerGainInr.toLocaleString('en-IN')}
+                                  </div>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                disabled={busyAction === 'cold'}
+                                onClick={handleReserveCold}
+                                className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#0A3B1E] py-2 text-[11px] font-semibold text-white hover:bg-[#082d17]"
+                              >
+                                <Snowflake className="h-3.5 w-3.5" />
+                                <span>{busyAction === 'cold' ? 'Reserving Crates...' : 'Lock Solar Cold + e-NWR'}</span>
+                              </button>
+                            </div>
+                          )}
+
+                          {coldBookingReceipt && (
+                            <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-2.5 text-[10px] text-emerald-950">
+                              <div className="font-bold">Confirmed: {coldBookingReceipt.receiptId}</div>
+                              <div>{coldBookingReceipt.chamberName}</div>
+                              <div className="font-mono">{coldBookingReceipt.crates} crates · ₹{coldBookingReceipt.advanceInr.toLocaleString('en-IN')}</div>
+                            </div>
+                          )}
+
+                          {/* PM-KUSUM Solar Pump Helper */}
+                          <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 text-[10px]">
+                            <div className="flex items-center justify-between font-bold text-amber-950">
+                              <span className="inline-flex items-center gap-1"><Sun className="h-3.5 w-3.5 text-amber-600" /> PM-KUSUM Solar Feeder</span>
+                              <span className="font-mono">{solarHp} HP</span>
+                            </div>
+                            <input
+                              type="range"
+                              min={3}
+                              max={10}
+                              step={2}
+                              value={solarHp}
+                              onChange={(e) => setSolarHp(Number(e.target.value))}
+                              className="mt-1 w-full accent-amber-600"
+                            />
+                            <div className="mt-1 font-mono text-amber-900">
+                              60% Govt Subsidy · Diesel Saved: ₹{(solarHp * 11400).toLocaleString('en-IN')}/yr
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {persona === 'farmer' && farmerTab === 'services' && (
+                        <div className="space-y-3">
+                          <div className="rounded-2xl border border-slate-200 bg-white p-3 space-y-2 shadow-2xs">
+                            <div className="text-xs font-bold text-slate-900">CHC Drone &amp; Tractor + Schemes</div>
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <button
+                                type="button"
+                                disabled={busyAction === 'chc'}
+                                onClick={() => handleDispatchChc('chc-drone-10l', 'farmer')}
+                                className="cursor-pointer rounded-xl border border-sky-200 bg-sky-50 p-2 text-left text-[10px] font-semibold text-sky-950"
+                              >
+                                <div>10L Bio-Drone</div>
+                                <div className="font-mono text-sky-700">₹380/ac</div>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busyAction === 'chc'}
+                                onClick={() => handleDispatchChc('chc-tractor-45', 'farmer')}
+                                className="cursor-pointer rounded-xl border border-amber-200 bg-amber-50 p-2 text-left text-[10px] font-semibold text-amber-950"
+                              >
+                                <div>45HP Tractor</div>
+                                <div className="font-mono text-amber-700">₹620/hr</div>
+                              </button>
+                            </div>
+                            {chcReceipt && (
+                              <div className="rounded-xl bg-emerald-50 p-2 text-[10px] text-emerald-950">
+                                <strong>{chcReceipt.slipId}</strong> · {chcReceipt.assetName} · Saved ₹{chcReceipt.savedInr}
+                              </div>
+                            )}
+                            <div className="rounded-xl bg-slate-50 px-2.5 py-2 text-[10px] text-slate-700">
+                              <strong>PMFBY + Rythu Cover:</strong> Active · Micro-weather trigger threshold armed
+                            </div>
+                          </div>
+
+                          <div className="space-y-2">
+                            <div className="text-xs font-bold text-slate-900">Sell Directly to B2B Buyers</div>
+                            {rfqs.map((r) => (
+                              <div key={r.id} className="rounded-2xl border border-slate-200 bg-white p-2.5 text-[11px] shadow-2xs">
+                                <div className="flex items-center justify-between">
+                                  <span className="font-bold text-slate-900">{r.buyer}</span>
+                                  <span className="font-mono font-bold text-emerald-700">₹{r.offerPerQ.toLocaleString('en-IN')}/q</span>
+                                </div>
+                                <div className="text-[10px] text-slate-500">
+                                  {r.crop} · Pool {r.committedQuintals} q · {r.collarPct}% collar
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCommitToRfq(r.id, 24)}
+                                  className="mt-2 w-full cursor-pointer rounded-xl bg-[#0A3B1E] py-1.5 text-[10px] font-semibold text-white hover:bg-[#082d17]"
+                                >
+                                  + Commit 24 q Harvest Lot
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* ================= 2. FPO CLUSTER OS ================= */}
+                      {persona === 'fpo' && fpoTab === 'sowing' && (
+                        <div className="space-y-3">
+                          <div className="rounded-2xl border border-emerald-500/30 bg-white/5 p-3 space-y-2.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-emerald-300">Cluster Anti-Glut Equilibrium</span>
+                              <span className="font-mono text-[10px] text-amber-300">PoA {equilibrium.summary.priceOfAnarchy}x</span>
+                            </div>
+                            <p className="text-[10px] text-slate-300">
+                              Staggers 280 neighboring plots across W0/W1/W2 windows so mandi supply never crashes.
+                            </p>
+                            <label className="block text-[10px] text-slate-300">
+                              B2B Forward Lock: <strong className="font-mono text-amber-300">{b2bForwardPct}%</strong>
+                              <input
+                                type="range"
+                                min={0}
+                                max={60}
+                                step={5}
+                                value={b2bForwardPct}
+                                onChange={(e) => setB2bForwardPct(Number(e.target.value))}
+                                className="mt-1 w-full accent-amber-400"
+                              />
+                            </label>
+                            <label className="block text-[10px] text-slate-300">
+                              Solar Cold Chambers: <strong className="font-mono text-emerald-300">{coldChambersActive}</strong>
+                              <input
+                                type="range"
+                                min={0}
+                                max={4}
+                                step={1}
+                                value={coldChambersActive}
+                                onChange={(e) => setColdChambersActive(Number(e.target.value))}
+                                className="mt-1 w-full accent-emerald-400"
+                              />
+                            </label>
+                            <div className="grid grid-cols-2 gap-2">
+                              <div className="rounded-xl bg-black/40 p-2">
+                                <div className="text-[9px] text-slate-400">CLUSTER AVG/FARM</div>
+                                <div className="font-mono text-xs font-bold text-emerald-300">
+                                  ₹{equilibrium.summary.stackelbergAvgFarmerIncomeInr.toLocaleString('en-IN')}
+                                </div>
+                              </div>
+                              <div className="rounded-xl bg-black/40 p-2">
+                                <div className="text-[9px] text-slate-400">GLUT PROTECTION</div>
+                                <div className="font-mono text-xs font-bold text-amber-300">
+                                  +{equilibrium.summary.antiGlutUpliftPct}%
+                                </div>
+                              </div>
                             </div>
                             <button
                               type="button"
-                              onClick={() => handleCommitToRfq(r.id, 24)}
-                              className="mt-2 w-full cursor-pointer rounded-lg bg-[#0A3B1E] py-1.5 text-[10px] font-semibold text-white hover:bg-[#082d17]"
+                              disabled={busyAction === 'sow'}
+                              onClick={handleLockClusterSowing}
+                              className="w-full cursor-pointer rounded-xl bg-amber-400 py-2 text-[11px] font-bold text-slate-950 hover:bg-amber-300"
                             >
-                              + Commit 24 q Harvest Lot
+                              {busyAction === 'sow' ? 'Locking Sowing Window...' : 'Lock 45 ac W2_Late Cluster Slot'}
                             </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* ================= B2B FPO & ENTERPRISE SCREENS ================= */}
-                  {persona === 'b2b' && b2bTab === 'rfq' && (
-                    <div className="space-y-3">
-                      <div className="rounded-xl border border-slate-800 bg-slate-900 p-3 space-y-2">
-                        <div className="text-xs font-bold text-amber-300">Broadcast New B2B Buyer RFQ</div>
-                        <div className="grid grid-cols-3 gap-1.5">
-                          <input
-                            type="text"
-                            value={newRfqBuyer}
-                            onChange={(e) => setNewRfqBuyer(e.target.value)}
-                            placeholder="Buyer"
-                            className="col-span-3 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-[11px] text-white"
-                          />
-                          <input
-                            type="number"
-                            value={newRfqPrice}
-                            onChange={(e) => setNewRfqPrice(e.target.value)}
-                            placeholder="₹/q"
-                            className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[11px] text-white"
-                          />
-                          <input
-                            type="number"
-                            value={newRfqMt}
-                            onChange={(e) => setNewRfqMt(e.target.value)}
-                            placeholder="MT"
-                            className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[11px] text-white"
-                          />
-                          <button
-                            type="button"
-                            onClick={handleCreateRfq}
-                            className="cursor-pointer rounded-lg bg-amber-400 px-2 py-1 text-[10px] font-bold text-slate-950 hover:bg-amber-300"
-                          >
-                            + Post RFQ
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-[11px] font-semibold text-slate-300">
-                          <span>Active Cluster RFQs &amp; QC Dispatch</span>
-                          <span className="font-mono text-emerald-400">{rfqs.filter((r) => r.assayed).length} Cleared</span>
-                        </div>
-                        {rfqs.map((r) => (
-                          <div key={r.id} className="rounded-xl border border-slate-800 bg-slate-900/90 p-3 text-[11px]">
-                            <div className="flex items-center justify-between">
-                              <span className="font-bold text-white">{r.buyer}</span>
-                              <span className="font-mono text-amber-300">₹{r.offerPerQ.toLocaleString('en-IN')}/q</span>
-                            </div>
-                            <div className="mt-0.5 text-[10px] text-slate-400">
-                              {r.crop} · Farmer Lots Committed: <strong className="text-emerald-300">{r.committedQuintals} q</strong>
-                            </div>
-                            {r.assayed ? (
-                              <div className="mt-2 rounded-lg border border-emerald-500/40 bg-emerald-950/60 p-2 font-mono text-[10px] text-emerald-200">
-                                <div>QC Cleared · {r.weighbridgeId} · {r.ewayNumber}</div>
-                                <div className="font-bold text-white">
-                                  T+0 UPI Released: ₹{Number(r.netPayoutInr || 0).toLocaleString('en-IN')}
-                                </div>
+                            {sowingLockReceipt && (
+                              <div className="rounded-xl bg-emerald-950/70 p-2 font-mono text-[10px] text-emerald-200">
+                                {sowingLockReceipt}
                               </div>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled={busyAction === `assay-${r.id}`}
-                                onClick={() => handleAssayAndClear(r)}
-                                className="mt-2 w-full cursor-pointer rounded-lg bg-emerald-500 py-1.5 text-[10px] font-bold text-slate-950 hover:bg-emerald-400"
-                              >
-                                {busyAction === `assay-${r.id}`
-                                  ? 'Generating E-Way & Assay...'
-                                  : 'Assay QC + Issue E-Way + Pay T+0'}
-                              </button>
                             )}
                           </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {persona === 'b2b' && b2bTab === 'antiglut' && (
-                    <div className="space-y-3">
-                      <div className="rounded-xl border border-slate-800 bg-slate-900 p-3 space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-amber-300">Cluster Anti-Glut Game Theory</span>
-                          <span className="font-mono text-[10px] text-emerald-400">PoA {equilibrium.summary.priceOfAnarchy}x</span>
                         </div>
-                        <p className="text-[10px] text-slate-400">
-                          Prevents regional mandi crashes when neighboring farmers plant the same crop.
-                        </p>
-                        <label className="block text-[10px] text-slate-300">
-                          B2B Forward Lock: <span className="font-mono font-bold text-amber-300">{b2bForwardPct}%</span>
-                          <input
-                            type="range"
-                            min={0}
-                            max={60}
-                            step={5}
-                            value={b2bForwardPct}
-                            onChange={(e) => setB2bForwardPct(Number(e.target.value))}
-                            className="mt-1 w-full accent-amber-400"
-                          />
-                        </label>
-                        <label className="block text-[10px] text-slate-300">
-                          Solar Cold Chambers Active: <span className="font-mono font-bold text-emerald-300">{coldChambersActive}</span>
-                          <input
-                            type="range"
-                            min={0}
-                            max={4}
-                            step={1}
-                            value={coldChambersActive}
-                            onChange={(e) => setColdChambersActive(Number(e.target.value))}
-                            className="mt-1 w-full accent-emerald-400"
-                          />
-                        </label>
-                        <div className="grid grid-cols-2 gap-2 pt-1">
-                          <div className="rounded-lg bg-slate-950 p-2">
-                            <div className="text-[9px] text-slate-400">AVG FARMER INCOME</div>
-                            <div className="font-mono text-xs font-bold text-emerald-300">
-                              ₹{equilibrium.summary.stackelbergAvgFarmerIncomeInr.toLocaleString('en-IN')}
-                            </div>
-                          </div>
-                          <div className="rounded-lg bg-slate-950 p-2">
-                            <div className="text-[9px] text-slate-400">ANTI-GLUT UPLIFT</div>
-                            <div className="font-mono text-xs font-bold text-amber-300">
-                              +{equilibrium.summary.antiGlutUpliftPct}%
-                            </div>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          disabled={busyAction === 'sow'}
-                          onClick={handleLockClusterSowing}
-                          className="w-full cursor-pointer rounded-lg bg-amber-400 py-2 text-[10px] font-bold text-slate-950 hover:bg-amber-300"
-                        >
-                          {busyAction === 'sow' ? 'Locking Cluster Window...' : 'Lock 45 ac W2_Late Sowing Intent'}
-                        </button>
-                        {sowingLockReceipt && (
-                          <div className="rounded-lg bg-emerald-950/70 p-2 font-mono text-[10px] text-emerald-200">
-                            {sowingLockReceipt}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
+                      )}
 
-                  {persona === 'b2b' && b2bTab === 'fleet' && (
-                    <div className="space-y-3">
-                      <div className="rounded-xl border border-slate-800 bg-slate-900 p-3 space-y-2.5">
-                        <div className="text-xs font-bold text-cyan-300">Solar Cold Grid &amp; Shared Reefer Fleet</div>
-                        <div className="space-y-2 text-[10px]">
-                          {[
-                            { name: 'Palamaner Solar Cold A1', used: 740, cap: 1200, solar: '94% Solar' },
-                            { name: 'Lasalgaon CA Onion Vault', used: 1640, cap: 2600, solar: '91% Solar' },
-                            { name: 'Karnal WDRA Grain Silo', used: 1720, cap: 3000, solar: '89% Solar' },
-                          ].map((ch) => {
-                            const pct = Math.round((ch.used / ch.cap) * 100);
-                            return (
-                              <div key={ch.name} className="rounded-lg bg-slate-950 p-2">
-                                <div className="flex justify-between font-semibold text-slate-200">
-                                  <span>{ch.name}</span>
-                                  <span className="font-mono text-emerald-300">{ch.solar}</span>
-                                </div>
-                                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                                  <div className="h-full bg-cyan-400" style={{ width: `${pct}%` }} />
-                                </div>
-                                <div className="mt-1 font-mono text-[9px] text-slate-400">
-                                  {ch.used}/{ch.cap} crates ({pct}% full)
+                      {persona === 'fpo' && fpoTab === 'pool' && (
+                        <div className="space-y-3">
+                          <div className="rounded-2xl border border-emerald-500/30 bg-white/5 p-3 space-y-2.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-emerald-300">Bulk FPO Input Indent Pool</span>
+                              <Package className="h-4 w-4 text-amber-300" />
+                            </div>
+                            <label className="block text-[10px] text-slate-300">
+                              Participating FPO Farms: <strong className="font-mono text-amber-300">{poolFarmsCount}</strong>
+                              <input
+                                type="range"
+                                min={25}
+                                max={400}
+                                step={10}
+                                value={poolFarmsCount}
+                                onChange={(e) => setPoolFarmsCount(Number(e.target.value))}
+                                className="mt-1 w-full accent-emerald-400"
+                              />
+                            </label>
+                            <div className="rounded-xl bg-black/40 p-2.5 text-[10px] text-slate-300">
+                              Aggregates Urea + DAP + Bio-Kits under FCO Form-O Pos with 0% upfront interest via harvest escrow.
+                            </div>
+                            <button
+                              type="button"
+                              disabled={busyAction === 'pool'}
+                              onClick={handlePoolInputs}
+                              className="w-full cursor-pointer rounded-xl bg-emerald-500 py-2 text-[11px] font-bold text-slate-950 hover:bg-emerald-400"
+                            >
+                              {busyAction === 'pool' ? 'Computing Bulk Rebate...' : 'Generate Bulk FCO Indent Pool'}
+                            </button>
+                            {poolReceipt && (
+                              <div className="rounded-xl border border-emerald-400/40 bg-emerald-950/70 p-2.5 text-[10px] text-emerald-100">
+                                <div className="font-bold text-white">{poolReceipt.indentId} · {poolReceipt.discountPct}% Rebate</div>
+                                <div className="font-mono">
+                                  Total Saved: ₹{poolReceipt.savedInr.toLocaleString('en-IN')} (₹{poolReceipt.perFarmerInr.toLocaleString('en-IN')}/farm)
                                 </div>
                               </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {persona === 'fpo' && fpoTab === 'fleet' && (
+                        <div className="space-y-3">
+                          <div className="rounded-2xl border border-white/10 bg-white/5 p-3 space-y-2.5">
+                            <div className="text-xs font-bold text-cyan-300">Shared Cold Vault &amp; Truck Pooling</div>
+                            <button
+                              type="button"
+                              disabled={busyAction === 'truck'}
+                              onClick={() => handleSharedTruck('fpo')}
+                              className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-cyan-400 py-2 text-[11px] font-bold text-slate-950 hover:bg-cyan-300"
+                            >
+                              <Truck className="h-3.5 w-3.5" />
+                              <span>{busyAction === 'truck' ? 'Matching Route...' : 'Post 28 q Shared Reefer Milk-Run'}</span>
+                            </button>
+                            {sharedTruckReceipt && (
+                              <div className="rounded-xl border border-cyan-400/40 bg-cyan-950/60 p-2.5 font-mono text-[10px] text-cyan-100">
+                                {sharedTruckReceipt.truckId} · {sharedTruckReceipt.fillPct}% Full · Saved ₹{sharedTruckReceipt.savedInr}
+                              </div>
+                            )}
+                            <button
+                              type="button"
+                              disabled={busyAction === 'chc'}
+                              onClick={() => handleDispatchChc('chc-harvester', 'fpo')}
+                              className="w-full cursor-pointer rounded-xl border border-white/15 bg-black/40 py-2 text-[10px] font-semibold text-amber-200 hover:bg-black/60"
+                            >
+                              Assign Cluster Combine Harvester (₹1,650/ac)
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {persona === 'fpo' && fpoTab === 'dividend' && (
+                        <div className="space-y-3">
+                          <div className="rounded-2xl border border-white/10 bg-white/5 p-3 space-y-2.5">
+                            <div className="text-xs font-bold text-emerald-300">FPO Dividend &amp; NPCI DBT Audit</div>
+                            <button
+                              type="button"
+                              disabled={busyAction === 'dividend'}
+                              onClick={handleDividendAudit}
+                              className="w-full cursor-pointer rounded-xl bg-emerald-500 py-2 text-[11px] font-bold text-slate-950 hover:bg-emerald-400"
+                            >
+                              {busyAction === 'dividend' ? 'Auditing 280 Farmers...' : 'Execute Statutory Dividend Audit'}
+                            </button>
+                            {dividendAudit && (
+                              <div className="rounded-xl border border-emerald-400/40 bg-emerald-950/60 p-2.5 text-[10px] text-emerald-100">
+                                <div className="font-bold text-white">{dividendAudit.fpoEntity}</div>
+                                <div className="font-mono">
+                                  {dividendAudit.dbtClearedCount}/{dividendAudit.activeMembers} Aadhaar-DBT Active · Avg ₹
+                                  {dividendAudit.avgPayoutPerMemberInr.toLocaleString('en-IN')}/member
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {persona === 'fpo' && fpoTab === 'members' && (
+                        <div className="space-y-2">
+                          <div className="text-xs font-bold text-emerald-300">280 Enrolled Block Members</div>
+                          {[
+                            { name: 'R. Narasimha Rao', plot: '3.2 ac · Tomato + Solar', status: 'WHR Active' },
+                            { name: 'K. Lakshmi Devi', plot: '2.4 ac · Red Chilli', status: 'Patta Verified' },
+                            { name: 'P. Venkatesh', plot: '4.5 ac · Groundnut W2', status: 'B2B Collar ON' },
+                          ].map((m) => (
+                            <div key={m.name} className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-[10px]">
+                              <div>
+                                <div className="font-bold text-white">{m.name}</div>
+                                <div className="text-slate-400">{m.plot}</div>
+                              </div>
+                              <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-[9px] text-emerald-300">
+                                {m.status}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* ================= 3. B2B CORPORATE BUYER & SAAS OS ================= */}
+                      {persona === 'b2b' && b2bTab === 'rfq' && (
+                        <div className="space-y-3">
+                          <div className="rounded-2xl border border-white/10 bg-white/5 p-3 space-y-2">
+                            <div className="text-xs font-bold text-amber-300">Broadcast New Corporate Buyer RFQ</div>
+                            <div className="grid grid-cols-3 gap-1.5">
+                              <input
+                                type="text"
+                                value={newRfqBuyer}
+                                onChange={(e) => setNewRfqBuyer(e.target.value)}
+                                placeholder="Buyer"
+                                className="col-span-3 rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-[11px] text-white"
+                              />
+                              <input
+                                type="number"
+                                value={newRfqPrice}
+                                onChange={(e) => setNewRfqPrice(e.target.value)}
+                                placeholder="₹/q"
+                                className="rounded-xl border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[11px] text-white"
+                              />
+                              <input
+                                type="number"
+                                value={newRfqMt}
+                                onChange={(e) => setNewRfqMt(e.target.value)}
+                                placeholder="MT"
+                                className="rounded-xl border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[11px] text-white"
+                              />
+                              <button
+                                type="button"
+                                onClick={handleCreateRfq}
+                                className="cursor-pointer rounded-xl bg-amber-400 px-2 py-1 text-[10px] font-bold text-slate-950 hover:bg-amber-300"
+                              >
+                                + Post RFQ
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="space-y-2">
+                            {rfqs.map((r) => (
+                              <div key={r.id} className="rounded-2xl border border-white/10 bg-white/5 p-3 text-[11px]">
+                                <div className="flex items-center justify-between">
+                                  <span className="font-bold text-white">{r.buyer}</span>
+                                  <span className="font-mono text-amber-300">₹{r.offerPerQ.toLocaleString('en-IN')}/q</span>
+                                </div>
+                                <div className="mt-0.5 text-[10px] text-slate-400">
+                                  {r.crop} · Committed: <strong className="text-emerald-300">{r.committedQuintals} q</strong>
+                                </div>
+                                {r.assayed ? (
+                                  <div className="mt-2 rounded-xl border border-emerald-400/40 bg-emerald-950/60 p-2 font-mono text-[10px] text-emerald-200">
+                                    <div>QC Cleared · {r.weighbridgeId} · {r.ewayNumber}</div>
+                                    <div className="font-bold text-white">
+                                      T+0 UPI Released: ₹{Number(r.netPayoutInr || 0).toLocaleString('en-IN')}
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={busyAction === `assay-${r.id}`}
+                                    onClick={() => handleAssayAndClear(r)}
+                                    className="mt-2 w-full cursor-pointer rounded-xl bg-emerald-500 py-1.5 text-[10px] font-bold text-slate-950 hover:bg-emerald-400"
+                                  >
+                                    {busyAction === `assay-${r.id}`
+                                      ? 'Issuing E-Way & QC...'
+                                      : 'Assay QC + Issue E-Way + Pay T+0'}
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {persona === 'b2b' && b2bTab === 'trace' && (
+                        <div className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-3 text-[11px]">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-amber-300">APEDA &amp; GlobalG.A.P. QR Seal</span>
+                            <QrCode className="h-5 w-5 text-emerald-300" />
+                          </div>
+                          <div className="rounded-xl bg-black/40 p-2.5 font-mono text-[10px] text-slate-300">
+                            <div>Hub: {sharedPlot.hubName}</div>
+                            <div>Pre-Dispatch Brix/Moisture QC: 1.8% defect (&lt;3% Grade-A)</div>
+                            <div>Cold Seal: 12.5°C / 88% RH unbroken</div>
+                          </div>
+                        </div>
+                      )}
+
+                      {persona === 'b2b' && b2bTab === 'logistics' && (
+                        <div className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+                          <div className="text-xs font-bold text-cyan-300">Hub-to-Factory Reefer Dispatch</div>
+                          <button
+                            type="button"
+                            disabled={busyAction === 'truck'}
+                            onClick={() => handleSharedTruck('b2b')}
+                            className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-cyan-400 py-2 text-[11px] font-bold text-slate-950 hover:bg-cyan-300"
+                          >
+                            <Truck className="h-3.5 w-3.5" />
+                            <span>Dispatch Buyer Milk-Run Truck</span>
+                          </button>
+                          {sharedTruckReceipt && (
+                            <div className="rounded-xl bg-cyan-950/60 p-2.5 font-mono text-[10px] text-cyan-100">
+                              {sharedTruckReceipt.truckId} · Load {sharedTruckReceipt.fillPct}% · Saved ₹{sharedTruckReceipt.savedInr}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {persona === 'b2b' && b2bTab === 'esg' && (
+                        <div className="space-y-2.5 rounded-2xl border border-white/10 bg-white/5 p-3 text-[10px]">
+                          <div className="flex items-center justify-between text-xs font-bold text-emerald-300">
+                            <span>Scope 3 Carbon + Solar Ledger</span>
+                            <ShieldCheck className="h-4 w-4" />
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div className="rounded-xl bg-black/40 p-2">
+                              <div className="text-slate-400">VERRA VM0042</div>
+                              <div className="font-mono text-xs font-bold text-emerald-300">4.2 tCO₂e/ac</div>
+                            </div>
+                            <div className="rounded-xl bg-black/40 p-2">
+                              <div className="text-slate-400">CLEAN SOLAR FEED</div>
+                              <div className="font-mono text-xs font-bold text-amber-300">6 MW Agrivoltaic</div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {persona === 'b2b' && b2bTab === 'settlement' && (
+                        <div className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+                          <div className="text-xs font-bold text-amber-300">Vertical SaaS + Embedded Fintech Take-Rate</div>
+                          {underwriting ? (
+                            <>
+                              <div className="grid grid-cols-2 gap-2 text-[10px]">
+                                <div className="rounded-xl bg-black/40 p-2">
+                                  <div className="text-slate-400">PURE SAAS ARR</div>
+                                  <div className="font-mono text-xs font-bold text-white">
+                                    ₹{underwriting.saasArrInr.toLocaleString('en-IN')}
+                                  </div>
+                                </div>
+                                <div className="rounded-xl bg-black/40 p-2">
+                                  <div className="text-slate-400">FINTECH TAKE-RATE</div>
+                                  <div className="font-mono text-xs font-bold text-emerald-300">
+                                    ₹{underwriting.totalFintechTakeInr.toLocaleString('en-IN')}
+                                  </div>
+                                </div>
+                                <div className="rounded-xl bg-black/40 p-2">
+                                  <div className="text-slate-400">MULTIPLIER</div>
+                                  <div className="font-mono text-sm font-bold text-amber-300">
+                                    {underwriting.fintechMultiplier}x
+                                  </div>
+                                </div>
+                                <div className="rounded-xl bg-black/40 p-2">
+                                  <div className="text-slate-400">LTV : CAC</div>
+                                  <div className="font-mono text-sm font-bold text-cyan-300">
+                                    {underwriting.ltvToCacRatio}x ({underwriting.cacPaybackMonths}m)
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="rounded-xl bg-black/40 p-2 font-mono text-[10px] text-slate-300">
+                                Blended Take-Rate: <strong className="text-white">{underwriting.effectiveTakeRatePct}%</strong> (2.5% BNPL + 1.5% WHR + 1.4% Escrow)
+                              </div>
+                            </>
+                          ) : (
+                            <div className="text-[11px] text-slate-400">Computing live take-rate...</div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Frosted iOS Bottom Navigation Dock + Home Bar */}
+                    <div
+                      className={`border-t px-1.5 pt-1.5 pb-2 backdrop-blur-xl ${
+                        persona === 'farmer'
+                          ? 'border-slate-200/90 bg-white/90 text-slate-500'
+                          : 'border-white/10 bg-black/75 text-slate-400'
+                      }`}
+                    >
+                      <nav aria-label="iPhone App Navigation" className="grid grid-cols-5">
+                        {persona === 'farmer' &&
+                          (
+                            [
+                              { id: 'home', label: 'Home', icon: Sprout },
+                              { id: 'scan', label: 'Scan AI', icon: ScanLine },
+                              { id: 'khata', label: 'Khata', icon: BookOpen },
+                              { id: 'finance', label: 'WHR 70%', icon: Landmark },
+                              { id: 'services', label: 'B2B/CHC', icon: ShoppingBag },
+                            ] as const
+                          ).map((tab) => {
+                            const Icon = tab.icon;
+                            const active = farmerTab === tab.id;
+                            return (
+                              <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => setFarmerTab(tab.id)}
+                                className={`flex cursor-pointer flex-col items-center gap-0.5 rounded-xl py-1 text-[9px] font-semibold ${
+                                  active ? 'text-[#0A3B1E]' : 'hover:text-slate-900'
+                                }`}
+                              >
+                                <Icon className={`h-4 w-4 ${active ? 'scale-110' : ''}`} />
+                                <span>{tab.label}</span>
+                              </button>
                             );
                           })}
-                        </div>
-                        <button
-                          type="button"
-                          disabled={busyAction === 'chc'}
-                          onClick={() => handleDispatchChc('chc-reefer-mini')}
-                          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-cyan-400 py-2 text-[10px] font-bold text-slate-950 hover:bg-cyan-300"
-                        >
-                          <Truck className="h-3.5 w-3.5" />
-                          <span>Dispatch 2.5 MT Solar EV Reefer</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
 
-                  {persona === 'b2b' && b2bTab === 'esg' && (
-                    <div className="space-y-3">
-                      <div className="rounded-xl border border-slate-800 bg-slate-900 p-3 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-emerald-300">APEDA Traceability + Carbon MRV</span>
-                          <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 text-[10px]">
-                          <div className="rounded-lg bg-slate-950 p-2">
-                            <div className="text-slate-400">VERRA VM0042</div>
-                            <div className="font-mono text-xs font-bold text-emerald-300">4.2 tCO₂e / ac</div>
-                          </div>
-                          <div className="rounded-lg bg-slate-950 p-2">
-                            <div className="text-slate-400">AGRIVOLTAIC SOLAR</div>
-                            <div className="font-mono text-xs font-bold text-amber-300">6 MW Feeder</div>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          disabled={busyAction === 'dividend'}
-                          onClick={handleDividendAudit}
-                          className="w-full cursor-pointer rounded-lg bg-emerald-500 py-2 text-[10px] font-bold text-slate-950 hover:bg-emerald-400"
-                        >
-                          {busyAction === 'dividend' ? 'Auditing NPCI DBT...' : 'Run FPO Dividend & NPCI DBT Audit'}
-                        </button>
-                        {dividendAudit && (
-                          <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/60 p-2 text-[10px] text-emerald-200">
-                            <div className="font-bold text-white">{dividendAudit.fpoEntity}</div>
-                            <div className="font-mono">
-                              {dividendAudit.dbtClearedCount}/{dividendAudit.activeMembers} DBT verified · ₹
-                              {dividendAudit.avgPayoutPerMemberInr.toLocaleString('en-IN')}/member
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
+                        {persona === 'fpo' &&
+                          (
+                            [
+                              { id: 'sowing', label: 'Anti-Glut', icon: Scale },
+                              { id: 'pool', label: 'Bulk Pool', icon: Package },
+                              { id: 'fleet', label: 'Reefer', icon: Truck },
+                              { id: 'dividend', label: 'DBT Audit', icon: ShieldCheck },
+                              { id: 'members', label: '280 Farms', icon: Users },
+                            ] as const
+                          ).map((tab) => {
+                            const Icon = tab.icon;
+                            const active = fpoTab === tab.id;
+                            return (
+                              <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => setFpoTab(tab.id)}
+                                className={`flex cursor-pointer flex-col items-center gap-0.5 rounded-xl py-1 text-[9px] font-semibold ${
+                                  active ? 'text-emerald-300' : 'hover:text-white'
+                                }`}
+                              >
+                                <Icon className={`h-4 w-4 ${active ? 'scale-110' : ''}`} />
+                                <span>{tab.label}</span>
+                              </button>
+                            );
+                          })}
 
-                  {persona === 'b2b' && b2bTab === 'settlement' && (
-                    <div className="space-y-3">
-                      <div className="rounded-xl border border-slate-800 bg-slate-900 p-3 space-y-2.5">
-                        <div className="text-xs font-bold text-amber-300">B2B SaaS + Embedded Fintech Take-Rate</div>
-                        {underwriting ? (
-                          <>
-                            <div className="grid grid-cols-2 gap-2 text-[10px]">
-                              <div className="rounded-lg bg-slate-950 p-2">
-                                <div className="text-slate-400">PURE SAAS ARR</div>
-                                <div className="font-mono text-xs font-bold text-white">
-                                  ₹{underwriting.saasArrInr.toLocaleString('en-IN')}
-                                </div>
-                              </div>
-                              <div className="rounded-lg bg-slate-950 p-2">
-                                <div className="text-slate-400">FINTECH TAKE-RATE</div>
-                                <div className="font-mono text-xs font-bold text-emerald-300">
-                                  ₹{underwriting.totalFintechTakeInr.toLocaleString('en-IN')}
-                                </div>
-                              </div>
-                              <div className="rounded-lg bg-slate-950 p-2">
-                                <div className="text-slate-400">REVENUE MULTIPLIER</div>
-                                <div className="font-mono text-sm font-bold text-amber-300">
-                                  {underwriting.fintechMultiplier}x
-                                </div>
-                              </div>
-                              <div className="rounded-lg bg-slate-950 p-2">
-                                <div className="text-slate-400">LTV : CAC</div>
-                                <div className="font-mono text-sm font-bold text-cyan-300">
-                                  {underwriting.ltvToCacRatio}x ({underwriting.cacPaybackMonths}m)
-                                </div>
-                              </div>
-                            </div>
-                            <div className="rounded-lg bg-slate-950 p-2 font-mono text-[10px] text-slate-300">
-                              Blended GMV Take-Rate: <strong className="text-white">{underwriting.effectiveTakeRatePct}%</strong> (2.5% BNPL + 1.5% WHR + 1.4% Escrow)
-                            </div>
-                          </>
-                        ) : (
-                          <div className="text-[11px] text-slate-400">Loading underwriting model...</div>
-                        )}
-                      </div>
+                        {persona === 'b2b' &&
+                          (
+                            [
+                              { id: 'rfq', label: 'RFQ Desk', icon: ShoppingBag },
+                              { id: 'trace', label: 'QR Seal', icon: QrCode },
+                              { id: 'logistics', label: 'Trucks', icon: Truck },
+                              { id: 'esg', label: 'Scope 3', icon: ShieldCheck },
+                              { id: 'settlement', label: 'Take-Rate', icon: Coins },
+                            ] as const
+                          ).map((tab) => {
+                            const Icon = tab.icon;
+                            const active = b2bTab === tab.id;
+                            return (
+                              <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => setB2bTab(tab.id)}
+                                className={`flex cursor-pointer flex-col items-center gap-0.5 rounded-xl py-1 text-[9px] font-semibold ${
+                                  active ? 'text-amber-300' : 'hover:text-white'
+                                }`}
+                              >
+                                <Icon className={`h-4 w-4 ${active ? 'scale-110' : ''}`} />
+                                <span>{tab.label}</span>
+                              </button>
+                            );
+                          })}
+                      </nav>
+
+                      {/* Classic iPhone Home Indicator Bar */}
+                      <div
+                        aria-hidden="true"
+                        className={`mx-auto mt-1.5 h-[4px] w-28 rounded-full ${
+                          persona === 'farmer' ? 'bg-slate-900/80' : 'bg-white/75'
+                        }`}
+                      />
                     </div>
-                  )}
+                  </div>
                 </div>
-
-                {/* Sticky Mobile Bottom Tab Navigation */}
-                <nav
-                  aria-label="Mobile Demo Navigation"
-                  className={`grid grid-cols-5 border-t px-1 py-1.5 ${
-                    persona === 'farmer'
-                      ? 'border-slate-200 bg-white text-slate-500'
-                      : 'border-slate-800 bg-slate-950 text-slate-400'
-                  }`}
-                >
-                  {persona === 'farmer'
-                    ? (
-                        [
-                          { id: 'home', label: 'Home', icon: Sprout },
-                          { id: 'scan', label: 'Scan AI', icon: ScanLine },
-                          { id: 'khata', label: 'Khata', icon: BookOpen },
-                          { id: 'finance', label: 'WHR 70%', icon: Landmark },
-                          { id: 'services', label: 'B2B/CHC', icon: ShoppingBag },
-                        ] as const
-                      ).map((tab) => {
-                        const Icon = tab.icon;
-                        const active = farmerTab === tab.id;
-                        return (
-                          <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => setFarmerTab(tab.id)}
-                            className={`flex cursor-pointer flex-col items-center gap-0.5 rounded-lg py-1 text-[9px] font-semibold transition-colors ${
-                              active ? 'bg-emerald-50 text-[#0A3B1E]' : 'hover:text-slate-900'
-                            }`}
-                          >
-                            <Icon className="h-3.5 w-3.5" />
-                            <span>{tab.label}</span>
-                          </button>
-                        );
-                      })
-                    : (
-                        [
-                          { id: 'rfq', label: 'RFQ Desk', icon: ShoppingBag },
-                          { id: 'antiglut', label: 'Anti-Glut', icon: Scale },
-                          { id: 'fleet', label: 'Cold/EV', icon: Truck },
-                          { id: 'esg', label: 'FPO/ESG', icon: ShieldCheck },
-                          { id: 'settlement', label: 'Take-Rate', icon: Coins },
-                        ] as const
-                      ).map((tab) => {
-                        const Icon = tab.icon;
-                        const active = b2bTab === tab.id;
-                        return (
-                          <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => setB2bTab(tab.id)}
-                            className={`flex cursor-pointer flex-col items-center gap-0.5 rounded-lg py-1 text-[9px] font-semibold transition-colors ${
-                              active ? 'bg-slate-800 text-amber-300' : 'hover:text-white'
-                            }`}
-                          >
-                            <Icon className="h-3.5 w-3.5" />
-                            <span>{tab.label}</span>
-                          </button>
-                        );
-                      })}
-                </nav>
               </div>
             </div>
           </div>
 
-          {/* RIGHT: Real-Time Counterparty Sync + End-to-End API Telemetry Console */}
+          {/* RIGHT: Live Counterparty Sync + API Execution Log */}
           <div className="space-y-4 lg:col-span-7">
-            {/* Counterparty Live Mirror Card */}
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
                   <Activity className="h-4 w-4 text-emerald-700" />
-                  <span>Live Farmer ↔ B2B Counterparty Sync</span>
+                  <span>Live 3-Way Counterparty Sync (Farmer ↔ FPO ↔ B2B)</span>
                 </div>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-800">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Shared OS Bus Connected
+                  <Radio className="h-2.5 w-2.5 text-emerald-600 animate-pulse" />
+                  Live OS State
                 </span>
               </div>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-3">
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3">
-                  <div className="font-mono text-[10px] uppercase text-emerald-800">Farmer Side (Pocket)</div>
+                  <div className="font-mono text-[10px] uppercase text-emerald-800">Farmer Pocket</div>
                   <div className="mt-1 font-mono text-lg font-bold text-slate-950">
                     ₹{(khataSummary.net + totalClearedPayoutInr).toLocaleString('en-IN')}
                   </div>
-                  <div className="mt-0.5 text-[11px] text-slate-600">
-                    Net Khata + T+0 B2B Escrows
-                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-600">Net Khata + T+0 Escrows</div>
                 </div>
                 <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3">
-                  <div className="font-mono text-[10px] uppercase text-amber-900">B2B Queue (Buyer)</div>
+                  <div className="font-mono text-[10px] uppercase text-amber-900">B2B Supply Queue</div>
                   <div className="mt-1 font-mono text-lg font-bold text-slate-950">
                     {rfqs.reduce((a, r) => a + r.committedQuintals, 0)} q
                   </div>
@@ -1736,42 +2103,47 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
                   </div>
                 </div>
                 <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3">
-                  <div className="font-mono text-[10px] uppercase text-indigo-900">Platform Take-Rate</div>
+                  <div className="font-mono text-[10px] uppercase text-indigo-900">B2B Take-Rate</div>
                   <div className="mt-1 font-mono text-lg font-bold text-slate-950">
-                    {underwriting ? `${underwriting.fintechMultiplier}x` : '3.8x'}
+                    {underwriting ? `${underwriting.fintechMultiplier}x` : '4.05x'}
                   </div>
-                  <div className="mt-0.5 text-[11px] text-slate-600">
-                    SaaS + BNPL + WHR + T+0 Escrow
-                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-600">SaaS + BNPL + WHR + Escrow</div>
                 </div>
               </div>
 
               <div className="mt-4 flex flex-wrap gap-2 text-[11px]">
                 <Link
+                  href="/#platform"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-100"
+                >
+                  <Sprout className="h-3.5 w-3.5 text-emerald-700" />
+                  <span>Full 25-Workspace Farmer OS</span>
+                </Link>
+                <Link
                   href="/investors#game-theory"
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-100"
                 >
-                  <Scale className="h-3.5 w-3.5 text-emerald-700" />
-                  <span>Open Anti-Glut Game Theory Simulator</span>
-                </Link>
-                <Link
-                  href="/digital-twin"
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-100"
-                >
-                  <Layers className="h-3.5 w-3.5 text-sky-700" />
-                  <span>6-Reality Digital Twin</span>
+                  <Scale className="h-3.5 w-3.5 text-amber-600" />
+                  <span>Anti-Glut Game Theory Sim</span>
                 </Link>
                 <Link
                   href="/mcp"
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-100"
                 >
                   <Cpu className="h-3.5 w-3.5 text-indigo-700" />
-                  <span>57-Tool RICE MCP Studio</span>
+                  <span>57-Tool RICE MCP</span>
+                </Link>
+                <Link
+                  href="/digital-twin"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-100"
+                >
+                  <Layers className="h-3.5 w-3.5 text-sky-700" />
+                  <span>Digital Twin</span>
                 </Link>
               </div>
             </div>
 
-            {/* Live End-to-End API Telemetry Console */}
+            {/* Live Receipt & API Execution Log */}
             <div className="rounded-2xl border border-slate-900 bg-[#07110D] p-5 text-slate-100 shadow-sm">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div className="flex items-center gap-2 font-mono text-xs font-semibold text-emerald-300">
@@ -1783,10 +2155,10 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
                 </span>
               </div>
 
-              <div className="mt-3 max-h-[290px] space-y-2 overflow-y-auto pr-1 font-mono text-[11px]">
+              <div className="mt-3 max-h-[300px] space-y-2 overflow-y-auto pr-1 font-mono text-[11px]">
                 {telemetryFeed.length === 0 ? (
                   <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-center text-slate-400">
-                    Tap any action inside the phone shell (or click a Walkthrough button above) to inspect live HTTP endpoints, latency, and generated E-Way / e-NWR / Khata receipts.
+                    Tap inside the iPhone or click any step above to verify live API calls and generated E-Way / e-NWR / FCO receipts.
                   </div>
                 ) : (
                   telemetryFeed.map((ev) => (
@@ -1800,7 +2172,9 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
                             className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
                               ev.persona === 'farmer'
                                 ? 'bg-emerald-500/20 text-emerald-300'
-                                : 'bg-amber-400/20 text-amber-300'
+                                : ev.persona === 'fpo'
+                                  ? 'bg-cyan-500/20 text-cyan-300'
+                                  : 'bg-amber-400/20 text-amber-300'
                             }`}
                           >
                             {ev.persona}
@@ -1819,24 +2193,23 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
               </div>
             </div>
 
-            {/* Why B2B + SuperApp Wedge Wins */}
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-2xl border border-slate-200 bg-white p-4">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
                   <Sprout className="h-4 w-4 text-emerald-700" />
-                  <span>Farmer Retention Wedge</span>
+                  <span>Full Farmer + FPO Retention Wedge</span>
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                  Voice Khata, instant leaf scan, and 70% WHR advance bring daily plot usage without complex training—capturing verified farm supply.
+                  Farmers get Leaf AI, Voice Khata, Tank-Mix, WHR 70% &amp; PM-KUSUM solar in one app; FPOs get bulk urea rebates &amp; automated NPCI DBT audits.
                 </p>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-white p-4">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
                   <Building2 className="h-4 w-4 text-amber-600" />
-                  <span>B2B &amp; Fintech Monetization</span>
+                  <span>B2B &amp; Embedded Fintech Flywheel</span>
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                  FPOs &amp; corporate buyers pay for assured grade-A lots, pre-dispatch QC seals, E-Way compliance, and T+0 escrow—expanding SaaS ARR by 3.4x+.
+                  Corporate buyers issue RFQs straight onto farmer phones, clear lots via pre-dispatch QC &amp; E-Way Bills, and unlock a 4.05x SaaS+Fintech multiplier.
                 </p>
               </div>
             </div>
@@ -1846,4 +2219,5 @@ export function MobileSuperAppDemo({ variant = 'section' }: { variant?: 'section
     </section>
   );
 }
+
 export default MobileSuperAppDemo;

@@ -218,15 +218,20 @@ export default function PlatformShowcase() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Listen to Command Palette quick-jump tab event & ?tab= query param
+  // Listen to Command Palette / AI Navigator quick-jump tab event & ?tab= query param
   useEffect(() => {
     try {
+      const pendingTab = sessionStorage.getItem('rice_pending_workspace_tab') as TabKey | null;
+      if (pendingTab && tabs.some((t) => t.id === pendingTab)) {
+        sessionStorage.removeItem('rice_pending_workspace_tab');
+        setActiveTab(pendingTab);
+      }
       const paramTab = new URLSearchParams(window.location.search).get('tab') as TabKey | null;
       if (paramTab && tabs.some((t) => t.id === paramTab)) {
         setActiveTab(paramTab);
       }
     } catch {
-      // ignore URL parse errors
+      // ignore URL/sessionStorage parse errors
     }
     const onSwitchTab = (e: Event) => {
       const tabId = (e as CustomEvent<TabKey>).detail;

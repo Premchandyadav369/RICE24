@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { EcosystemMarquee } from '@/components/sections/ecosystem-marquee';
 import PlatformShowcase from '@/components/sections/platform-showcase';
-import MobileSuperAppDemo from '@/components/sections/mobile-superapp-demo';
 import OrganicAnalyticsSection from '@/components/sections/organic-analytics-section';
 import AnimatedWeatherDashboard from '@/components/sections/animated-weather-dashboard';
 import TeamSection from '@/components/sections/team-section';
@@ -83,9 +82,6 @@ export default function HomePage() {
 
       {/* 2. Core Live Farmer & FPO Operating Desk */}
       <PlatformShowcase />
-
-      {/* 2b. Interactive Dual-Mode Mobile SuperApp & B2B Pocket Terminal */}
-      <MobileSuperAppDemo variant="section" />
 
       {/* 3. Simple 4-Step End-to-End Rural Flow */}
       <HowItWorksSection />
