@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from 'next';
+import { Inter, JetBrains_Mono } from 'next/font/google';
 import 'leaflet/dist/leaflet.css';
 import './globals.css';
+
+const interFont = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
+const jetbrainsFont = JetBrains_Mono({ subsets: ['latin'], display: 'swap', variable: '--font-mono' });
 import { Toaster } from '@/components/ui/toaster';
 import Header from '@/components/layout/header';
 import Footer from '@/components/layout/footer';
@@ -75,6 +79,8 @@ const STRUCTURED_DATA = {
       '@type': 'Organization',
       name: 'RICE Bharat',
       alternateName: 'Revolution In Cultivating Excellence',
+      description:
+        'Full-stack Agritech, B2B FPO Operating System, and Open Agricultural MCP Infrastructure uniting live satellite/soil/weather telemetry, 10 km solar micro cold-chain, anti-glut game-theoretic crop coordination, and T+0 UPI procurement across India.',
       url: SITE_URL,
       email: 'rice140624@gmail.com',
       telephone: '+91-90308-22369',
@@ -112,20 +118,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${interFont.variable} ${jetbrainsFont.variable}`}>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-          rel="stylesheet"
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
         />
       </head>
-      <body className="min-h-screen flex flex-col bg-white text-slate-900 selection:bg-emerald-900/10 selection:text-emerald-900">
+      <body className="min-h-screen flex flex-col bg-white text-slate-900 font-sans antialiased selection:bg-emerald-900/10 selection:text-emerald-900">
         <RiceOsProvider>
           <Header />
           <main className="flex-grow">{children}</main>

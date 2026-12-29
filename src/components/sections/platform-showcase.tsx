@@ -29,33 +29,49 @@ import {
   Landmark,
 } from 'lucide-react';
 import FarmerDecisionCentre from './farmer-decision-centre';
-import AgronomyWorkbench from './agronomy-workbench';
-import { EmbeddedFintechEngine } from './embedded-fintech-engine';
-import { CustomerOperationsSuite } from './customer-operations-suite';
 import { WorkspaceErrorBoundary } from '../layout/workspace-error-boundary';
-import MarketplaceDashboardSection from './marketplace-dashboard-section';
-import CropPlannerSection from './crop-planner-section';
-import FieldOpsSuite from './field-ops-suite';
-import VernacularPassportSuite from './vernacular-passport-suite';
-import RegionalIntelSuite from './regional-intel-suite';
-import PalantirOntologySuite from './palantir-ontology-suite';
-import ModernFarmingSuite from './modern-farming-suite';
-import SchemesInsuranceSuite from './schemes-insurance-suite';
-import SuperAppOpsSuite from './super-app-ops-suite';
-import B2bMachineryCreditSuite from './b2b-machinery-credit-suite';
-import EnterpriseAgriOsSuite from './enterprise-agrios-suite';
-import SatelliteIrrigationSuite from './satellite-irrigation-suite';
-import SoilMandiArbitrageSuite from './soil-mandi-arbitrage-suite';
-import PalantirYcWarRoom from './palantir-yc-warroom';
-import TopFarmingSuite from './top-farming-suite';
-import PesticidesOrganicPlottingSuite from './pesticides-organic-plotting-suite';
-import AgriReferencesSuite from './agri-references-suite';
-import RuralUtilitiesSuite from './rural-utilities-suite';
-import GoogleMapsAgriSuite from './google-maps-agri-suite';
 import InterconnectCommandBar from './interconnect-command-bar';
-import { CompetitorAbsorberSuite } from './competitor-absorber-suite';
 import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
 import type { SharedPlotContext } from '@/types/rice-context';
+
+const WorkspaceSkeleton = () => (
+  <div className="flex h-[320px] items-center justify-center bg-slate-50 font-mono text-xs text-slate-500">
+    Loading RICE Workspace Module...
+  </div>
+);
+
+const AgronomyWorkbench = dynamic(() => import('./agronomy-workbench'), { loading: WorkspaceSkeleton });
+const EmbeddedFintechEngine = dynamic(
+  () => import('./embedded-fintech-engine').then((m) => m.EmbeddedFintechEngine),
+  { loading: WorkspaceSkeleton }
+);
+const CustomerOperationsSuite = dynamic(
+  () => import('./customer-operations-suite').then((m) => m.CustomerOperationsSuite),
+  { loading: WorkspaceSkeleton }
+);
+const MarketplaceDashboardSection = dynamic(() => import('./marketplace-dashboard-section'), { loading: WorkspaceSkeleton });
+const CropPlannerSection = dynamic(() => import('./crop-planner-section'), { loading: WorkspaceSkeleton });
+const FieldOpsSuite = dynamic(() => import('./field-ops-suite'), { loading: WorkspaceSkeleton });
+const VernacularPassportSuite = dynamic(() => import('./vernacular-passport-suite'), { loading: WorkspaceSkeleton });
+const RegionalIntelSuite = dynamic(() => import('./regional-intel-suite'), { loading: WorkspaceSkeleton });
+const PalantirOntologySuite = dynamic(() => import('./palantir-ontology-suite'), { loading: WorkspaceSkeleton });
+const ModernFarmingSuite = dynamic(() => import('./modern-farming-suite'), { loading: WorkspaceSkeleton });
+const SchemesInsuranceSuite = dynamic(() => import('./schemes-insurance-suite'), { loading: WorkspaceSkeleton });
+const SuperAppOpsSuite = dynamic(() => import('./super-app-ops-suite'), { loading: WorkspaceSkeleton });
+const B2bMachineryCreditSuite = dynamic(() => import('./b2b-machinery-credit-suite'), { loading: WorkspaceSkeleton });
+const EnterpriseAgriOsSuite = dynamic(() => import('./enterprise-agrios-suite'), { loading: WorkspaceSkeleton });
+const SatelliteIrrigationSuite = dynamic(() => import('./satellite-irrigation-suite'), { loading: WorkspaceSkeleton });
+const SoilMandiArbitrageSuite = dynamic(() => import('./soil-mandi-arbitrage-suite'), { loading: WorkspaceSkeleton });
+const PalantirYcWarRoom = dynamic(() => import('./palantir-yc-warroom'), { loading: WorkspaceSkeleton });
+const TopFarmingSuite = dynamic(() => import('./top-farming-suite'), { loading: WorkspaceSkeleton });
+const PesticidesOrganicPlottingSuite = dynamic(() => import('./pesticides-organic-plotting-suite'), { loading: WorkspaceSkeleton });
+const AgriReferencesSuite = dynamic(() => import('./agri-references-suite'), { loading: WorkspaceSkeleton });
+const RuralUtilitiesSuite = dynamic(() => import('./rural-utilities-suite'), { loading: WorkspaceSkeleton });
+const GoogleMapsAgriSuite = dynamic(() => import('./google-maps-agri-suite'), { ssr: false, loading: WorkspaceSkeleton });
+const CompetitorAbsorberSuite = dynamic(
+  () => import('./competitor-absorber-suite').then((m) => m.CompetitorAbsorberSuite),
+  { loading: WorkspaceSkeleton }
+);
 
 const IndiaPalantirMap = dynamic(() => import('./india-palantir-map'), {
   ssr: false,

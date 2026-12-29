@@ -354,15 +354,22 @@ export async function GET(req: NextRequest) {
 
   const topRecommendations = computeTopRecommendations(filtered.length > 0 ? filtered : allMandis);
 
-  return NextResponse.json({
-    status,
-    source,
-    updatedAt: new Date().toISOString(),
-    count: filtered.length,
-    totalFetched: allMandis.length,
-    availableStates,
-    availableCommodities,
-    topRecommendations,
-    mandis: filtered,
-  });
+  return NextResponse.json(
+    {
+      status,
+      source,
+      updatedAt: new Date().toISOString(),
+      count: filtered.length,
+      totalFetched: allMandis.length,
+      availableStates,
+      availableCommodities,
+      topRecommendations,
+      mandis: filtered,
+    },
+    {
+      headers: {
+        'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+      },
+    }
+  );
 }

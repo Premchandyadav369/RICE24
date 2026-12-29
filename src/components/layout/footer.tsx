@@ -35,12 +35,12 @@ export default function Footer() {
             <div>
               <div className="font-semibold text-slate-900">Company</div>
               <ul className="mt-3 space-y-2 text-slate-500">
+                <li><Link href="/about" className="hover:text-slate-900">About RICE</Link></li>
                 <li><Link href="/#how-it-works" className="hover:text-slate-900">End-to-End Flow</Link></li>
                 <li><Link href="/investors#traction" className="hover:text-slate-900">Unit Economics</Link></li>
                 <li><Link href="/#team" className="hover:text-slate-900">Founding Team</Link></li>
-                <li><Link href="/#faq" className="hover:text-slate-900">FAQs &amp; Support</Link></li>
-                <li><Link href="/#contact" className="hover:text-slate-900">Direct Contact Desk</Link></li>
-                <li><Link href="/#pilot" className="hover:text-slate-900">Book a Pilot</Link></li>
+                <li><Link href="/contact" className="hover:text-slate-900">Contact Us</Link></li>
+                <li><Link href="/privacy" className="hover:text-slate-900">Privacy &amp; DPDP</Link></li>
                 <li><a href="/llms.txt" className="font-mono text-[11px] hover:text-slate-900">llms.txt</a></li>
               </ul>
             </div>

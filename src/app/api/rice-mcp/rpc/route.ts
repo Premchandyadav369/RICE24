@@ -60,6 +60,17 @@ export async function POST(req: NextRequest) {
   }
 
   switch (method) {
+    case 'server/discover':
+      return rpcOk(id, {
+        supportedVersions: ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'],
+        capabilities: { tools: {}, resources: {}, prompts: {} },
+        instructions:
+          'RICE Open Agriculture & Clean Energy MCP: 27 Free community tools run zero-auth via tools/call; 30 Pro tools accept Authorization: Bearer <RICE_PRO_KEY>.',
+        _meta: {
+          'io.modelcontextprotocol/serverInfo': { name: 'rice-agriculture-mcp', version: '1.2.0' },
+        },
+      });
+
     case 'initialize':
       return rpcOk(id, {
         protocolVersion: '2024-11-05',

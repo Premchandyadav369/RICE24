@@ -104,6 +104,8 @@ export default function HeroSection() {
       <img
         src="/images/hero-field.jpg"
         alt="Sunlit green crop rows across Indian farmland"
+        fetchPriority="high"
+        decoding="sync"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-55"
       />
       {/* High-contrast deep forest gradient scrim for crisp mobile & desktop legibility */}
