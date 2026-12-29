@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useRiceOs } from '@/context/rice-os-context';
 import {
   Area,
   AreaChart,
@@ -66,21 +67,28 @@ const DOMAIN_COLORS = [
 ];
 
 export function McpVisualGallery({ onOpenTool }: McpVisualGalleryProps) {
+  const { activePlot } = useRiceOs();
   const [selectedChart, setSelectedChart] = useState<GalleryChartId>('vra');
   const [renderView, setRenderView] = useState<'interactive' | 'svg'>('interactive');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Interactive parameters for Agronomic, Economic, Risk & Quantum visualizations
-  const [soilPh, setSoilPh] = useState<number>(6.6);
+  // Interactive parameters seeded dynamically from activePlot hub & crop
+  const [soilPh, setSoilPh] = useState<number>(activePlot.soilPh || 6.6);
   const [soilN, setSoilN] = useState<number>(280);
   const [tempC, setTempC] = useState<number>(27.5);
   const [rhPct, setRhPct] = useState<number>(82);
-  const [acres, setAcres] = useState<number>(2.4);
-  const [modalPrice, setModalPrice] = useState<number>(3120);
+  const [acres, setAcres] = useState<number>(activePlot.acres || 2.4);
+  const [modalPrice, setModalPrice] = useState<number>(activePlot.modalPricePerQ || 3120);
   const [scaleAcres, setScaleAcres] = useState<number>(30);
   const [triggerId, setTriggerId] = useState<
     'dry_spell_12d' | 'heatwave_41c_72h' | 'cloudburst_85mm' | 'ndvi_drop_22pct'
   >('dry_spell_12d');
+
+  useEffect(() => {
+    setSoilPh(activePlot.soilPh || 6.6);
+    setAcres(activePlot.acres || 2.4);
+    setModalPrice(activePlot.modalPricePerQ || 3120);
+  }, [activePlot.hubId, activePlot.soilPh, activePlot.acres, activePlot.modalPricePerQ]);
 
   // Quantum / QPU Parameters
   const [quantumProblem, setQuantumProblem] = useState<QuantumProblemType>('crop_antiglut_qubo');
@@ -119,14 +127,14 @@ export function McpVisualGallery({ onOpenTool }: McpVisualGalleryProps) {
       case 'soil':
         return {
           toolName: 'plot_soil_health_radar',
-          args: { ph: soilPh, nitrogen_kg_ha: soilN, location: 'Palamaner Cluster' },
-          res: plotSoilHealthRadar({ ph: soilPh, nitrogen_kg_ha: soilN, location: 'Palamaner Cluster' }),
+          args: { ph: soilPh, nitrogen_kg_ha: soilN, location: activePlot.hubName },
+          res: plotSoilHealthRadar({ ph: soilPh, nitrogen_kg_ha: soilN, location: activePlot.hubName }),
         };
       case 'mandi':
         return {
           toolName: 'plot_mandi_net_waterfall',
-          args: { commodity: 'Tomato', gross_modal_inr_qtl: modalPrice, transport_inr_qtl: 240 },
-          res: plotMandiNetWaterfall({ commodity: 'Tomato', gross_modal_inr_qtl: modalPrice, transport_inr_qtl: 240 }),
+          args: { commodity: activePlot.crop, gross_modal_inr_qtl: modalPrice, transport_inr_qtl: 240 },
+          res: plotMandiNetWaterfall({ commodity: activePlot.crop, gross_modal_inr_qtl: modalPrice, transport_inr_qtl: 240 }),
         };
       case 'cashflow':
         return {
@@ -160,12 +168,14 @@ export function McpVisualGallery({ onOpenTool }: McpVisualGalleryProps) {
       default:
         return {
           toolName: 'plot_vra_prescription_chart',
-          args: { crop: 'Tomato', acres, canopy_temp_c: tempC, relative_humidity_pct: rhPct },
-          res: plotVraPrescriptionChart({ crop: 'Tomato', acres, canopy_temp_c: tempC, relative_humidity_pct: rhPct }),
+          args: { crop: activePlot.crop, acres, canopy_temp_c: tempC, relative_humidity_pct: rhPct },
+          res: plotVraPrescriptionChart({ crop: activePlot.crop, acres, canopy_temp_c: tempC, relative_humidity_pct: rhPct }),
         };
     }
   }, [
     selectedChart,
+    activePlot.hubName,
+    activePlot.crop,
     soilPh,
     soilN,
     modalPrice,

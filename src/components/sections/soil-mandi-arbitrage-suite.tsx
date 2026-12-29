@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { FlaskConical, ArrowRightLeft, Sparkles, CheckCircle2, TrendingUp } from 'lucide-react';
 import { DEFAULT_PLOT_CONTEXT, type SharedPlotContext } from '@/types/rice-context';
 
@@ -19,9 +19,15 @@ export default function SoilMandiArbitrageSuite({
   const [potassium, setPotassium] = useState(210); // kg/ha
   const [organicCarbon, setOrganicCarbon] = useState(0.52); // %
 
-  // Cross-Mandi Arbitrage
-  const [yieldQuintals, setYieldQuintals] = useState(Math.round(sharedPlot.acres * 38));
+  // Cross-Mandi Arbitrage (auto-syncs lot size when active plot hub or acres changes)
+  const cropLower = sharedPlot.crop.toLowerCase();
+  const estYieldPerAc = cropLower.includes('tomato') ? 85 : cropLower.includes('paddy') || cropLower.includes('wheat') ? 26 : cropLower.includes('mango') ? 42 : 38;
+  const [yieldQuintals, setYieldQuintals] = useState(Math.round(sharedPlot.acres * estYieldPerAc));
   const [distanceKm, setDistanceKm] = useState(145);
+
+  useEffect(() => {
+    setYieldQuintals(Math.max(10, Math.min(400, Math.round(sharedPlot.acres * estYieldPerAc))));
+  }, [sharedPlot.hubId, sharedPlot.acres, estYieldPerAc]);
 
   // Soil Calculations
   const nDeficit = Math.max(0, 280 - nitrogen);
@@ -215,17 +221,26 @@ export default function SoilMandiArbitrageSuite({
                 <div className="mt-1 font-mono text-xl font-semibold text-slate-950 tabular-nums">
                   {ureaKgAc} kg/ac
                 </div>
+                <div className="mt-0.5 font-mono text-[10px] text-slate-500">
+                  {(ureaKgAc / 50).toFixed(1)} bags (Target 280 N)
+                </div>
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-4">
                 <div className="text-[11px] font-medium text-slate-500">DAP / Rock Phos</div>
                 <div className="mt-1 font-mono text-xl font-semibold text-slate-950 tabular-nums">
                   {dapKgAc} kg/ac
                 </div>
+                <div className="mt-0.5 font-mono text-[10px] text-slate-500">
+                  {(dapKgAc / 50).toFixed(1)} bags (Target 45 P)
+                </div>
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-4">
                 <div className="text-[11px] font-medium text-slate-500">MOP (Potash)</div>
                 <div className="mt-1 font-mono text-xl font-semibold text-slate-950 tabular-nums">
                   {mopKgAc} kg/ac
+                </div>
+                <div className="mt-0.5 font-mono text-[10px] text-slate-500">
+                  {(mopKgAc / 50).toFixed(1)} bags (Target 260 K)
                 </div>
               </div>
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">

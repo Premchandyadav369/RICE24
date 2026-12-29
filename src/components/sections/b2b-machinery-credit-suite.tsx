@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
@@ -25,18 +25,28 @@ export default function B2bMachineryCreditSuite({ sharedPlot }: { sharedPlot?: S
   const [committedRfqs, setCommittedRfqs] = useState<string[]>([]);
   const [bookedChc, setBookedChc] = useState<string[]>([]);
 
-  // Credit Eligibility Engine
+  // Credit Eligibility Engine (auto-syncs when active hub or plot changes)
   const [creditAcres, setCreditAcres] = useState(sharedPlot?.acres ?? 2.4);
   const [storedQuintals, setStoredQuintals] = useState(40);
   const { toast } = useToast();
 
+  useEffect(() => {
+    if (typeof sharedPlot?.acres === 'number' && sharedPlot.acres > 0) {
+      setCreditAcres(sharedPlot.acres);
+      setStoredQuintals(Math.max(10, Math.round(sharedPlot.acres * 18)));
+    }
+  }, [sharedPlot?.hubId, sharedPlot?.acres]);
+
+  const modalPerQ = sharedPlot?.modalPricePerQ ?? 3120;
   const creditCalc = useMemo(() => {
-    const kccLimit = Math.round(creditAcres * 38000);
-    const whrLoan = Math.round(storedQuintals * (sharedPlot?.modalPricePerQ ?? 3120) * 0.7);
+    const safeAcres = Math.max(0.25, creditAcres);
+    const safeQ = Math.max(0, storedQuintals);
+    const kccLimit = Math.round(safeAcres * 38000);
+    const whrLoan = Math.round(safeQ * modalPerQ * 0.7);
     const totalEligible = kccLimit + whrLoan;
     const interestSavedVsInformal = Math.round(totalEligible * (0.36 - 0.115));
     return { kccLimit, whrLoan, totalEligible, interestSavedVsInformal };
-  }, [creditAcres, storedQuintals, sharedPlot?.modalPricePerQ]);
+  }, [creditAcres, storedQuintals, modalPerQ]);
 
   const handleCommitLot = async (rfqId: string, buyer: string) => {
     if (!committedRfqs.includes(rfqId)) setCommittedRfqs((p) => [...p, rfqId]);
@@ -172,14 +182,16 @@ export default function B2bMachineryCreditSuite({ sharedPlot }: { sharedPlot?: S
                 <div className="mt-1 font-mono text-lg font-semibold text-[#0F5132] tabular-nums">
                   ₹{creditCalc.totalEligible.toLocaleString('en-IN')}
                 </div>
-                <div className="text-[10px] text-slate-500">KCC + 70% WHR LTV @ 11.5%</div>
+                <div className="text-[10px] text-slate-500">
+                  KCC ₹{creditCalc.kccLimit.toLocaleString('en-IN')} ({creditAcres} ac×₹38k) + WHR ₹{creditCalc.whrLoan.toLocaleString('en-IN')} ({storedQuintals}q×₹{modalPerQ}×70%)
+                </div>
               </div>
               <div className="rounded-xl border border-sky-200 bg-white p-3">
                 <div className="text-[11px] text-slate-500">Interest Saved vs Informal</div>
                 <div className="mt-1 font-mono text-lg font-semibold text-sky-700 tabular-nums">
                   ₹{creditCalc.interestSavedVsInformal.toLocaleString('en-IN')} / yr
                 </div>
-                <div className="text-[10px] text-slate-500">Vs. 36% moneylender rate</div>
+                <div className="text-[10px] text-slate-500">24.5% APR gap (36% informal vs 11.5% e-NWR)</div>
               </div>
             </div>
           </div>

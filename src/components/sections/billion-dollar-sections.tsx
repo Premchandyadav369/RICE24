@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { useRiceOs } from '@/context/rice-os-context';
 import {
   RotateCw,
   ShieldCheck,
@@ -128,41 +129,127 @@ export function FlywheelAndMoatsSection() {
 }
 
 export function ImpactCalculatorsSection() {
+  const { activePlot } = useRiceOs();
+
   // Farmer Simulator
-  const [farmerAcres, setFarmerAcres] = useState(3.0);
+  const [farmerAcres, setFarmerAcres] = useState(activePlot.acres || 3.0);
   const [cropSystem, setCropSystem] = useState<'tomato' | 'mango' | 'groundnut' | 'paddy'>('tomato');
   const [useColdStorage, setUseColdStorage] = useState(true);
+  const [liveModalPerQ, setLiveModalPerQ] = useState<number>(activePlot.modalPricePerQ || 2450);
+  const [liveMandiMarket, setLiveMandiMarket] = useState<string>(activePlot.mandiName || activePlot.hubName);
+  const [liveMandiTag, setLiveMandiTag] = useState<string>('Hub Benchmark');
 
   // Franchise / FPO Hub Simulator
   const [hubFarmers, setHubFarmers] = useState(350);
   const [coldCapacityMt, setColdCapacityMt] = useState(500);
 
+  useEffect(() => {
+    setFarmerAcres(activePlot.acres || 3.0);
+    const lc = activePlot.crop.toLowerCase();
+    if (lc.includes('paddy') || lc.includes('rice')) setCropSystem('paddy');
+    else if (lc.includes('mango')) setCropSystem('mango');
+    else if (lc.includes('groundnut')) setCropSystem('groundnut');
+    else if (lc.includes('tomato')) setCropSystem('tomato');
+  }, [activePlot.hubId, activePlot.acres, activePlot.crop]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const commodityQuery =
+      cropSystem === 'paddy'
+        ? 'Paddy'
+        : cropSystem === 'mango'
+          ? 'Mango'
+          : cropSystem === 'groundnut'
+            ? 'Groundnut'
+            : 'Tomato';
+    const fallbackPrices: Record<string, number> = {
+      tomato: 2450,
+      mango: 4200,
+      groundnut: 6400,
+      paddy: 2320,
+    };
+
+    const run = async () => {
+      try {
+        const res = await fetch(
+          `/api/india-mandi?commodity=${encodeURIComponent(commodityQuery)}&state=${encodeURIComponent(activePlot.state)}&limit=20`
+        );
+        let picked = null as null | { modalPerQ: number; market: string; state: string };
+        let statusTag = 'CACP / Hub Benchmark';
+
+        if (res.ok) {
+          const j = await res.json();
+          if (j.status === 'live') statusTag = 'LIVE AGMARKNET';
+          if (Array.isArray(j.mandis) && j.mandis.length > 0) picked = j.mandis[0];
+        }
+        if (!picked) {
+          const pan = await fetch(`/api/india-mandi?commodity=${encodeURIComponent(commodityQuery)}&limit=20`);
+          if (pan.ok) {
+            const j2 = await pan.json();
+            if (j2.status === 'live') statusTag = 'LIVE AGMARKNET';
+            if (Array.isArray(j2.mandis) && j2.mandis.length > 0) picked = j2.mandis[0];
+          }
+        }
+        if (!cancelled) {
+          if (picked && Number(picked.modalPerQ) > 0) {
+            setLiveModalPerQ(Number(picked.modalPerQ));
+            setLiveMandiMarket(`${picked.market}, ${picked.state}`);
+            setLiveMandiTag(statusTag);
+          } else {
+            setLiveModalPerQ(fallbackPrices[cropSystem]);
+            setLiveMandiMarket(activePlot.hubName);
+            setLiveMandiTag('CACP Reference');
+          }
+        }
+      } catch {
+        if (!cancelled) {
+          setLiveModalPerQ(fallbackPrices[cropSystem]);
+          setLiveMandiMarket(activePlot.hubName);
+        }
+      }
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [cropSystem, activePlot.state, activePlot.hubName]);
+
   const farmerProjection = useMemo(() => {
-    const baseNetPerAcre: Record<string, number> = {
-      tomato: 68000,
-      mango: 82000,
-      groundnut: 34000,
-      paddy: 31000,
+    const yieldQPerAc: Record<string, number> = {
+      tomato: 85,
+      mango: 42,
+      groundnut: 11,
+      paddy: 26,
     };
     const inputSavingPerAcre = cropSystem === 'tomato' ? 4200 : cropSystem === 'mango' ? 3500 : 2100;
-    const baseTotal = baseNetPerAcre[cropSystem] * farmerAcres;
-    const storageBoost = useColdStorage ? 0.19 : 0.08;
+    const yieldQ = yieldQPerAc[cropSystem] || 30;
+    const baseTotal = Math.round(yieldQ * farmerAcres * liveModalPerQ);
+    const spoilCutPct = cropSystem === 'tomato' ? 18 : cropSystem === 'mango' ? 14 : 5.5;
+    const storageBoost = useColdStorage ? spoilCutPct / 100 : 0.06;
     const additionalProfit = Math.round(baseTotal * storageBoost + inputSavingPerAcre * farmerAcres);
     const totalProjected = Math.round(baseTotal + additionalProfit);
-    const weightSavedKg = Math.round(farmerAcres * (cropSystem === 'tomato' ? 2200 : 800) * (useColdStorage ? 0.18 : 0.04));
+    const weightSavedKg = Math.round(farmerAcres * yieldQ * 100 * (useColdStorage ? spoilCutPct / 100 : 0.03));
 
-    return { baseTotal, additionalProfit, totalProjected, inputSaved: Math.round(inputSavingPerAcre * farmerAcres), weightSavedKg };
-  }, [farmerAcres, cropSystem, useColdStorage]);
+    return {
+      yieldQ,
+      spoilCutPct,
+      baseTotal,
+      additionalProfit,
+      totalProjected,
+      inputSaved: Math.round(inputSavingPerAcre * farmerAcres),
+      weightSavedKg,
+    };
+  }, [farmerAcres, cropSystem, useColdStorage, liveModalPerQ]);
 
   const hubProjection = useMemo(() => {
-    const annualGmv = hubFarmers * 165000; // ₹1.65L avg annual produce value per smallholder
+    const annualGmv = hubFarmers * 165000;
     const aggregationFee = Math.round(annualGmv * 0.035);
-    const storageRevenue = Math.round(coldCapacityMt * 10 * 55 * 7); // 7 active storage months @ ₹55/q
+    const storageRevenue = Math.round(coldCapacityMt * 10 * 55 * 7);
     const totalHubRevenue = aggregationFee + storageRevenue;
-    const capexEstimate = 2400000 + coldCapacityMt * 4200; // Base center + cold room
+    const capexEstimate = 2400000 + coldCapacityMt * 4200;
     const paybackMonths = Math.max(10, Math.round((capexEstimate / Math.max(1, totalHubRevenue)) * 12));
 
-    return { annualGmv, totalHubRevenue, storageRevenue, aggregationFee, paybackMonths };
+    return { annualGmv, capexEstimate, totalHubRevenue, storageRevenue, aggregationFee, paybackMonths };
   }, [hubFarmers, coldCapacityMt]);
 
   return (
@@ -183,12 +270,14 @@ export function ImpactCalculatorsSection() {
         <div className="mt-10 grid gap-6 lg:grid-cols-2">
           {/* Card 1: Farmer Income Calculator */}
           <div className="rounded-2xl border border-emerald-200/80 bg-white p-6 shadow-sm">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
               <div className="flex items-center gap-2 text-sm font-semibold text-[#0F5132]">
                 <Sprout className="h-4 w-4" />
                 <span>Smallholder Annual Income Uplift</span>
               </div>
-              <span className="font-mono text-xs text-slate-500">Per-Acre Model</span>
+              <span className="rounded bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#0A3B1E]">
+                {liveMandiTag} · ₹{liveModalPerQ.toLocaleString('en-IN')}/q ({liveMandiMarket})
+              </span>
             </div>
 
             <div className="mt-5 space-y-4">
@@ -244,17 +333,26 @@ export function ImpactCalculatorsSection() {
                   <div className="mt-1 font-mono text-base font-semibold text-[#0F5132] tabular-nums">
                     +₹{farmerProjection.additionalProfit.toLocaleString('en-IN')}
                   </div>
+                  <div className="mt-0.5 font-mono text-[9.5px] text-slate-500">
+                    {useColdStorage ? `+${farmerProjection.spoilCutPct}% saved` : '+6% grading'} + inputs
+                  </div>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                   <div className="text-[11px] text-slate-500">Bio-Input Saved</div>
                   <div className="mt-1 font-mono text-base font-semibold text-sky-700 tabular-nums">
                     ₹{farmerProjection.inputSaved.toLocaleString('en-IN')}
                   </div>
+                  <div className="mt-0.5 font-mono text-[9.5px] text-slate-500">
+                    {farmerAcres} ac × ICAR VRA cut
+                  </div>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                   <div className="text-[11px] text-slate-500">Harvest Saved</div>
                   <div className="mt-1 font-mono text-base font-semibold text-slate-900 tabular-nums">
                     {farmerProjection.weightSavedKg.toLocaleString('en-IN')} kg
+                  </div>
+                  <div className="mt-0.5 font-mono text-[9.5px] text-slate-500">
+                    {farmerProjection.yieldQ} q/ac @ ₹{liveModalPerQ}/q
                   </div>
                 </div>
               </div>
@@ -312,17 +410,26 @@ export function ImpactCalculatorsSection() {
                   <div className="mt-1 font-mono text-base font-semibold text-slate-900 tabular-nums">
                     ₹{(hubProjection.annualGmv / 10000000).toFixed(2)} Cr
                   </div>
+                  <div className="mt-0.5 font-mono text-[9.5px] text-slate-500">
+                    {hubFarmers} × ₹1.65L avg/yr
+                  </div>
                 </div>
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
                   <div className="text-[11px] text-emerald-900">Hub Revenue/Yr</div>
                   <div className="mt-1 font-mono text-base font-semibold text-[#0F5132] tabular-nums">
                     ₹{(hubProjection.totalHubRevenue / 100000).toFixed(1)} L
                   </div>
+                  <div className="mt-0.5 font-mono text-[9.5px] text-emerald-800">
+                    3.5% trade + ₹55/q cold
+                  </div>
                 </div>
                 <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3">
                   <div className="text-[11px] text-sky-900">Est. Payback</div>
                   <div className="mt-1 font-mono text-base font-semibold text-sky-800 tabular-nums">
                     {hubProjection.paybackMonths} mos
+                  </div>
+                  <div className="mt-0.5 font-mono text-[9.5px] text-sky-800">
+                    ₹{(hubProjection.capexEstimate / 100000).toFixed(1)}L capex ÷ rev
                   </div>
                 </div>
               </div>

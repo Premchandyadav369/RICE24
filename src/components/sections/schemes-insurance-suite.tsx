@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { ShieldCheck, CheckCircle2, FileCheck2, Landmark, Download } from 'lucide-react';
 import type { SharedPlotContext } from '@/types/rice-context';
 
-type StateCode = 'AP' | 'TG' | 'TN' | 'KA' | 'KL' | 'ALL';
+type StateCode = 'AP' | 'TG' | 'TN' | 'KA' | 'KL' | 'MH' | 'PB' | 'ALL';
 
 interface SchemeItem {
   id: string;
@@ -203,6 +203,41 @@ const SCHEMES_DB: SchemeItem[] = [
     eligibility: 'Wayanad, Idukki & Palakkad spice/horticulture growers',
     documents: ['Spices Board / Krishi Bhavan Certificate', 'Land Tax'],
   },
+  // Maharashtra
+  {
+    id: 'mh-namo-shetkari',
+    state: 'MH',
+    level: 'State',
+    name: 'Maharashtra Namo Shetkari Mahasanman Nidhi',
+    benefitText: '₹6,000 / year state top-up over PM-KISAN (₹12,000 combined)',
+    estimatedAnnualValueInr: 6000,
+    category: 'income',
+    eligibility: 'Mahabhumi / Agristack registered Maharashtra farmers',
+    documents: ['7/12 Utara', 'Aadhaar', 'Bank DBT'],
+  },
+  {
+    id: 'mh-magel-solar',
+    state: 'MH',
+    level: 'State',
+    name: 'Maharashtra Magel Tyala Solar Pump',
+    benefitText: '90%–95% subsidized 3HP–7.5HP off-grid solar irrigation pump',
+    estimatedAnnualValueInr: 185000,
+    category: 'irrigation',
+    eligibility: 'Nashik, Vidarbha & Marathwada assured-water plots',
+    documents: ['7/12 & 8A Extract', 'Aadhaar'],
+  },
+  // Punjab & Haryana
+  {
+    id: 'pb-dsr-incentive',
+    state: 'PB',
+    level: 'State',
+    name: 'Punjab DSR Paddy & Diversification Bonus',
+    benefitText: '₹1,500 / acre cash incentive for Direct Seeded Rice & maize/pulses shift',
+    estimatedAnnualValueInr: 9000,
+    category: 'income',
+    eligibility: 'Meri Fasal / Anaj Kharid registered Punjab & Haryana growers',
+    documents: ['Fard / Jamabandi', 'Aadhaar', 'Bank Link'],
+  },
 ];
 
 const STATE_NAMES: Record<StateCode, string> = {
@@ -211,38 +246,51 @@ const STATE_NAMES: Record<StateCode, string> = {
   TN: 'Tamil Nadu',
   KA: 'Karnataka',
   KL: 'Kerala',
+  MH: 'Maharashtra',
+  PB: 'Punjab & Haryana',
   ALL: 'All-India (Central Only)',
 };
 
-export default function SchemesInsuranceSuite({ sharedPlot }: { sharedPlot?: SharedPlotContext }) {
-  const defaultState: StateCode =
-    sharedPlot?.state.includes('Telangana')
-      ? 'TG'
-      : sharedPlot?.state.includes('Tamil')
-      ? 'TN'
-      : sharedPlot?.state.includes('Karnataka')
-      ? 'KA'
-      : sharedPlot?.state.includes('Kerala')
-      ? 'KL'
-      : 'AP';
+function resolveStateCode(state?: string): StateCode {
+  const s = (state || '').toLowerCase();
+  if (s.includes('telangana')) return 'TG';
+  if (s.includes('tamil')) return 'TN';
+  if (s.includes('karnataka')) return 'KA';
+  if (s.includes('kerala')) return 'KL';
+  if (s.includes('maharashtra')) return 'MH';
+  if (s.includes('punjab') || s.includes('haryana')) return 'PB';
+  if (s.includes('andhra')) return 'AP';
+  return 'ALL';
+}
 
-  const [selectedState, setSelectedState] = useState<StateCode>(defaultState);
+export default function SchemesInsuranceSuite({ sharedPlot }: { sharedPlot?: SharedPlotContext }) {
+  const [selectedState, setSelectedState] = useState<StateCode>(() => resolveStateCode(sharedPlot?.state));
   const [farmerCategory, setFarmerCategory] = useState<'small' | 'fpo'>('small');
   const [sowingDate, setSowingDate] = useState('2026-08-12');
 
+  useEffect(() => {
+    setSelectedState(resolveStateCode(sharedPlot?.state));
+  }, [sharedPlot?.hubId, sharedPlot?.state]);
+
   const matchedSchemes = useMemo(() => {
-    return SCHEMES_DB.filter(
-      (s) =>
-        (s.state === 'ALL' || s.state === selectedState) &&
-        (farmerCategory === 'fpo' || s.id !== 'midh' || true)
-    );
+    return SCHEMES_DB.filter((s) => {
+      const stateOk = s.state === 'ALL' || s.state === selectedState;
+      if (!stateOk) return false;
+      if (farmerCategory === 'small') {
+        return s.id !== 'midh';
+      }
+      // FPO / Cluster Hub focuses on infra, irrigation, credit, insurance grants + cluster aggregation
+      return s.category !== 'income' || s.id === 'ap-annadata' || s.id === 'tg-rythu-bharosa';
+    });
   }, [selectedState, farmerCategory]);
 
   const totalAnnualBenefit = useMemo(() => {
-    return matchedSchemes
-      .filter((s) => s.category === 'income' || s.category === 'credit')
-      .reduce((sum, s) => sum + s.estimatedAnnualValueInr, 0);
-  }, [matchedSchemes]);
+    const eligible =
+      farmerCategory === 'fpo'
+        ? matchedSchemes.filter((s) => s.category !== 'insurance')
+        : matchedSchemes.filter((s) => s.category === 'income' || s.category === 'credit');
+    return eligible.reduce((sum, s) => sum + s.estimatedAnnualValueInr, 0);
+  }, [matchedSchemes, farmerCategory]);
 
   const downloadClaimDossier = () => {
     const text = [
@@ -274,7 +322,7 @@ export default function SchemesInsuranceSuite({ sharedPlot }: { sharedPlot?: Sha
           <div>
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F5132]">
               <Landmark className="h-4 w-4" />
-              <span>Central &amp; South India Schemes (AP, TG, TN, KA, KL) + PMFBY</span>
+              <span>Central &amp; State Schemes (AP, TG, TN, KA, KL, MH, PB) + PMFBY</span>
             </div>
             <h3 className="mt-1 text-lg font-semibold text-slate-900">
               Instant Subsidy Eligibility &amp; Insurance Readiness Engine
@@ -316,9 +364,18 @@ export default function SchemesInsuranceSuite({ sharedPlot }: { sharedPlot?: Sha
             </div>
           </div>
           <div className="rounded-xl border border-sky-200 bg-white p-3.5">
-            <div className="text-[11px] text-slate-500">Annual Direct Cash &amp; Interest Support</div>
+            <div className="text-[11px] text-slate-500">
+              {farmerCategory === 'fpo'
+                ? 'Cluster Capex & Infra Subsidy Pool'
+                : 'Annual Direct Cash & Interest Support'}
+            </div>
             <div className="mt-1 font-mono text-xl font-semibold text-sky-700 tabular-nums">
-              ₹{totalAnnualBenefit.toLocaleString('en-IN')} / yr
+              ₹{totalAnnualBenefit.toLocaleString('en-IN')} {farmerCategory === 'fpo' ? 'pool' : '/ yr'}
+            </div>
+            <div className="mt-0.5 font-mono text-[10px] text-slate-500">
+              {farmerCategory === 'fpo'
+                ? 'MIDH cold store + PM-KUSUM + PMKSY grants'
+                : 'Direct DBT income + interest subvention'}
             </div>
           </div>
           <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3.5">
