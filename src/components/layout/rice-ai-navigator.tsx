@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useMemo, useRef, useEffect } from 'react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   AssistantModalPrimitive,
@@ -25,80 +24,32 @@ import {
 } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
 import { HEADER_COPY, LANG_META } from '@/lib/i18n';
+import { FormattedAiMarkdown } from '@/components/ui/formatted-ai-markdown';
 
-/** Safely renders inline markdown links `[Label](/route)` and `**bold**` as real clickable Next.js links */
+const TOOL_LABELS: Record<string, string> = {
+  searchSiteContent: 'Searching RICE platform guides',
+  readPage: 'Reading page summary',
+  get_weather: 'Fetching hyperlocal weather',
+  get_spray_and_air_quality: 'Checking spray & wind safety',
+  get_soil_profile: 'Checking soil profile & pH',
+  recommend_crop: 'Running anti-glut crop optimizer',
+  calculate_fertilizer: 'Calculating NPK & bio dosage',
+  get_irrigation_advice: 'Computing FAO-56 ET0 irrigation',
+  get_mandi_prices: 'Fetching live AGMARKNET mandi prices',
+  compare_markets_net_profit: 'Comparing net mandi realization',
+  find_schemes: 'Matching state & central schemes',
+  diagnose_crop_symptoms: 'Diagnosing crop pathology',
+  detect_pest_and_disease: 'Analyzing pest & IPM protocol',
+  get_farm_twin_status: 'Inspecting 6-Reality Digital Twin',
+};
+
 function RichAssistantText({ text }: { text: string }) {
-  const lines = text.split('\n');
-
-  const renderInline = (line: string, lineIdx: number) => {
-    const tokenRegex = /(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|`[^`]+`)/g;
-    const parts = line.split(tokenRegex);
-    return parts.map((part, idx) => {
-      const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-      if (linkMatch) {
-        const [, label, href] = linkMatch;
-        const isInternal = href.startsWith('/') || href.startsWith('#');
-        if (isInternal) {
-          return (
-            <Link
-              key={`${lineIdx}-${idx}`}
-              href={href}
-              className="inline-flex items-center gap-0.5 rounded bg-emerald-50 px-1.5 py-0.5 font-semibold text-[#0A3B1E] underline decoration-emerald-600/40 underline-offset-2 hover:bg-emerald-100"
-            >
-              {label}
-            </Link>
-          );
-        }
-        return (
-          <a
-            key={`${lineIdx}-${idx}`}
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold text-emerald-700 underline underline-offset-2"
-          >
-            {label}
-          </a>
-        );
-      }
-      const boldMatch = part.match(/^\*\*([^*]+)\*\*$/);
-      if (boldMatch) {
-        return (
-          <strong key={`${lineIdx}-${idx}`} className="font-semibold text-slate-950">
-            {boldMatch[1]}
-          </strong>
-        );
-      }
-      const codeMatch = part.match(/^`([^`]+)`$/);
-      if (codeMatch) {
-        return (
-          <code
-            key={`${lineIdx}-${idx}`}
-            className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[10px] text-slate-800"
-          >
-            {codeMatch[1]}
-          </code>
-        );
-      }
-      return <React.Fragment key={`${lineIdx}-${idx}`}>{part}</React.Fragment>;
-    });
-  };
-
-  return (
-    <div className="space-y-1.5 text-xs leading-relaxed text-slate-800">
-      {lines.map((line, i) =>
-        line.trim() === '' ? (
-          <div key={i} className="h-1" />
-        ) : (
-          <p key={i}>{renderInline(line, i)}</p>
-        )
-      )}
-    </div>
-  );
+  return <FormattedAiMarkdown text={text} compact />;
 }
 
 function ToolCallBadge({ toolName, result }: ToolCallMessagePartProps) {
   const done = result !== undefined;
+  const label = TOOL_LABELS[toolName] || toolName.replace(/_/g, ' ');
   return (
     <div className="my-1 inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2 py-1 font-mono text-[10px] text-emerald-900">
       {done ? (
@@ -107,7 +58,7 @@ function ToolCallBadge({ toolName, result }: ToolCallMessagePartProps) {
         <Loader2 className="h-3 w-3 animate-spin text-emerald-700" />
       )}
       <Wrench className="h-2.5 w-2.5 text-emerald-700" />
-      <span>{toolName}</span>
+      <span>{label}</span>
     </div>
   );
 }
@@ -219,7 +170,7 @@ export default function RiceAiNavigator() {
           side="top"
           align="end"
           sideOffset={12}
-          className="z-50 flex h-[500px] w-[400px] max-h-[calc(100vh-5.5rem)] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#FAF8F2] shadow-2xl"
+          className="z-50 flex h-[520px] w-[430px] max-h-[calc(100vh-5.5rem)] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[#FAF8F2] shadow-2xl"
         >
           {/* Compact Copilot Header */}
           <div className="flex items-center justify-between bg-gradient-to-r from-[#062414] to-[#0A3B1E] px-3.5 py-2.5 text-white">

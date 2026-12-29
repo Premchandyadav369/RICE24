@@ -112,7 +112,7 @@ export async function POST(req: NextRequest) {
             messages: [
               {
                 role: 'system',
-                content: `You are RICE Agri-OS Chief Agronomist for Indian smallholder farmers. ${langInstruction}`,
+                content: `You are RICE Agri-OS Chief Agronomist for Indian smallholder farmers. ${langInstruction} Format answers cleanly in structured Markdown: open with a 1-sentence **Direct Verdict**, then 3-4 concise bullet points (\`- **Action**: details with exact ₹/units/days\`). Never emit raw think blocks, ASCII art, or walls of text.`,
               },
               {
                 role: 'user',
@@ -122,6 +122,7 @@ export async function POST(req: NextRequest) {
           };
           if (isReasoningModel) {
             payload.reasoning_effort = 'low';
+            payload.reasoning_format = 'hidden';
           }
 
           const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -136,7 +137,8 @@ export async function POST(req: NextRequest) {
 
           if (res.ok) {
             const data = await res.json();
-            const answer = data?.choices?.[0]?.message?.content?.trim();
+            const rawAnswer = data?.choices?.[0]?.message?.content?.trim();
+            const answer = rawAnswer ? rawAnswer.replace(/<think>[\s\S]*?<\/think>/gi, '').trim() : '';
             if (answer) {
               return NextResponse.json({
                 status: 'live-groq',

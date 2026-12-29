@@ -12,6 +12,7 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { getCropSuggestions } from '@/app/actions';
 import type { CropPlannerOutput } from '@/ai/flows/crop-planner';
 import { useRiceOs } from '@/context/rice-os-context';
+import { FormattedAiMarkdown } from '@/components/ui/formatted-ai-markdown';
 import {
   Loader2,
   Trees,
@@ -463,7 +464,7 @@ export default function CropPlannerSection() {
                     <span>Groq Live · {askReply.modelUsed}</span>
                     <span>{askReply.latencyMs} ms</span>
                   </div>
-                  <div className="whitespace-pre-wrap">{askReply.answer}</div>
+                  <FormattedAiMarkdown text={askReply.answer} compact />
                 </div>
               )}
             </CardContent>

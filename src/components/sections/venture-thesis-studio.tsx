@@ -14,6 +14,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
+import { FormattedAiMarkdown } from '@/components/ui/formatted-ai-markdown';
 
 interface VoicePreset {
   id: string;
@@ -431,7 +432,9 @@ export function VentureThesisStudio() {
               <div className="font-mono text-[10px] font-bold uppercase text-amber-300">
                 POST /api/whatsapp/webhook Live Output (Meta Cloud API &amp; Twilio Ready)
               </div>
-              <pre className="mt-1 whitespace-pre-wrap font-sans leading-relaxed">{waWebhookReply}</pre>
+              <div className="mt-1.5">
+                <FormattedAiMarkdown text={waWebhookReply} tone="dark" compact />
+              </div>
             </div>
           )}
 
@@ -457,9 +460,9 @@ export function VentureThesisStudio() {
                     {isTe ? 'వాయిస్ వినండి' : 'Listen Verdict'}
                   </button>
                 </div>
-                <pre className="whitespace-pre-wrap font-sans text-xs sm:text-sm text-slate-100 leading-relaxed">
-                  {execution.agentAnswer}
-                </pre>
+                <div className="pt-1">
+                  <FormattedAiMarkdown text={execution.agentAnswer} tone="dark" />
+                </div>
               </div>
               <div className="lg:col-span-4 grid grid-cols-1 gap-2 border-t lg:border-t-0 lg:border-l border-white/10 pt-3 lg:pt-0 lg:pl-4">
                 <div className="rounded-xl bg-white/5 p-3">

@@ -12,6 +12,7 @@ import {
   ShieldAlert,
   TrendingUp,
 } from 'lucide-react';
+import { FormattedAiMarkdown } from '@/components/ui/formatted-ai-markdown';
 
 interface ReturnModel {
   ticketCr: number;
@@ -351,7 +352,7 @@ export function InvestorIcSuite() {
               <span className="font-mono text-[10px] text-slate-500">{icVerdict.modelUsed}</span>
             </div>
             <div className="font-semibold text-slate-900">{icVerdict.verdict}</div>
-            <p className="text-slate-600 leading-relaxed">{icVerdict.answer}</p>
+            <FormattedAiMarkdown text={icVerdict.answer} compact />
           </div>
         )}
       </div>

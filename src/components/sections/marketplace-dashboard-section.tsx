@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { FormattedAiMarkdown } from '@/components/ui/formatted-ai-markdown';
 import {
   Select,
   SelectContent,
@@ -458,7 +459,7 @@ export default function MarketplaceDashboardSection() {
                 Dismiss
               </button>
             </div>
-            <div className="whitespace-pre-line text-sm leading-relaxed text-slate-200">{aiAdvice}</div>
+            <FormattedAiMarkdown text={aiAdvice} tone="dark" />
           </div>
         )}
 

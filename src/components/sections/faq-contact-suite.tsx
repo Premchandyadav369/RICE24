@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
+import { FormattedAiMarkdown } from '@/components/ui/formatted-ai-markdown';
 
 type FaqCategory = 'All' | 'Farmers & Land' | 'FPO & Cold-Chain' | 'Buyers & EUDR' | 'Investors & Fintech' | 'MCP & API';
 
@@ -334,9 +335,9 @@ export function FaqAndContactSuite() {
                 </button>
               </div>
               {liveAnswer && (
-                <div className="mt-3 rounded-xl border border-emerald-200 bg-white p-3 text-xs text-slate-800">
+                <div className="mt-3 rounded-xl border border-emerald-200 bg-white p-3 text-xs text-slate-800 space-y-1.5">
                   <div className="font-bold text-[#0A3B1E]">Q: {liveAnswer.question}</div>
-                  <p className="mt-1 leading-relaxed text-slate-700">{liveAnswer.answer}</p>
+                  <FormattedAiMarkdown text={liveAnswer.answer} compact />
                 </div>
               )}
             </form>
