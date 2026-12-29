@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getAiLanguageInstruction, isAppLang, LANG_META, type AppLang } from '@/lib/i18n';
 import { getEnvKey } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
@@ -40,7 +41,7 @@ SUPPORTED SAMPLE HUB IDS (hubId):
 palamaner, madanapalle, chittoor, guntur, nizamabad, warangal, thanjavur, erode, pollachi, kolar, nashik, karnal, ludhiana, indore, jorhat.
 `;
 
-function buildDeterministicFallback(query: string, lang: 'en' | 'te'): {
+function buildDeterministicFallback(query: string, lang: AppLang): {
   answer: string;
   actions: NavAction[];
 } {
@@ -162,13 +163,13 @@ export async function POST(req: NextRequest) {
     const body = (await req.json().catch(() => ({}))) as {
       message?: string;
       history?: Array<{ role: 'user' | 'assistant'; content: string }>;
-      lang?: 'en' | 'te';
+      lang?: AppLang;
       currentPath?: string;
       plot?: { hubName?: string; state?: string; crop?: string; acres?: number; modalPricePerQ?: number };
     };
 
     const userMessage = String(body.message || '').trim().slice(0, 600);
-    const lang: 'en' | 'te' = body.lang === 'te' ? 'te' : 'en';
+    const lang: AppLang = isAppLang(body.lang) ? body.lang : 'en';
     if (!userMessage) {
       return NextResponse.json({ error: 'Please enter a question or navigation goal.' }, { status: 400 });
     }
@@ -192,7 +193,7 @@ ${PLATFORM_MAP_SUMMARY}
 INSTRUCTIONS:
 1. Reply ONLY with valid JSON matching:
 {
-  "answer": "Concise 2-3 sentence helpful response (${lang === 'te' ? 'in natural Telugu script' : 'in clear English'}) explaining where to go and what they can do there.",
+  "answer": "Concise 2-3 sentence helpful response (${LANG_META[lang].englishName} / ${LANG_META[lang].nativeLabel}: ${getAiLanguageInstruction(lang)}) explaining where to go and what they can do there.",
   "actions": [
     {
       "label": "Short Button Label (max 34 chars)",

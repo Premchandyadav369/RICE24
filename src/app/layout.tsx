@@ -3,6 +3,9 @@ import {
   Bricolage_Grotesque,
   Instrument_Serif,
   JetBrains_Mono,
+  Noto_Sans_Devanagari,
+  Noto_Sans_Kannada,
+  Noto_Sans_Tamil,
   Noto_Sans_Telugu,
   Plus_Jakarta_Sans,
 } from 'next/font/google';
@@ -35,6 +38,21 @@ const notoTeluguFont = Noto_Sans_Telugu({
   subsets: ['telugu', 'latin'],
   display: 'swap',
   variable: '--font-telugu',
+});
+const notoDevanagariFont = Noto_Sans_Devanagari({
+  subsets: ['devanagari', 'latin'],
+  display: 'swap',
+  variable: '--font-devanagari',
+});
+const notoTamilFont = Noto_Sans_Tamil({
+  subsets: ['tamil', 'latin'],
+  display: 'swap',
+  variable: '--font-tamil',
+});
+const notoKannadaFont = Noto_Sans_Kannada({
+  subsets: ['kannada', 'latin'],
+  display: 'swap',
+  variable: '--font-kannada',
 });
 import { Toaster } from '@/components/ui/toaster';
 import Header from '@/components/layout/header';
@@ -132,7 +150,9 @@ const STRUCTURED_DATA = {
       name: 'RICE Agri-OS',
       applicationCategory: 'BusinessApplication',
       operatingSystem: 'Web',
-      inLanguage: ['en', 'te'],
+      description:
+        'RICE turns live satellite, weather, soil, and pan-India AGMARKNET mandi data into profitable field decisions, micro cold-storage, and direct B2B payouts in English, Telugu, Hindi, Tamil & Kannada.',
+      inLanguage: ['en', 'te', 'hi', 'ta', 'kn'],
       offers: {
         '@type': 'Offer',
         price: '0',
@@ -151,7 +171,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${plusJakartaFont.variable} ${bricolageFont.variable} ${instrumentSerifFont.variable} ${jetbrainsFont.variable} ${notoTeluguFont.variable}`}
+      className={`${plusJakartaFont.variable} ${bricolageFont.variable} ${instrumentSerifFont.variable} ${jetbrainsFont.variable} ${notoTeluguFont.variable} ${notoDevanagariFont.variable} ${notoTamilFont.variable} ${notoKannadaFont.variable}`}
     >
       <head>
         <script
@@ -161,8 +181,13 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen flex flex-col bg-white text-slate-900 font-sans antialiased selection:bg-emerald-900/10 selection:text-emerald-900">
         <RiceOsProvider>
+          <a href="#main-content" className="skip-to-content">
+            Skip to main content
+          </a>
           <Header />
-          <main className="flex-grow">{children}</main>
+          <main id="main-content" className="flex-grow">
+            {children}
+          </main>
           <Footer />
           <RiceAiNavigator />
           <PwaRegister />

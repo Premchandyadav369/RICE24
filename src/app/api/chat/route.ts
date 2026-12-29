@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { getAiLanguageInstruction, isAppLang, LANG_META, type AppLang } from '@/lib/i18n';
 import { createGroq } from '@ai-sdk/groq';
 import { createMCPClient } from '@ai-sdk/mcp';
 import {
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
     const body = (await req.json().catch(() => ({}))) as {
       messages?: UIMessage[];
       pathname?: string;
-      lang?: 'en' | 'te';
+      lang?: AppLang;
       plot?: {
         hubName?: string;
         state?: string;
@@ -66,7 +67,7 @@ export async function POST(req: NextRequest) {
 
     const messages = Array.isArray(body.messages) ? body.messages : [];
     const pathname = typeof body.pathname === 'string' && body.pathname.trim() ? body.pathname.trim() : '/';
-    const lang: 'en' | 'te' = body.lang === 'te' ? 'te' : 'en';
+    const lang: AppLang = isAppLang(body.lang) ? body.lang : 'en';
     const groqKey = getEnvKey('GROQ_API_KEY');
 
     if (!groqKey) {
@@ -126,7 +127,7 @@ export async function POST(req: NextRequest) {
 
     const systemPrompt = `You are **RICE Copilot**, the floating corner AI assistant for RICE Bharat (Revolution In Cultivating Excellence) powered by Groq + live RICE MCP tools.
 Visitor's active route (pathname): "${pathname}"
-Preferred language: ${lang === 'te' ? 'Telugu (తెలుగు)' : 'English'}
+Preferred language: ${LANG_META[lang].englishName} (${LANG_META[lang].nativeLabel}) — ${getAiLanguageInstruction(lang)}
 ${plotContext}
 
 ${getCompactSiteManifestPrompt()}

@@ -10,6 +10,9 @@ import {
   type ReactNode,
 } from 'react';
 import { DEFAULT_PLOT_CONTEXT, type SharedPlotContext } from '@/types/rice-context';
+import { type AppLang, isAppLang } from '@/lib/i18n';
+
+export type { AppLang };
 
 export const ALL_PLOT_HUBS: SharedPlotContext[] = [
   DEFAULT_PLOT_CONTEXT,
@@ -372,8 +375,6 @@ export interface LiveTelemetrySnapshot {
   socGkg: number;
 }
 
-export type AppLang = 'en' | 'te';
-
 interface RiceOsContextValue {
   lang: AppLang;
   setLang: (lang: AppLang) => void;
@@ -453,7 +454,7 @@ export function RiceOsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
-      if (savedLang === 'en' || savedLang === 'te') {
+      if (isAppLang(savedLang)) {
         setLangState(savedLang);
         document.documentElement.lang = savedLang;
       }

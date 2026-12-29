@@ -9,58 +9,56 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Menu, Languages } from 'lucide-react';
 import { useState } from 'react';
 import { useRiceOs } from '@/context/rice-os-context';
+import { A11yToolbar } from '@/components/layout/a11y-toolbar';
+import { HEADER_COPY, LANG_META, SUPPORTED_LANGS, isAppLang } from '@/lib/i18n';
 
 export default function Header() {
   const [open, setOpen] = useState(false);
   const { lang, setLang } = useRiceOs();
   const isTe = lang === 'te';
+  const copy = HEADER_COPY[lang];
 
   const navLinks = [
-    { href: '/#platform', label: isTe ? 'వేదిక' : 'Platform', badge: null },
-    { href: '/app', label: isTe ? 'సూపర్-యాప్' : 'SuperApp', badge: 'app' as const },
-    { href: '/investors', label: isTe ? 'ఇన్వెస్టర్స్' : 'Investors', badge: null },
-    { href: '/digital-twin', label: isTe ? 'డిజిటల్ ట్విన్' : 'Digital Twin', badge: 'live' as const },
-    { href: '/mcp', label: isTe ? 'MCP' : 'MCP', badge: '57' as const },
-    { href: '/#team', label: isTe ? 'బృందం' : 'Team', badge: null },
+    { href: '/#platform', label: copy.nav.platform, badge: null },
+    { href: '/app', label: copy.nav.superApp, badge: 'app' as const },
+    { href: '/investors', label: copy.nav.investors, badge: null },
+    { href: '/digital-twin', label: copy.nav.digitalTwin, badge: 'live' as const },
+    { href: '/mcp', label: copy.nav.mcp, badge: '57' as const },
+    { href: '/#team', label: copy.nav.team, badge: null },
   ];
 
   const langToggle = (
-    <div
-      role="group"
-      aria-label="Language switch English or Telugu"
-      className="inline-flex items-center rounded-lg border border-amber-200/90 bg-[#FAF8F2] p-0.5 text-[11px] font-semibold"
-    >
-      <button
-        type="button"
-        onClick={() => setLang('en')}
-        className={`cursor-pointer rounded-md px-2 py-1 transition-colors ${
-          lang === 'en' ? 'bg-[#0A3B1E] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-950'
-        }`}
+    <div className="inline-flex items-center gap-1 rounded-lg border border-amber-200/90 bg-[#FAF8F2] px-1.5 py-0.5 text-[11px] font-semibold text-slate-800">
+      <Languages className="h-3.5 w-3.5 shrink-0 text-[#0A3B1E]" aria-hidden="true" />
+      <select
+        aria-label={copy.langLabel}
+        value={lang}
+        onChange={(e) => {
+          const val = e.target.value;
+          if (isAppLang(val)) setLang(val);
+        }}
+        className="h-7 cursor-pointer bg-transparent pr-1 text-[11px] font-semibold text-slate-900 focus:outline-none"
       >
-        EN
-      </button>
-      <button
-        type="button"
-        onClick={() => setLang('te')}
-        className={`cursor-pointer rounded-md px-2 py-1 transition-colors ${
-          lang === 'te' ? 'bg-[#0A3B1E] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-950'
-        }`}
-      >
-        తెలుగు
-      </button>
+        {SUPPORTED_LANGS.map((code) => (
+          <option key={code} value={code}>
+            {LANG_META[code].nativeLabel}
+          </option>
+        ))}
+      </select>
     </div>
   );
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-amber-200/60 bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-4">
         <Link href="/" aria-label="RICE Home" className="shrink-0">
           <RiceLogo className="h-7 w-auto" />
         </Link>
 
         <nav
           key={lang}
-          className="rice-lang-fade hidden items-center gap-3 text-[13px] font-medium text-slate-600 lg:flex xl:gap-4"
+          aria-label="Primary"
+          className="rice-lang-fade hidden items-center gap-2 text-xs font-medium text-slate-600 lg:flex xl:gap-3"
         >
           {navLinks.map((link) => (
             <Link
@@ -86,13 +84,14 @@ export default function Header() {
           ))}
         </nav>
 
-        <div className="hidden shrink-0 items-center gap-2 lg:flex">
+        <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
           {langToggle}
+          <A11yToolbar />
           <AuthSessionPill />
           <CommandPalette />
           <Link
             href="/#contact"
-            className="whitespace-nowrap px-2 py-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+            className="hidden whitespace-nowrap px-1.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 2xl:inline-block"
           >
             {isTe ? 'సంప్రదించండి' : 'Contact'}
           </Link>
@@ -105,8 +104,9 @@ export default function Header() {
           </Button>
         </div>
 
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex items-center gap-1.5 lg:hidden">
           {langToggle}
+          <A11yToolbar />
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="h-8 w-8">

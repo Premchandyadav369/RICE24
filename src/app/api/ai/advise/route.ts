@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getAiLanguageInstruction, isAppLang, type AppLang } from '@/lib/i18n';
 import { getEnvKey } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
@@ -56,7 +57,7 @@ export async function POST(req: NextRequest) {
     } = body as {
       question?: string;
       model?: string;
-      lang?: 'en' | 'te';
+      lang?: AppLang;
       plot?: {
         hubName?: string;
         state?: string;
@@ -94,10 +95,8 @@ export async function POST(req: NextRequest) {
       ? `Plot Context: Hub=${plot.hubName}, State=${plot.state}, Crop=${plot.crop}, Acres=${plot.acres}, Soil=${plot.soilType} (pH ${plot.soilPh}), Mandi Modal Price=₹${plot.modalPricePerQ}/q, ET0=${plot.et0MmDay} mm/day, 5d Rain=${plot.rain5dMm} mm. ${liveWeatherNote}`
       : `General Indian smallholder farm. ${liveWeatherNote}`;
 
-    const langInstruction =
-      lang === 'te'
-        ? 'Respond concisely in natural Telugu script (తెలుగు) using exact numbers, ICAR/ANGRAU safe biological/IPM steps, and actionable guidance.'
-        : 'Respond concisely in crisp English using exact numbers, ICAR/s4ag protocols, PHI safety days, and actionable next steps.';
+    const safeLang: AppLang = isAppLang(lang) ? lang : 'en';
+    const langInstruction = `${getAiLanguageInstruction(safeLang)} Use exact numbers, ICAR/s4ag protocols, PHI safety days, and actionable next steps.`;
 
     const t0 = Date.now();
     let lastErr = '';
@@ -199,10 +198,17 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const fallbackAnswer =
-      lang === 'te'
-        ? `RICE సలహా (${plot?.hubName || 'ఆంధ్రప్రదేశ్'} — ${plot?.crop || 'పంట'}): ${liveWeatherNote || 'వాతావరణం సాధారణంగా ఉంది.'} పంటకు అవసరం మేరకు డ్రిప్ నీటిపారుదల, నీమ్ ఆయిల్ / ట్రైకోడెర్మా బయో నియంత్రణ, మరియు సమీప రైతు సేవా కేంద్రంలో భూసార పరీక్ష ద్వారా ఎరువులు వాడండి.`
-        : `RICE Agronomist Guidance (${plot?.hubName || 'Andhra Pradesh'} · ${plot?.crop || 'Plot'}): ${liveWeatherNote || 'Monitor root-zone moisture before irrigating.'} Prioritize ICAR soil-test NPK balancing, evening low-drift foliar biological sprays (Pseudomonas / Neem 1500 ppm), and compare net mandi profit after transport & commission before dispatch.`;
+    const hubLabel = plot?.hubName || 'India';
+    const cropLabel = plot?.crop || 'Crop';
+    const weatherBrief = liveWeatherNote || 'Monitor root-zone moisture before irrigating.';
+    const fallbackByLang: Record<AppLang, string> = {
+      en: `RICE Agronomist Guidance (${hubLabel} · ${cropLabel}): ${weatherBrief} Prioritize ICAR soil-test NPK balancing, evening low-drift foliar biological sprays (Pseudomonas / Neem 1500 ppm), and compare net mandi profit after transport & commission before dispatch.`,
+      te: `RICE సలహా (${hubLabel} — ${cropLabel}): ${liveWeatherNote || 'వాతావరణం సాధారణంగా ఉంది.'} పంటకు అవసరం మేరకు డ్రిప్ నీటిపారుదల, నీమ్ ఆయిల్ / ట్రైకోడెర్మా బయో నియంత్రణ, మరియు సమీప రైతు సేవా కేంద్రంలో భూసార పరీక్ష ద్వారా ఎరువులు వాడండి.`,
+      hi: `RICE कृषि सलाह (${hubLabel} · ${cropLabel}): ${liveWeatherNote || 'सिंचाई से पहले मिट्टी की नमी जांचें।'} ICAR मिट्टी जांच के अनुसार संतुलित NPK, शाम को नीम/ट्राइकोडर्मा जैविक छिड़काव और मंडी शुद्ध लाभ तुलना करें।`,
+      ta: `RICE வேளாண் ஆலோசனை (${hubLabel} · ${cropLabel}): ${liveWeatherNote || 'நீர்ப்பாசனத்திற்கு முன் ஈரப்பதத்தைச் சரிபார்க்கவும்.'} மண் பரிசோதனைப்படி NPK உரம், மாலையில் வேப்ப எண்ணெய்/டிரைக்கோடெர்மா உயிர் கட்டுப்பாடு மற்றும் மண்டி நிகர லாபத்தை ஒப்பிடவும்.`,
+      kn: `RICE ಕೃಷಿ ಸಲಹೆ (${hubLabel} · ${cropLabel}): ${liveWeatherNote || 'ನೀರಾವರಿ ಮುನ್ನ ಮಣ್ಣಿನ ತೇವಾಂಶ ಪರಿಶೀಲಿಸಿ.'} ಮಣ್ಣು ಪರೀಕ್ಷೆಯಂತೆ NPK ಸಮತೋಲನ, ಸಂಜೆ ಬೇವಿನ ಎಣ್ಣೆ/ಟ್ರೈಕೋಡರ್ಮಾ ಜೈವಿಕ ಸಿಂಪಡಣೆ ಮತ್ತು ಮಂಡಿ ನಿವ್ವಳ ಲಾಭ ಹೋಲಿಸಿ.`,
+    };
+    const fallbackAnswer = fallbackByLang[safeLang];
 
     return NextResponse.json({
       status: 's4ag-deterministic',

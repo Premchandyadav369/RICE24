@@ -344,3 +344,64 @@
     justify-content: center;
   }
 }
+
+/* ── Accessibility: High Contrast, Focus Indicators, Reduced Motion ─────── */
+:focus-visible {
+  outline: 2.5px solid #047857;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.skip-to-content {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 100;
+  background: #0a3b1e;
+  color: #ffffff;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+  transition: top 0.15s ease;
+}
+
+.skip-to-content:focus {
+  top: 12px;
+}
+
+html[data-contrast="high"] body {
+  background-color: #ffffff !important;
+  color: #020617 !important;
+}
+
+html[data-contrast="high"] .text-slate-400,
+html[data-contrast="high"] .text-slate-500,
+html[data-contrast="high"] .text-slate-600 {
+  color: #1e293b !important;
+}
+
+html[data-contrast="high"] .border-slate-200,
+html[data-contrast="high"] .border-amber-200\/80,
+html[data-contrast="high"] .border-emerald-200 {
+  border-color: #0f172a !important;
+}
+
+html[data-contrast="high"] a,
+html[data-contrast="high"] button {
+  text-decoration-thickness: 1.5px;
+}
+
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-contrast="high"] [class*="bg-[#0A3B1E]"] {
+  color: #ffffff !important;
+}

@@ -10,9 +10,9 @@ export default {
   theme: {
   	extend: {
   		fontFamily: {
-  			display: ['var(--font-display)', 'var(--font-sans)', 'var(--font-telugu)', 'system-ui', 'sans-serif'],
+  			display: ['var(--font-display)', 'var(--font-sans)', 'var(--font-telugu)', 'var(--font-devanagari)', 'var(--font-tamil)', 'var(--font-kannada)', 'system-ui', 'sans-serif'],
   			serif: ['var(--font-serif)', 'Georgia', 'serif'],
-  			sans: ['var(--font-sans)', 'var(--font-telugu)', 'system-ui', '-apple-system', 'sans-serif'],
+  			sans: ['var(--font-sans)', 'var(--font-telugu)', 'var(--font-devanagari)', 'var(--font-tamil)', 'var(--font-kannada)', 'system-ui', '-apple-system', 'sans-serif'],
   			mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
   		},
   		colors: {

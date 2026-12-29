@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Volume2, MessageSquare, FileText, Download, Send, Languages } from 'lucide-react';
 import type { SharedPlotContext } from '@/types/rice-context';
+import { useRiceOs } from '@/context/rice-os-context';
 
 type LangCode = 'en' | 'te' | 'hi' | 'ta' | 'kn';
 
@@ -60,7 +61,9 @@ const VERNACULAR_ADVISORIES: Record<
 };
 
 export default function VernacularPassportSuite({ sharedPlot }: { sharedPlot?: SharedPlotContext }) {
-  const [lang, setLang] = useState<LangCode>('en');
+  const { lang: globalLang, setLang: setGlobalLang } = useRiceOs();
+  const lang: LangCode = globalLang;
+  const setLang = (code: LangCode) => setGlobalLang(code);
   const [waInput, setWaInput] = useState('');
   const [waThread, setWaThread] = useState<{ from: 'farmer' | 'rice'; text: string }[]>([
     { from: 'farmer', text: 'Rain tomorrow? Should I irrigate Plot #CHT-0281?' },

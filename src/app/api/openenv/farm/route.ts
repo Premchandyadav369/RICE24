@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isAppLang, LANG_META, type AppLang } from '@/lib/i18n';
 import {
   resetFarmEnv,
   stepFarmEnv,
@@ -41,7 +42,7 @@ export async function GET() {
 
 async function selectGroqAgentAction(
   state: FarmEnvState,
-  lang: 'en' | 'te'
+  lang: AppLang
 ): Promise<{ action: FarmAction; rationale: string; modelUsed: string }> {
   const obs = state.observation;
   const fallback = selectRICEHeuristicAction(obs, state);
@@ -71,7 +72,7 @@ Return ONLY valid JSON:
   "nutrient": "none" | "bio_npk" | "synthetic_urea",
   "pestControl": "none" | "bio_ipm" | "targeted_spray",
   "market": "hold_field" | "harvest_sell_spot" | "harvest_cold_store_whr" | "export_qr_direct",
-  "rationale": "concise 1-sentence ${lang === 'te' ? 'Telugu' : 'English'} explanation"
+  "rationale": "concise 1-sentence ${LANG_META[lang].englishName} (${LANG_META[lang].nativeLabel}) explanation"
 }`;
 
   for (const model of ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b']) {
@@ -158,7 +159,7 @@ export async function POST(req: NextRequest) {
 
     if (op === 'ai_step') {
       const state = body?.state as FarmEnvState | undefined;
-      const lang: 'en' | 'te' = body?.lang === 'te' ? 'te' : 'en';
+      const lang: AppLang = isAppLang(body?.lang) ? body.lang : 'en';
       if (!state) {
         return NextResponse.json({ error: 'OpenEnv ai_step requires { state }' }, { status: 400 });
       }

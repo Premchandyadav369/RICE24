@@ -24,6 +24,7 @@ import {
   PartnersAndPilotSection,
 } from '@/components/sections/yc-sections';
 import { ImpactCalculatorsSection } from '@/components/sections/billion-dollar-sections';
+import { LocationCommandStrip } from '@/components/sections/location-command-strip';
 
 export default function HomePage() {
   return (
@@ -79,6 +80,9 @@ export default function HomePage() {
           </div>
         </div>
       </div>
+
+      {/* 1.5 Geo-Intelligence, Nearest Hub & State Schemes Strip */}
+      <LocationCommandStrip />
 
       {/* 2. Core Live Farmer & FPO Operating Desk */}
       <PlatformShowcase />

@@ -24,6 +24,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
+import { HEADER_COPY, LANG_META } from '@/lib/i18n';
 
 /** Safely renders inline markdown links `[Label](/route)` and `**bold**` as real clickable Next.js links */
 function RichAssistantText({ text }: { text: string }) {
@@ -140,6 +141,7 @@ export default function RiceAiNavigator() {
   const pathname = usePathname() || '/';
   const { activePlot, lang } = useRiceOs();
   const isTe = lang === 'te';
+  const navLabel = HEADER_COPY[lang];
 
   const latestContextRef = useRef({
     pathname,
@@ -233,7 +235,7 @@ export default function RiceAiNavigator() {
                   </span>
                 </div>
                 <div className="font-mono text-[9px] text-emerald-200/80">
-                  Route: {pathname} · {activePlot.crop}
+                  Route: {pathname} · {activePlot.crop} · {LANG_META[lang].nativeLabel}
                 </div>
               </div>
             </div>

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getAiLanguageInstruction, isAppLang, type AppLang } from '@/lib/i18n';
 import {
   CIBRC_BANNED_MOLECULES,
   PLANT_PATHOLOGY_CATALOG,
@@ -141,7 +142,7 @@ export async function POST(req: NextRequest) {
       acres?: number;
       lat?: number;
       lon?: number;
-      lang?: 'en' | 'te';
+      lang?: AppLang;
       visionHints?: VisionPixelHints;
     };
 
@@ -236,7 +237,7 @@ export async function POST(req: NextRequest) {
                   {
                     parts: [
                       {
-                        text: `You are an Indian ICAR crop pathologist & entomologist (${lang === 'te' ? 'reply values in natural Telugu except scientific names' : 'reply in crisp English'}). Crop: ${crop}. Extra farmer note: "${queryDesc}". Weather right now: ${weather?.note || 'Normal'}. Never recommend banned CIBRC pesticides (${CIBRC_BANNED_MOLECULES.join(', ')}). Reply ONLY as valid JSON with keys: pathogen, category, severity, biological, organic, threshold, chemicalFallback, phiDays (number), lookAlikeConfusion.`,
+                        text: `You are an Indian ICAR crop pathologist & entomologist (${getAiLanguageInstruction(isAppLang(lang) ? lang : 'en')}, keeping botanical scientific names clear). Crop: ${crop}. Extra farmer note: "${queryDesc}". Weather right now: ${weather?.note || 'Normal'}. Never recommend banned CIBRC pesticides (${CIBRC_BANNED_MOLECULES.join(', ')}). Reply ONLY as valid JSON with keys: pathogen, category, severity, biological, organic, threshold, chemicalFallback, phiDays (number), lookAlikeConfusion.`,
                       },
                       { inlineData: { mimeType: m[1], data: m[2] } },
                     ],
@@ -329,10 +330,7 @@ export async function POST(req: NextRequest) {
     if (groqKey) {
       for (const model of ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile']) {
         try {
-          const langNote =
-            lang === 'te'
-              ? 'Write all field guidance strings in natural Telugu script (తెలుగు), keeping botanical names/CIBRC active ingredients clear.'
-              : 'Write all field guidance concisely in crisp actionable English.';
+          const langNote = getAiLanguageInstruction(isAppLang(lang) ? lang : 'en');
 
           const reqPayload: Record<string, unknown> = {
             model,

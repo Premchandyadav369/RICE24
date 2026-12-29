@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
 import { solveClusterGameEquilibrium } from '@/lib/game-theory-engine';
+import { LANG_META, MOBILE_APP_COPY, SUPPORTED_LANGS, isAppLang } from '@/lib/i18n';
 
 export type AppPersona = 'farmer' | 'fpo' | 'b2b';
 export type FarmerTab = 'home' | 'scan' | 'khata' | 'finance' | 'services';
@@ -157,6 +158,7 @@ const TANK_DOSES = [
 export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' | 'page' }) {
   const { activePlot: sharedPlot, selectHubById, lang, setLang } = useRiceOs();
   const isTe = lang === 'te';
+  const appCopy = MOBILE_APP_COPY[lang];
 
   const [persona, setPersona] = useState<AppPersona>('farmer');
   const [farmerTab, setFarmerTab] = useState<FarmerTab>('home');
@@ -887,7 +889,7 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                 }`}
               >
                 <Sprout className="h-3.5 w-3.5" />
-                <span>{isTe ? 'రైతు యాప్' : 'Farmer App'}</span>
+                <span>{appCopy.personas.farmer}</span>
               </button>
               <button
                 type="button"
@@ -899,7 +901,7 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                 }`}
               >
                 <Users className="h-3.5 w-3.5" />
-                <span>{isTe ? 'FPO క్లస్టర్' : 'FPO Cluster'}</span>
+                <span>{appCopy.personas.fpo}</span>
               </button>
               <button
                 type="button"
@@ -911,7 +913,7 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                 }`}
               >
                 <Building2 className="h-3.5 w-3.5" />
-                <span>{isTe ? 'B2B కొనుగోలు' : 'B2B Buyer OS'}</span>
+                <span>{appCopy.personas.b2b}</span>
               </button>
             </div>
 
@@ -1080,17 +1082,24 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setLang(isTe ? 'en' : 'te')}
-                        className={`shrink-0 cursor-pointer rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold ${
+                      <select
+                        aria-label="Mobile App Language"
+                        value={lang}
+                        onChange={(e) => {
+                          if (isAppLang(e.target.value)) setLang(e.target.value);
+                        }}
+                        className={`shrink-0 cursor-pointer rounded-full border px-1.5 py-0.5 font-mono text-[9px] font-bold focus:outline-none ${
                           persona === 'farmer'
                             ? 'border-slate-200 bg-slate-50 text-slate-800'
-                            : 'border-white/15 bg-white/10 text-white'
+                            : 'border-white/15 bg-slate-900 text-white'
                         }`}
                       >
-                        {isTe ? 'EN' : 'తెలుగు'}
-                      </button>
+                        {SUPPORTED_LANGS.map((code) => (
+                          <option key={code} value={code}>
+                            {LANG_META[code].shortCode} · {LANG_META[code].nativeLabel}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
                     {/* In-Phone Quick Persona Switch Pill Row */}
@@ -1103,9 +1112,9 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                     >
                       {(
                         [
-                          { id: 'farmer', label: isTe ? 'రైతు' : 'Farmer' },
-                          { id: 'fpo', label: 'FPO Cluster' },
-                          { id: 'b2b', label: 'B2B Buyer' },
+                          { id: 'farmer', label: appCopy.personas.farmer },
+                          { id: 'fpo', label: appCopy.personas.fpo },
+                          { id: 'b2b', label: appCopy.personas.b2b },
                         ] as const
                       ).map((m) => (
                         <button
@@ -1978,11 +1987,11 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                         {persona === 'farmer' &&
                           (
                             [
-                              { id: 'home', label: 'Home', icon: Sprout },
-                              { id: 'scan', label: 'Scan AI', icon: ScanLine },
-                              { id: 'khata', label: 'Khata', icon: BookOpen },
-                              { id: 'finance', label: 'WHR 70%', icon: Landmark },
-                              { id: 'services', label: 'B2B/CHC', icon: ShoppingBag },
+                              { id: 'home', label: appCopy.farmerTabs.home, icon: Sprout },
+                              { id: 'scan', label: appCopy.farmerTabs.scan, icon: ScanLine },
+                              { id: 'khata', label: appCopy.farmerTabs.khata, icon: BookOpen },
+                              { id: 'finance', label: appCopy.farmerTabs.finance, icon: Landmark },
+                              { id: 'services', label: appCopy.farmerTabs.services, icon: ShoppingBag },
                             ] as const
                           ).map((tab) => {
                             const Icon = tab.icon;
