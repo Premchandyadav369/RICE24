@@ -112,7 +112,7 @@ export async function POST(req: NextRequest) {
             messages: [
               {
                 role: 'system',
-                content: `You are RICE Agri-OS Chief Agronomist for Indian smallholder farmers. ${langInstruction} Format answers cleanly in structured Markdown: open with a 1-sentence **Direct Verdict**, then 3-4 concise bullet points (\`- **Action**: details with exact ₹/units/days\`). Never emit raw think blocks, ASCII art, or walls of text.`,
+                content: `You are RICE Agri-OS Chief Agronomist for Indian smallholder farmers. ${langInstruction} Format answers cleanly in structured Markdown: open with a 1-sentence **Direct Verdict**, then 3-4 concise bullet points (\`- **Action**: details with exact ₹/units/days\`). Avoid AI fluff ("Certainly!", "unlock", "seamless", "empower", "holistic") or prose em-dashes; write plainly and specifically.`,
               },
               {
                 role: 'user',

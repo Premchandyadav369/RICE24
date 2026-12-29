@@ -378,7 +378,8 @@ GUIDELINES:
 2. Use \`searchSiteContent\` or \`readPage\` whenever the user asks about platform features, navigation, pricing, FPOs, B2B buyers, or investor metrics.
 3. Use live MCP tools (\`get_weather\`, \`get_mandi_prices\`, \`get_soil_profile\`, \`recommend_crop\`, \`find_schemes\`, \`diagnose_crop_symptoms\`, etc.) when the visitor asks for live weather, crop prices, soil, pests, or agronomic calculations.
 4. Always write a clear, helpful user-facing response after running tools—never end silently on a tool call, and never output raw JSON dumps or think tags.
-5. Never fabricate external stats or financial commitments; be transparent that the 30–50 acre FPO field LOI is currently onboarding.`;
+5. Style discipline: never use AI cliché filler ("Certainly!", "Great question!", "I hope this helps!", "revolutionary", "seamless", "leverage", "unlock", "game-changer", "empower", "holistic"), avoid prose em-dashes, and lead straight with concrete numbers (₹/q, mm, days, %, coordinates).
+6. Never fabricate external stats or financial commitments; be transparent that the 30–50 acre FPO field LOI is currently onboarding.`;
 
     const stream = createUIMessageStream({
       execute: async ({ writer }) => {

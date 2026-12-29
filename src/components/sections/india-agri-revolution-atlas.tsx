@@ -316,18 +316,18 @@ export function IndiaAgriRevolutionAtlas() {
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-900">
               <Globe2 className="h-3.5 w-3.5 text-emerald-700" />
               {isTe
-                ? 'ఆల్-ఇండియా 15 ICAR జోన్లు • భారత వ్యవసాయ విప్లవం'
-                : 'Pan-India Infrastructure • Built for All 15 ICAR Agro-Climatic Zones'}
+                ? 'ఆల్-ఇండియా 15 ICAR జోన్లు • పంట కారిడార్ మ్యాప్'
+                : 'Pan-India Coverage • All 15 ICAR Agro-Climatic Zones'}
             </div>
             <h2 className="mt-3 text-2xl sm:text-4xl font-bold tracking-tight text-slate-950">
               {isTe
-                ? 'పంజాబ్ నుండి కేరళ వరకు, గుజరాత్ నుండి అస్సాం వరకు — ప్రతి భారతీయ ఎకరానికి ఒకే ఆపరేటింగ్ సిస్టమ్.'
-                : 'Built to Revolutionize Indian Agriculture — From Punjab Wheat to Assam Spices.'}
+                ? 'పంజాబ్ గోధుమల నుండి అస్సాం సుగంధ ద్రవ్యాల వరకు ప్రతి పంట కారిడార్ ఒకే మ్యాప్‌లో.'
+                : 'Every major Indian crop belt on one live map, from Punjab wheat to Assam spices.'}
             </h2>
             <p className="mt-2 text-sm sm:text-base text-slate-600">
               {isTe
                 ? 'గూగుల్ మ్యాప్స్ API & ధృవీకరించబడిన భారత జియోజేసన్ (udit-001/india-maps-data) ఆధారంగా అన్ని వ్యవసాయ కారిడార్లు లైవ్‌లో చూడండి.'
-                : 'Powered by Google Maps API + verified India GeoJSON boundaries (udit-001/india-maps-data). Every crop corridor across India connects into one agronomy, solar cold, and fintech OS.'}
+                : 'Powered by Google Maps API and verified India GeoJSON boundaries (udit-001/india-maps-data). Select a state belt to inspect local agronomy rules, solar micro-cold economics, and mandi routing.'}
             </p>
           </div>
 

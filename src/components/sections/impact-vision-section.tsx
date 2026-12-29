@@ -23,9 +23,9 @@ function ShieldCheckIcon(props: React.SVGProps<SVGSVGElement>) {
 }
 
 const coreValues = [
-  { icon: UsersIcon, name: "Inclusion", description: "Empowering every farmer, irrespective of scale." },
-  { icon: LightbulbIcon, name: "Innovation", description: "Leveraging technology for agricultural advancement." },
-  { icon: ShieldCheckIcon, name: "Integrity", description: "Transparent and ethical practices in all dealings." },
+  { icon: UsersIcon, name: "Inclusion", description: "Built to work on small 0.5-acre plots and 500-acre FPOs alike." },
+  { icon: LightbulbIcon, name: "Agronomic Rigor", description: "Every water and NPK dose starts from weather, satellite, and lab soil numbers." },
+  { icon: ShieldCheckIcon, name: "Transparent Settlement", description: "Open weighbridge grades, itemized transport cuts, and direct UPI payouts." },
 ];
 
 const recognitions = [
@@ -45,7 +45,7 @@ export default function ImpactVisionSection() {
             Our <span className="text-primary">Impact &amp; Vision</span>
           </h2>
           <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
-            Driving agricultural transformation with a clear mission and strong values.
+            Practical targets anchored in field irrigation savings, cold-room preservation, and direct market payouts.
           </p>
         </div>
 
@@ -59,7 +59,7 @@ export default function ImpactVisionSection() {
             </CardHeader>
             <CardContent>
               <p className="text-xl text-muted-foreground">
-                Empower <span className="font-semibold text-primary">1 Million+</span> farmers by 2028 through accessible technology and fair market linkages.
+                Reach <span className="font-semibold text-primary">1 Million+</span> Indian farmers by 2028 with verifiable soil guidance, cold storage access, and direct mandi contracts.
               </p>
             </CardContent>
           </Card>
@@ -72,7 +72,7 @@ export default function ImpactVisionSection() {
             </CardHeader>
             <CardContent>
               <p className="text-xl text-muted-foreground">
-                To build India’s agricultural <span className="font-semibold text-primary">Operating System (OS)</span>, fostering a sustainable and prosperous rural economy.
+                Cut post-harvest rot and informal debt across India&apos;s crop corridors so smallholders keep the retail margin they grow.
               </p>
             </CardContent>
           </Card>

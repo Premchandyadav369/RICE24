@@ -174,7 +174,7 @@ export interface HeroCopy {
 
 export const HERO_COPY: Record<AppLang, HeroCopy> = {
   en: {
-    zoneBadge: 'All 15 ICAR Agro-Climatic Zones · Revolutionizing Indian Agriculture · Zero Middleman Blindness',
+    zoneBadge: '15 ICAR Crop Zones · Live Satellite Soil, Cold Vault & Direct APMC Pricing',
     superAppCta: 'Mobile SuperApp & B2B',
     investorCta: 'Investor Data Room',
     twinCta: '6-Reality Digital Twin',
@@ -182,40 +182,40 @@ export const HERO_COPY: Record<AppLang, HeroCopy> = {
     personas: {
       farmer: {
         label: 'Farmer & FPO',
-        headline: 'Stop gambling with your harvest. Own every drop to final rupee.',
-        kicker: '60-Second Voice Wedge · 10 km Solar Micro-Cold · 70% Instant WHR Cash.',
+        headline: 'Irrigate by soil need, hold harvest in solar cold, and collect same-day UPI.',
+        kicker: '60s Voice Advisory · 10 km Solar Cold Room · 70% Instant WHR Cash',
         subtext:
-          'Live satellite ET0 irrigation, AI leaf & pest doctor, solar micro-cold storage, and instant T+0 UPI escrow settlement—built as a rural System of Action in 5 Indian languages.',
+          'Field decisions grounded in satellite ET0 water budgets, leaf triage, local micro-cold storage, and direct buyer UPI settlement across 5 Indian languages.',
         primaryCta: 'Explore Live Platform',
       },
       buyer: {
         label: 'B2B & Export Buyer',
-        headline: 'Farm-fresh Grade-A lots. Zero blind spots from soil to port.',
-        kicker: 'Audit every spray, chill curve, and route kilometer before the truck leaves.',
+        headline: 'Sorted Grade-A lots from nearby cold vaults, traced back to each plot.',
+        kicker: 'Verify every spray log, cooling curve, and route kilometer before dispatch.',
         subtext:
-          'Source APEDA & GlobalG.A.P.-aligned Tomato, Chilli, Mango, Cotton & Paddy directly from FPO clusters with QR Farm Passports and live haulage telemetry.',
+          'Procure APEDA and GlobalG.A.P.-aligned Tomato, Chilli, Mango, Cotton, and Paddy directly from FPO clusters with QR plot histories and weighbridge slips.',
         primaryCta: 'Open B2B & Traceability Desk',
       },
       lender: {
         label: 'NBFC & Insurer',
-        headline: 'Underwrite live crops & stored crates, not dusty guesswork.',
-        kicker: 'Turn invisible rural plots into verifiable, bank-grade balance sheets.',
+        headline: 'Underwrite cold-room inventory and verified crop plots with live records.',
+        kicker: 'Backed by physical warehouse crates, Patta checks, and 5-year satellite history.',
         subtext:
-          'Verify KCC & 70% Warehouse Receipt (WHR) collateral, PMFBY stress triggers, and multi-season soil/NDVI history inside one live dossier.',
+          'Review KCC and 70% e-NWR warehouse collateral, PMFBY weather triggers, and plot soil/NDVI timelines inside a single underwriting record.',
         primaryCta: 'Inspect Farm Passport & Credit',
       },
       investor: {
         label: 'Investor & Partner',
-        headline: 'The Operating System for Rural Acreage & Embedded Agrifintech.',
-        kicker: '3.4x–4.2x Fintech Take Rate · 280 Farms/Cluster · Zero Title Alienation.',
+        headline: 'Four income streams per pooled acre across field, solar, cold, and escrow.',
+        kicker: '3.4x–4.2x Fintech Take Rate · 280 Farms/Cluster · Land Deeds Stay With Farmers',
         subtext:
-          'Four compounding cashflows on every pooled acre: precision crop margin, elevated agrivoltaic solar, 10 km micro-cold WHR arbitrage, and T+0 B2B UPI escrow.',
+          'Revenue stacks precision crop margins, overhead agrivoltaic shade power, 10 km micro-cold warehouse arbitrage, and T+0 B2B buyer escrow.',
         primaryCta: 'Open Investor Data Room',
       },
     },
   },
   te: {
-    zoneBadge: '15 ICAR జోన్లు · భారత వ్యవసాయ విప్లవ OS · రైతు చేతికే అసలైన మండి & ఫిన్‌టెక్ బలం',
+    zoneBadge: '15 ICAR పంట జోన్లు · లైవ్ మట్టి, కోల్డ్ స్టోరేజ్ & నేరుగా మండి ధరలు',
     superAppCta: 'పాకెట్ సూపర్-యాప్ డెమో',
     investorCta: 'ఇన్వెస్టర్ డేటా రూమ్',
     twinCta: '6-రియాలిటీ డిజిటల్ ట్విన్',
@@ -223,40 +223,40 @@ export const HERO_COPY: Record<AppLang, HeroCopy> = {
     personas: {
       farmer: {
         label: 'రైతు & FPO',
-        headline: 'వాతావరణం, మండి ధరలతో జూదం ఆపండి — ప్రతి ఎకరా లాభం మీ చేతిలో.',
-        kicker: '60-సెకన్ల వాయిస్ వెడ్జ్ · 10 కి.మీ. సోలార్ శీతల నిల్వ · 70% తక్షణ WHR రుణం.',
+        headline: 'పంట అవసరానికి తగ్గ నీరు, 10 కి.మీ.లో శీతల నిల్వ, అదే రోజు UPI చెల్లింపు.',
+        kicker: '60-సెకన్ల వాయిస్ సలహా · సోలార్ కోల్డ్ రూమ్ · 70% తక్షణ WHR నగదు',
         subtext:
-          'ఉపగ్రహ ET0 నీటిపారుదల, AI ఆకు & పురుగుల వైద్యం, సోలార్ శీతల నిల్వ మరియు T+0 UPI ఎస్క్రో చెల్లింపులు — అన్నీ 5 భారతీయ భాషల్లో ఒక్క వేదికలో.',
+          'ఉపగ్రహ ET0 నీటి లెక్కలు, ఆకు వ్యాధి నిర్ధారణ, సమీప శీతల గిడ్డంగి మరియు నేరుగా B2B UPI చెల్లింపులు 5 భారతీయ భాషల్లో అందుబాటులో ఉన్నాయి.',
         primaryCta: 'లైవ్ ప్లాట్‌ఫామ్ చూడండి',
       },
       buyer: {
         label: 'B2B & ఎగుమతి కొనుగోలుదారు',
-        headline: 'పొలం నుండి ఎగుమతి వరకు 100% నమ్మకం — నేరుగా FPOల నుండి గ్రేడ్-A పంట.',
-        kicker: 'ప్రతి స్ప్రే చరిత్ర, కోల్డ్-చైన్ మరియు రవాణా వివరాలతో ఖచ్చితమైన సేకరణ.',
+        headline: 'సమీప శీతల గిడ్డంగుల నుండి గ్రేడ్-A పంట, ప్రతి ప్లాట్ పూర్తి రికార్డుతో.',
+        kicker: 'లారీ బయలుదేరే ముందే స్ప్రే చరిత్ర, కోల్డ్ కర్వ్ మరియు రవాణా ఖర్చు చూడండి.',
         subtext:
-          'APEDA & GlobalG.A.P. ప్రమాణాలు, శీతల గది టెలిమెట్రీ మరియు QR పాస్‌పోర్ట్‌తో FPO క్లస్టర్ల నుండి నేరుగా నాణ్యమైన పంటను సేకరించండి.',
+          'APEDA, GlobalG.A.P. ప్రమాణాలతో టమాటా, మిరప, మామిడి, పత్తి మరియు వరి పంటను QR ఫార్మ్ పాస్‌పోర్ట్‌తో FPOల నుండి నేరుగా సేకరించండి.',
         primaryCta: 'B2B & ట్రేసబిలిటీ తెరవండి',
       },
       lender: {
         label: 'NBFC & పంట బీమా',
-        headline: 'అంచనాలతో కాదు — లైవ్ మట్టి, పంట మరియు కోల్డ్-స్టోర్ ఆధారంగా రుణాలు.',
-        kicker: 'చిన్న రైతుల పొలాలను బ్యాంకు ఆధారిత డిజిటల్ ఫార్మ్ పాస్‌పోర్ట్‌లుగా మార్చండి.',
+        headline: 'శీతల గిడ్డంగి క్రేట్లు మరియు లైవ్ పంట ఆధారాలతో ఖచ్చితమైన రుణ మదింపు.',
+        kicker: 'భౌతిక గిడ్డంగి నిల్వ, పట్టా నిర్ధారణ మరియు 5 ఏళ్ల ఉపగ్రహ చరిత్రతో భద్రత.',
         subtext:
-          'KCC & 70% వేర్‌హౌస్ రసీదు (WHR) అర్హత, PMFBY వాతావరణ హెచ్చరికలు మరియు మట్టి/NDVI చరిత్రను క్షణాల్లో ధృవీకరించండి.',
+          'KCC, 70% వేర్‌హౌస్ రసీదు (WHR) హామీ, PMFBY వాతావరణ అలర్ట్‌లు మరియు మట్టి/NDVI వివరాలను ఒకే రికార్డులో పరిశీలించండి.',
         primaryCta: 'ఫార్మ్ పాస్‌పోర్ట్ పరిశీలించండి',
       },
       investor: {
         label: 'ఇన్వెస్టర్ & భాగస్వామి',
-        headline: 'భారతీయ గ్రామీణ వ్యవసాయానికి ఆపరేటింగ్ సిస్టమ్ + ఫిన్‌టెక్ మౌలిక వసతులు.',
-        kicker: '3.4x–4.2x ఫిన్‌టెక్ టేక్-రేట్ · 280 రైతు క్లస్టర్లు · భూమి యాజమాన్య భద్రత.',
+        headline: 'పంట, సోలార్ నీడ, కోల్డ్ స్టోరేజ్ మరియు ఎస్క్రో ద్వారా ఎకరాకు నాలుగు ఆదాయ మార్గాలు.',
+        kicker: '3.4x–4.2x ఫిన్‌టెక్ టేక్-రేట్ · 280 పొలాలు/క్లస్టర్ · భూమి యాజమాన్యం రైతులదే',
         subtext:
-          'ప్రతి ఎకరాలో నాలుగు ఆదాయ వనరులు: ఆధునిక పంట దిగుబడి, సోలార్ శక్తి, కోల్డ్-స్టోర్ ఆర్బిట్రేజ్ మరియు డిజిటల్ B2B ఎస్క్రో.',
+          'నాణ్యమైన దిగుబడి మార్జిన్, అగ్రివోల్టాయిక్ సోలార్ విద్యుత్, 10 కి.మీ. శీతల గిడ్డంగి నిల్వ మరియు T+0 B2B UPI ఎస్క్రో ఒకే నెట్‌వర్క్‌లో నడుస్తాయి.',
         primaryCta: 'ఇన్వెస్టర్ డేటా రూమ్ తెరవండి',
       },
     },
   },
   hi: {
-    zoneBadge: 'सभी 15 ICAR कृषि-जलवायु क्षेत्र · भारतीय कृषि का ऑपरेटिंग सिस्टम · शून्य बिचौलिया अंधेरा',
+    zoneBadge: '15 ICAR कृषि क्षेत्र · लाइव मिट्टी, कोल्ड स्टोर और सीधा मंडी भाव',
     superAppCta: 'मोबाइल सुपर-ऐप और B2B',
     investorCta: 'निवेशक डेटा रूम',
     twinCta: '6-रियलिटी डिजिटल ट्विन',
@@ -264,40 +264,40 @@ export const HERO_COPY: Record<AppLang, HeroCopy> = {
     personas: {
       farmer: {
         label: 'किसान और FPO',
-        headline: 'मौसम और मंडी भाव का जुआ बंद करें — हर एकड़ मुनाफा अपने हाथ में रखें।',
-        kicker: '60-सेकंड वॉइस वेज · 10 किमी सोलर कोल्ड-स्टोरेज · 70% तुरंत WHR नकद।',
+        headline: 'मिट्टी की जरूरत के हिसाब से सिंचाई, सोलर कोल्ड में भंडारण और उसी दिन UPI भुगतान।',
+        kicker: '60-सेकंड वॉइस सलाह · 10 किमी कोल्ड-स्टोर · 70% तुरंत WHR नकद',
         subtext:
-          'लाइव सैटेलाइट ET0 सिंचाई, AI पत्ती व कीट डॉक्टर, सोलर माइक्रो-कोल्ड स्टोरेज और तुरंत T+0 UPI एस्क्रो भुगतान — 5 भारतीय भाषाओं में।',
+          'उपग्रह ET0 पानी का हिसाब, पत्ती रोग जांच, पास का सोलर कोल्ड-स्टोर और खरीदार से सीधा T+0 UPI भुगतान अब 5 भारतीय भाषाओं में।',
         primaryCta: 'लाइव प्लेटफॉर्म देखें',
       },
       buyer: {
         label: 'B2B और एक्सपोर्ट खरीदार',
-        headline: 'खेत से बंदरगाह तक 100% पारदर्शी ग्रेड-A फसल।',
-        kicker: 'ट्रक निकलने से पहले हर स्प्रे, कूलिंग कर्व और रूट किमी की जांच करें।',
+        headline: 'पास के कोल्ड-स्टोर से छांटी हुई ग्रेड-A उपज, हर खेत के पूरे रिकॉर्ड के साथ।',
+        kicker: 'ट्रक निकलने से पहले हर स्प्रे लॉग, तापमान ग्राफ और भाड़ा दूरी जांचें।',
         subtext:
-          'APEDA और GlobalG.A.P. मानकों के साथ टमाटर, मिर्च, आम, कपास और धान सीधे FPO क्लस्टर से QR फार्म पासपोर्ट के साथ खरीदें।',
+          'APEDA और GlobalG.A.P. मानकों के अनुरूप टमाटर, मिर्च, आम, कपास और धान सीधे FPO क्लस्टर से QR फार्म पासपोर्ट और कांटा पर्ची के साथ खरीदें।',
         primaryCta: 'B2B और ट्रेसबिलिटी डेस्क खोलें',
       },
       lender: {
         label: 'NBFC और फसल बीमा',
-        headline: 'अंदाज़े पर नहीं — लाइव फसल और कोल्ड-स्टोर क्रेट पर ऋण दें।',
-        kicker: 'छोटे खेतों को बैंक-ग्रेड डिजिटल बैलेंस शीट में बदलें।',
+        headline: 'कोल्ड-रूम क्रेट और सत्यापित खेत रिकॉर्ड के आधार पर सुरक्षित कृषि ऋण।',
+        kicker: 'गोदाम रसीद, पट्टा मिलान और 5 साल के उपग्रह इतिहास से सटीक मूल्यांकन।',
         subtext:
-          'KCC व 70% वेयरहाउस रसीद (WHR) गारंटी, PMFBY मौसम ट्रिगर और मिट्टी/NDVI इतिहास को एक लाइव डोज़ियर में सत्यापित करें।',
+          'KCC और 70% e-NWR वेयरहाउस रसीद, PMFBY मौसम अलर्ट और मिट्टी/NDVI इतिहास को एक ही क्रेडिट डोज़ियर में जांचें।',
         primaryCta: 'फार्म पासपोर्ट और क्रेडिट जांचें',
       },
       investor: {
         label: 'निवेशक और साझेदार',
-        headline: 'भारतीय ग्रामीण कृषि और एम्बेडेड एग्रीफिनटेक का ऑपरेटिंग सिस्टम।',
-        kicker: '3.4x–4.2x फिनटेक टेक-रेट · 280 किसान/क्लस्टर · ज़मीन का मालिकाना सुरक्षित।',
+        headline: 'हर एकड़ से चार आय स्रोत: फसल, सोलर छाया, 10 किमी कोल्ड-स्टोर और खरीदार एस्क्रो।',
+        kicker: '3.4x–4.2x फिनटेक टेक-रेट · 280 किसान/क्लस्टर · ज़मीन मालिकाना सुरक्षित',
         subtext:
-          'हर एकड़ से चार कमाई: सटीक फसल मार्जिन, एग्रीवोल्टाइक सोलर, 10 किमी कोल्ड-स्टोर आर्बिट्राज और T+0 B2B UPI एस्क्रो।',
+          'सटीक फसल बचत, खेत के ऊपर एग्रीवोल्टाइक सोलर बिजली, 10 किमी कोल्ड-स्टोर होल्ड और T+0 B2B UPI एस्क्रो एक साझा मॉडल में जुड़े हैं।',
         primaryCta: 'निवेशक डेटा रूम खोलें',
       },
     },
   },
   ta: {
-    zoneBadge: '15 ICAR வேளாண் மண்டலங்கள் · இந்திய வேளாண் புரட்சி OS · இடைத்தரகர் இல்லா வெளிப்படைத்தன்மை',
+    zoneBadge: '15 ICAR பயிர் மண்டலங்கள் · நேரடி மண், குளிர்பதன கிடங்கு & மண்டி விலை',
     superAppCta: 'சூப்பர்-ஆப் & B2B டெமோ',
     investorCta: 'முதலீட்டாளர் அறை',
     twinCta: 'டிஜிட்டல் ட்வின்',
@@ -305,40 +305,40 @@ export const HERO_COPY: Record<AppLang, HeroCopy> = {
     personas: {
       farmer: {
         label: 'விவசாயி & FPO',
-        headline: 'மழை, மண்டி விலை சூதாட்டத்தை நிறுத்துங்கள் — ஒவ்வொரு ஏக்கர் லாபமும் உங்கள் கையில்.',
-        kicker: '60-வினாடி குரல் உதவி · 10 கி.மீ சூரிய குளிர்பதன கிடங்கு · 70% உடனடி WHR கடன்.',
+        headline: 'மண் ஈரப்பதப்படி பாசனம், சூரிய குளிர்பதன சேமிப்பு, அன்றே UPI பணம்.',
+        kicker: '60-வினாடி குரல் உதவி · 10 கி.மீ குளிர்பதன கிடங்கு · 70% உடனடி WHR கடன்',
         subtext:
-          'செயற்கைக்கோள் ET0 நீர்ப்பாசனம், AI இலை நோய் மருத்துவர், சூரிய குளிர்பதன சேமிப்பு மற்றும் T+0 UPI உடனடி பணப்பட்டுவாடா — 5 மொழிகளில்.',
+          'செயற்கைக்கோள் ET0 நீர் கணக்கு, இலை நோய் பரிசோதனை, அருகிலுள்ள குளிர்பதன கிடங்கு மற்றும் நேரடி UPI பணப்பட்டுவாடா 5 மொழிகளில்.',
         primaryCta: 'நேரடி தளத்தைக் காண்க',
       },
       buyer: {
         label: 'B2B & ஏற்றுமதி வாங்குபவர்',
-        headline: 'வயலில் இருந்து துறைமுகம் வரை தரமான Grade-A விளைபொருட்கள்.',
-        kicker: 'வண்டி புறப்படும் முன் ஒவ்வொரு தெளிப்பு மற்றும் குளிர்பதன பதிவையும் சரிபார்க்கவும்.',
+        headline: 'அருகிலுள்ள குளிர்பதன கிடங்கிலிருந்து தரம் பிரித்த Grade-A விளைபொருட்கள்.',
+        kicker: 'லாரி புறப்படும் முன் தெளிப்பு பதிவு, குளிர் நிலை மற்றும் தூரத்தை சரிபார்க்கவும்.',
         subtext:
-          'APEDA & GlobalG.A.P. தரத்தில் தக்காளி, மிளகாய், மாம்பழம், பருத்தி மற்றும் நெல் ஆகியவற்றை QR பண்ணை பாஸ்போர்ட்டுடன் FPO குழுக்களிடம் நேரடியாக வாங்குங்கள்.',
+          'APEDA மற்றும் GlobalG.A.P. தரத்தில் தக்காளி, மிளகாய், மாம்பழம், பருத்தி, நெல் ஆகியவற்றை QR பண்ணை பாஸ்போர்ட்டுடன் FPO குழுக்களிடம் நேரடியாக வாங்குங்கள்.',
         primaryCta: 'B2B டிரேசபிலிட்டி திறக்கவும்',
       },
       lender: {
         label: 'NBFC & பயிர் காப்பீடு',
-        headline: 'ஊகத்தின் அடிப்படையில் அல்ல — நேரடி பயிர் & குளிர்பதன இருப்பின் மீது கடன் வழங்கவும்.',
-        kicker: 'சிறு விவசாய நிலங்களை வங்கி தர டிஜிட்டல் கணக்குகளாக மாற்றுங்கள்.',
+        headline: 'குளிர்பதன இருப்பு மற்றும் நேரடி வயல் பதிவுகளின் அடிப்படையில் கடன் மதிப்பீடு.',
+        kicker: 'கிடங்கு ரசீது, பட்டா சரிபார்ப்பு மற்றும் 5 ஆண்டு செயற்கைக்கோள் பதிவுகள்.',
         subtext:
-          'KCC மற்றும் 70% கிடங்கு ரசீது (WHR) பிணையம், PMFBY வானிலை எச்சரிக்கை மற்றும் மண்/NDVI வரலாற்றை உடனே சரிபார்க்கவும்.',
+          'KCC மற்றும் 70% e-NWR கிடங்கு ரசீது, PMFBY வானிலை எச்சரிக்கை மற்றும் மண்/NDVI வரலாற்றை ஒரே கோப்பில் சரிபார்க்கவும்.',
         primaryCta: 'பண்ணை பாஸ்போர்ட் & கடன் பார்க்க',
       },
       investor: {
         label: 'முதலீட்டாளர் & கூட்டாளர்',
-        headline: 'இந்திய கிராமப்புற வேளாண்மைக்கான இயங்குதளம் & ஃபின்டெக் கட்டமைப்பு.',
-        kicker: '3.4x–4.2x ஃபின்டெக் வருவாய் · 280 பண்ணைகள்/கிளஸ்டர் · நில உரிமை பாதுகாப்பு.',
+        headline: 'பயிர், சூரிய மின்சாரம், 10 கி.மீ குளிர்பதன கிடங்கு மற்றும் எஸ்க்ரோ மூலம் நான்கு வருமானம்.',
+        kicker: '3.4x–4.2x ஃபின்டெக் வருவாய் · 280 பண்ணைகள்/கிளஸ்டர் · நில உரிமை பாதுகாப்பானது',
         subtext:
-          'ஒரு ஏக்கரில் நான்கு வருமான வழிகள்: நவீன பயிர் லாபம், சூரிய மின்சக்தி, குளிர்பதன சேமிப்பு லாபம் மற்றும் T+0 B2B UPI.',
+          'பயிர் லாபம், சூரிய நிழல் மின்சாரம், 10 கி.மீ குளிர்பதன சேமிப்பு மற்றும் T+0 B2B UPI எஸ்க்ரோ ஆகியவை ஒரே அமைப்பில் இணைந்துள்ளன.',
         primaryCta: 'முதலீட்டாளர் தரவு அறை திறக்க',
       },
     },
   },
   kn: {
-    zoneBadge: '15 ICAR ಕೃಷಿ ವಲಯಗಳು · ಭಾರತೀಯ ಕೃಷಿ ಕ್ರಾಂತಿ OS · ಮಧ್ಯವರ್ತಿಗಳಿಲ್ಲದ ನೇರ ಮಾರುಕಟ್ಟೆ',
+    zoneBadge: '15 ICAR ಕೃಷಿ ವಲಯಗಳು · ಲೈವ್ ಮಣ್ಣು, ಶೀತಲ ಗೃಹ ಮತ್ತು ನೇರ ಮಂಡಿ ದರ',
     superAppCta: 'ಮೊಬೈಲ್ ಸೂಪರ್-ಆ್ಯಪ್ & B2B',
     investorCta: 'ಹೂಡಿಕೆದಾರರ ಡೇಟಾ ರೂಮ್',
     twinCta: 'ಡಿಜಿಟಲ್ ಟ್ವಿನ್',
@@ -346,34 +346,34 @@ export const HERO_COPY: Record<AppLang, HeroCopy> = {
     personas: {
       farmer: {
         label: 'ರೈತ & FPO',
-        headline: 'ಮಳೆ ಮತ್ತು ಮಂಡಿ ಬೆಲೆಯ ಜೂಜಾಟ ನಿಲ್ಲಿಸಿ — ಪ್ರತಿ ಎಕರೆ ಲಾಭ ನಿಮ್ಮ ಕೈಯಲ್ಲಿ.',
-        kicker: '60-ಸೆಕೆಂಡ್ ಧ್ವನಿ ಸಹಾಯ · 10 ಕಿ.ಮೀ ಸೌರ ಶೀತಲ ಗೃಹ · 70% ತಕ್ಷಣದ WHR ನಗದು.',
+        headline: 'ಮಣ್ಣಿನ ಅಗತ್ಯಕ್ಕೆ ತಕ್ಕ ನೀರಾವರಿ, ಸೌರ ಶೀತಲ ಗೃಹದಲ್ಲಿ ಸಂಗ್ರಹಣೆ ಮತ್ತು ಅದೇ ದಿನ UPI ಹಣ.',
+        kicker: '60-ಸೆಕೆಂಡ್ ಧ್ವನಿ ಸಲಹೆ · 10 ಕಿ.ಮೀ ಶೀತಲ ಗೃಹ · 70% ತಕ್ಷಣದ WHR ನಗದು',
         subtext:
-          'ಉಪಗ್ರಹ ET0 ನೀರಾವರಿ, AI ಎಲೆ ಮತ್ತು ಕೀಟ ವೈದ್ಯ, ಸೌರ ಶೀತಲ ಸಂಗ್ರಹಣೆ ಮತ್ತು T+0 UPI ಎಸ್ಕ್ರೋ ಪಾವತಿ — 5 ಭಾರತೀಯ ಭಾಷೆಗಳಲ್ಲಿ.',
+          'ಉಪಗ್ರಹ ET0 ನೀರಿನ ಲೆಕ್ಕ, ಎಲೆ ರೋಗ ತಪಾಸಣೆ, ಸಮೀಪದ ಶೀತಲ ಗೃಹ ಮತ್ತು ನೇರ ಖರೀದಿದಾರರ UPI ಪಾವತಿ 5 ಭಾರತೀಯ ಭಾಷೆಗಳಲ್ಲಿ ಲಭ್ಯವಿದೆ.',
         primaryCta: 'ಲೈವ್ ವೇದಿಕೆ ನೋಡಿ',
       },
       buyer: {
         label: 'B2B & ರಫ್ತು ಖರೀದಿದಾರ',
-        headline: 'ಹೊಲದಿಂದ ಬಂದರಿನವರೆಗೆ ಶುದ್ಧ Grade-A ಬೆಳೆ. 100% ಪಾರದರ್ಶಕತೆ.',
-        kicker: 'ಟ್ರಕ್ ಹೊರಡುವ ಮೊದಲು ಪ್ರತಿ ಸಿಂಪಡಣೆ, ತಾಪಮಾನ ಮತ್ತು ಸಾಗಣೆ ವಿವರ ಪರಿಶೀಲಿಸಿ.',
+        headline: 'ಸಮೀಪದ ಶೀತಲ ಗೃಹದಿಂದ ವಿಂಗಡಿಸಿದ Grade-A ಬೆಳೆ, ಪ್ರತಿ ಹೊಲದ ಸಂಪೂರ್ಣ ವಿವರದೊಂದಿಗೆ.',
+        kicker: 'ಟ್ರಕ್ ಹೊರಡುವ ಮುನ್ನ ಸಿಂಪಡಣೆ ದಾಖಲೆ, ತಾಪಮಾನ ಮತ್ತು ಸಾಗಣೆ ದೂರ ಪರಿಶೀಲಿಸಿ.',
         subtext:
-          'APEDA ಮತ್ತು GlobalG.A.P. ಪ್ರಮಾಣಿತ ಟೊಮೆಟೊ, ಮೆಣಸಿನಕಾಯಿ, ಮಾವು, ಹತ್ತಿ ಮತ್ತು ಭತ್ತವನ್ನು QR ಫಾರ್ಮ್ ಪಾಸ್‌ಪೋರ್ಟ್‌ನೊಂದಿಗೆ FPO ಗಳಿಂದ ನೇರವಾಗಿ ಖರೀದಿಸಿ.',
+          'APEDA ಮತ್ತು GlobalG.A.P. ಮಾನದಂಡದ ಟೊಮೆಟೊ, ಮೆಣಸಿನಕಾಯಿ, ಮಾವು, ಹತ್ತಿ ಮತ್ತು ಭತ್ತವನ್ನು QR ಫಾರ್ಮ್ ಪಾಸ್‌ಪೋರ್ಟ್‌ನೊಂದಿಗೆ FPO ಗಳಿಂದ ನೇರವಾಗಿ ಖರೀದಿಸಿ.',
         primaryCta: 'B2B ಟ್ರೇಸಬಿಲಿಟಿ ತೆರೆಯಿರಿ',
       },
       lender: {
         label: 'NBFC & ಬೆಳೆ ವಿಮೆ',
-        headline: 'ಅಂದಾಜಿನ ಮೇಲೆ ಅಲ್ಲ — ನೇರ ಬೆಳೆ ಮತ್ತು ಶೀತಲ ಗೃಹದ ದಾಸ್ತಾನು ಆಧರಿಸಿ ಸಾಲ ನೀಡಿ.',
-        kicker: 'ಸಣ್ಣ ರೈತರ ಜಮೀನನ್ನು ಬ್ಯಾಂಕ್ ದರ್ಜೆಯ ಡಿಜಿಟಲ್ ಬ್ಯಾಲೆನ್ಸ್ ಶೀಟ್ ಆಗಿ ಬದಲಾಯಿಸಿ.',
+        headline: 'ಶೀತಲ ಗೃಹದ ದಾಸ್ತಾನು ಮತ್ತು ದೃಢೀಕೃತ ಹೊಲದ ದಾಖಲೆಗಳ ಆಧಾರದ ಮೇಲೆ ಸಾಲ ವಿತರಣೆ.',
+        kicker: 'ಗೋದಾಮು ರಸೀದಿ, ಪಟ್ಟಾ ಪರಿಶೀಲನೆ ಮತ್ತು 5 ವರ್ಷಗಳ ಉಪಗ್ರಹ ಇತಿಹಾಸದ ಬೆಂಬಲ.',
         subtext:
-          'KCC ಮತ್ತು 70% ವೇರ್‌ಹೌಸ್ ರಸೀದಿ (WHR) ಭದ್ರತೆ, PMFBY ಹವಾಮಾನ ಎಚ್ಚರಿಕೆ ಮತ್ತು ಮಣ್ಣು/NDVI ಇತಿಹಾಸವನ್ನು ತಕ್ಷಣ ಪರಿಶೀಲಿಸಿ.',
+          'KCC ಮತ್ತು 70% e-NWR ವೇರ್‌ಹೌಸ್ ರಸೀದಿ, PMFBY ಹವಾಮಾನ ಎಚ್ಚರಿಕೆ ಮತ್ತು ಮಣ್ಣು/NDVI ದಾಖಲೆಗಳನ್ನು ಒಂದೇ ಕಡೆ ಪರಿಶೀಲಿಸಿ.',
         primaryCta: 'ಫಾರ್ಮ್ ಪಾಸ್‌ಪೋರ್ಟ್ ಮತ್ತು ಕ್ರೆಡಿಟ್ ನೋಡಿ',
       },
       investor: {
         label: 'ಹೂಡಿಕೆದಾರ & ಪಾಲುದಾರ',
-        headline: 'ಭಾರತೀಯ ಗ್ರಾಮೀಣ ಕೃಷಿ ಮತ್ತು ಎಂಬೆಡೆಡ್ ಅಗ್ರಿಫಿನ್‌ಟೆಕ್ ಆಪರೇಟಿಂಗ್ ಸಿಸ್ಟಮ್.',
-        kicker: '3.4x–4.2x ಫಿನ್‌ಟೆಕ್ ಟೇಕ್-ರೇಟ್ · 280 ರೈತರು/ಕ್ಲಸ್ಟರ್ · ಭೂ ಒಡೆತನ ಸುರಕ್ಷಿತ.',
+        headline: 'ಬೆಳೆ, ಸೌರ ವಿದ್ಯುತ್, 10 ಕಿ.ಮೀ ಶೀತಲ ಗೃಹ ಮತ್ತು ಎಸ್ಕ್ರೋ ಮೂಲಕ ಪ್ರತಿ ಎಕರೆಗೆ ನಾಲ್ಕು ಆದಾಯ ಮೂಲಗಳು.',
+        kicker: '3.4x–4.2x ಫಿನ್‌ಟెక్ ಟೇಕ್-ರೇಟ್ · 280 ರೈತರು/ಕ್ಲಸ್ಟರ್ · ಭೂ ಒಡೆತನ ರೈತರಲ್ಲೇ',
         subtext:
-          'ಒಂದು ಎಕರೆಯಲ್ಲಿ ನಾಲ್ಕು ಆದಾಯ ಮೂಲಗಳು: ನಿಖರ ಬೆಳೆ ಲಾಭ, ಸೌರ ವಿದ್ಯುತ್, 10 ಕಿ.ಮೀ ಶೀತಲ ಗೃಹ ಲಾಭ ಮತ್ತು T+0 B2B UPI ಪಾವತಿ.',
+          'ನಿಖರ ಬೆಳೆ ಲಾಭ, ಅಗ್ರಿವೋಲ್ಟಾಯಿಕ್ ಸೌರ ವಿದ್ಯುತ್, 10 ಕಿ.ಮೀ ಶೀತಲ ಗೃಹ ಸಂಗ್ರಹಣೆ ಮತ್ತು T+0 B2B UPI ಎಸ್ಕ್ರೋ ಒಂದೇ ವ್ಯವಸ್ಥೆಯಲ್ಲಿ ಸೇರಿವೆ.',
         primaryCta: 'ಹೂಡಿಕೆದಾರರ ಡೇಟಾ ರೂಮ್ ತೆರೆಯಿರಿ',
       },
     },

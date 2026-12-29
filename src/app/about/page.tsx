@@ -22,10 +22,10 @@ export default function AboutPage() {
             <span>RICE Bharat · Revolution In Cultivating Excellence</span>
           </div>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950">
-            Rural Operating System &amp; Embedded Agrifintech Infrastructure
+            Field Agronomy, 10 km Solar Cold Storage, and Direct Buyer Credit
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-slate-600">
-            RICE Bharat builds full-stack operational, agronomic, and market coordination software for Indian smallholder clusters, Farmer Producer Organizations (FPOs), and enterprise agricultural buyers across all 15 ICAR Agro-Climatic Zones—anchored around our proving ground corridor in Palamaner and Chittoor District, Andhra Pradesh.
+            RICE Bharat builds crop planning, cold-storage tracking, and direct payment software for Indian smallholders, Farmer Producer Organizations (FPOs), and institutional agricultural buyers across 15 ICAR Agro-Climatic Zones, anchored at our proving ground in Palamaner and Chittoor District, Andhra Pradesh.
           </p>
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2">

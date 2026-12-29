@@ -29,7 +29,7 @@ export function HowItWorksSection() {
       icon: Warehouse,
       tag: '10 km Solar Cold',
       title: 'Store & Preserve',
-      desc: 'Pre-cooling within 10 km cuts spoilage from 22% to 4% and issues 70% e-NWR credit—ending harvest distress dumps.',
+      desc: 'Pre-cooling within 10 km cuts spoilage from 22% to 4% and issues 70% e-NWR credit so farmers do not panic-sell at harvest.',
     },
     {
       num: '04',
@@ -46,10 +46,10 @@ export function HowItWorksSection() {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="max-w-2xl">
             <div className="text-xs font-semibold uppercase tracking-wider text-sky-700">
-              End-to-End Rural Value Flow
+              Field-to-Mandi Chain
             </div>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
-              Full-stack infrastructure, connected from soil drop to bank rupee.
+              From soil moisture check to direct bank payout, step by step.
             </h2>
           </div>
           <PattaTitleLockSeal />
@@ -142,13 +142,13 @@ export function MissionAndImprovementsSection() {
               Our Mission
             </div>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
-              Make every smallholder acre data-driven, resilient, and bankable.
+              Keep more water in the soil, less rot in transit, and higher cash per acre.
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-slate-600 sm:text-base">
-              Indian farmers produce the food that feeds 1.4 billion people, yet lose up to a fifth of their harvest after picking and pay the highest price for credit and inputs.
+              Smallholders grow most of India&apos;s food yet lose up to a fifth of perishable harvests in ambient heat and pay 36%+ annual interest on informal loans.
             </p>
             <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-              Starting from our <strong className="text-slate-900">Palamaner &amp; Chittoor proving ground</strong>, RICE unifies satellite moisture, soil biology, local cold storage, and transparent e-NAM mandi routing into one platform any farmer can use in their own language.
+              Anchored at our <strong className="text-slate-900">Palamaner and Chittoor proving ground</strong>, RICE links satellite ET0 alerts, soil NPK ratios, 10 km solar cold rooms, and haulage-adjusted APMC routing into one app built in regional scripts.
             </p>
           </div>
 
@@ -211,7 +211,7 @@ export function TractionSection() {
             Target Unit Economics &amp; Live Coverage
           </div>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-            Built for smallholder profitability from day one.
+            Benchmarks calibrated for smallholder net income.
           </h2>
           <p className="mt-2 text-xs text-slate-400">
             Efficiency gains reflect RICE engineering benchmarks under field calibration across our 24 live telemetry hubs.
@@ -314,10 +314,10 @@ export function PartnersAndPilotSection() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="max-w-2xl">
             <div className="text-xs font-semibold uppercase tracking-wider text-[#0F5132]">
-              Ecosystem
+              Who Runs On RICE
             </div>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
-              Aligned incentives across the entire value chain.
+              Built for the FPO office, the buyer weighbridge, and the village center.
             </h2>
           </div>
 
