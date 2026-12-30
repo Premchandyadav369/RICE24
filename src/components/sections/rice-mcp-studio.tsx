@@ -660,7 +660,7 @@ export default function RiceMcpStudio() {
 
   const tabs: Array<{ id: StudioTabId; label: string; labelTe: string; icon: typeof Wrench }> = [
     { id: 'playground', label: 'Live Tool Playground', labelTe: 'లైవ్ టూల్ ప్లేగ్రౌండ్', icon: Terminal },
-    { id: 'visuals', label: 'Visualizations & SVG Lab', labelTe: 'విజువలైజేషన్స్ & SVG ల్యాబ్', icon: BarChart3 },
+    { id: 'visuals', label: 'SVG & Visuals Lab', labelTe: 'విజువలైజేషన్స్ & SVG ల్యాబ్', icon: BarChart3 },
     { id: 'catalog', label: `${RICE_MCP_TOOLS.length} Tools & ${RICE_MCP_RESOURCES.length} Resources`, labelTe: `${RICE_MCP_TOOLS.length} టూల్స్ & ${RICE_MCP_RESOURCES.length} రిసోర్సులు`, icon: Layers },
     { id: 'agribench', label: 'AgriBench Verification', labelTe: 'AgriBench పరీక్షలు', icon: FlaskConical },
     { id: 'connect', label: 'Connect & Live RPC', labelTe: 'క్లయింట్ & లైవ్ RPC', icon: FileCode2 },
@@ -772,11 +772,11 @@ export default function RiceMcpStudio() {
         </div>
       </div>
 
-      {/* Scrollable Single-Row Accessible Tablist (modern-web-guidance: tabs) */}
+      {/* Responsive Single/Wrap Accessible Tablist */}
       <div
         role="tablist"
         aria-label={isTe ? 'RICE MCP విభాగాలు' : 'RICE MCP Studio sections'}
-        className="mb-6 flex flex-nowrap items-center gap-1 overflow-x-auto border-b border-slate-200 pb-0"
+        className="mb-6 flex flex-wrap items-center gap-1 border-b border-slate-200 pb-0"
       >
         {tabs.map((tab, idx) => {
           const Icon = tab.icon;
@@ -794,7 +794,7 @@ export default function RiceMcpStudio() {
               tabIndex={isSelected ? 0 : -1}
               onClick={() => selectTab(tab.id)}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
-              className={`relative inline-flex flex-none cursor-pointer items-center gap-2 whitespace-nowrap px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3B1E] ${
+              className={`relative inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3B1E] sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${
                 isSelected
                   ? 'text-[#0A3B1E] after:absolute after:inset-x-0 after:bottom-0 after:border-b-2 after:border-[#0A3B1E]'
                   : 'text-slate-600 hover:text-slate-950'

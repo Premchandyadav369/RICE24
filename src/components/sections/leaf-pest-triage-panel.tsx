@@ -379,8 +379,8 @@ export default function LeafPestTriagePanel({ sharedPlot }: { sharedPlot?: Share
       </div>
 
       {/* Quick PlantVillage & IP102 Specimen Cards */}
-      <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-slate-500 mr-1">
+      <div className="mt-3 flex min-w-0 flex-wrap items-center gap-1.5 overflow-x-auto pb-0.5">
+        <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] font-bold uppercase text-slate-500 mr-1">
           <ScanEye className="h-3.5 w-3.5 text-emerald-700" />
           1-Click Scan:
         </span>
@@ -389,7 +389,7 @@ export default function LeafPestTriagePanel({ sharedPlot }: { sharedPlot?: Share
             key={spec.id}
             type="button"
             onClick={() => handleQuickSpecimen(spec)}
-            className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+            className={`shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
               selectedId === spec.id
                 ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
                 : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'

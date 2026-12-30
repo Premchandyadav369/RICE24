@@ -436,29 +436,39 @@ export function PooledAcre3DCanvas({ selectedLayerId, onSelectLayer, scaleAcres 
       0.8
     );
 
-    // Floating Layer Labels in 3D Space
-    const labels: Array<{ id: AcreLayerId; text: string; pos: Vec3; color: string }> = [
-      { id: 'solar', text: '01 · 10 kW Solar Canopy', pos: { x: -2.05, y: -1.45, z: zSolar + 0.25 }, color: '#fde047' },
-      { id: 'crops', text: '02 · 30-Ac Block (Farmer Holds Title)', pos: { x: -2.05, y: 1.55, z: zCrops + 0.55 }, color: '#6ee7b7' },
-      { id: 'cold', text: '03 · 12.5°C Solar Cold', pos: { x: coldX, y: -1.1, z: zCrops + 1.25 + coldLift }, color: '#7dd3fc' },
-      { id: 'fintech', text: '04 · 70% WHR + T+0 Escrow Bus', pos: { x: -1.8, y: -1.7, z: zFintech + 0.25 }, color: '#5eead4' },
+    // Floating Layer Labels in 3D Space with vertical collision separation
+    const rawLabels: Array<{ id: AcreLayerId; text: string; pos: Vec3; color: string }> = [
+      { id: 'solar', text: '01 · 10 kW Solar', pos: { x: -2.05, y: -1.45, z: zSolar + 0.35 }, color: '#fde047' },
+      { id: 'crops', text: '02 · 30-Ac Title Safe', pos: { x: -2.0, y: 1.55, z: zCrops + 0.55 }, color: '#6ee7b7' },
+      { id: 'cold', text: '03 · 12.5°C Cold Hub', pos: { x: coldX, y: -1.25, z: zCrops + 1.35 + coldLift }, color: '#7dd3fc' },
+      { id: 'fintech', text: '04 · 70% WHR + T+0 UPI', pos: { x: 1.65, y: -1.65, z: zFintech + 0.1 }, color: '#5eead4' },
     ];
-    ctx.font = 'bold 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-    for (const lb of labels) {
-      const pt = proj(lb.pos, yaw, pitch, scale, cx, cy);
+    const projected = rawLabels
+      .map((lb) => {
+        const pt = proj(lb.pos, yaw, pitch, scale, cx, cy);
+        return { ...lb, x: Math.max(82, Math.min(w - 82, pt.x)), y: Math.max(18, Math.min(h - 18, pt.y)) };
+      })
+      .sort((a, b) => a.y - b.y);
+    for (let i = 1; i < projected.length; i++) {
+      if (projected[i].y - projected[i - 1].y < 24 && Math.abs(projected[i].x - projected[i - 1].x) < 130) {
+        projected[i].y = Math.min(h - 18, projected[i - 1].y + 24);
+      }
+    }
+    ctx.font = 'bold 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    for (const lb of projected) {
       const isSel = selectedLayerId === lb.id;
       const tw = ctx.measureText(lb.text).width + 12;
-      ctx.fillStyle = isSel ? 'rgba(10,59,30,0.94)' : 'rgba(5,15,10,0.78)';
-      ctx.strokeStyle = isSel ? lb.color : 'rgba(255,255,255,0.18)';
+      ctx.fillStyle = isSel ? 'rgba(10,59,30,0.94)' : 'rgba(5,15,10,0.84)';
+      ctx.strokeStyle = isSel ? lb.color : 'rgba(255,255,255,0.22)';
       ctx.lineWidth = isSel ? 1.5 : 1;
       ctx.beginPath();
-      ctx.roundRect(pt.x - tw / 2, pt.y - 10, tw, 18, 5);
+      ctx.roundRect(lb.x - tw / 2, lb.y - 9, tw, 18, 5);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = lb.color;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(lb.text, pt.x, pt.y - 1);
+      ctx.fillText(lb.text, lb.x, lb.y);
     }
   }, [yaw, pitch, exploded, selectedLayerId, scaleAcres]);
 

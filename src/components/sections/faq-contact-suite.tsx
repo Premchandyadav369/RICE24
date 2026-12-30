@@ -380,7 +380,7 @@ export function FaqAndContactSuite() {
                   Ticket Reference: {ticketResult.referenceId}
                 </div>
                 <p className="mt-1.5 leading-relaxed text-emerald-900">
-                  Saved {ticketResult.supabaseSaved ? 'to Mumbai Supabase Postgres (`rice_pilots`)' : 'to runtime desk'}. Our team will reach out on <strong>{contactPhone}</strong>.
+                  Saved {ticketResult.supabaseSaved ? 'to Mumbai Supabase Postgres (rice_pilots)' : 'to runtime desk'}. Our team will reach out on <strong>{contactPhone}</strong>.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button
@@ -447,7 +447,7 @@ export function FaqAndContactSuite() {
                   </label>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3">
                   <label className="block">
                     <span className="font-semibold text-slate-700">Email (Optional)</span>
                     <input

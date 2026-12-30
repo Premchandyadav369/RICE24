@@ -233,10 +233,10 @@ export function InvestorVisualFlows() {
             />
 
             {/* Live Cashflow Split Bar (Farmer vs Trust vs RICE) */}
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
                 <div className="font-mono text-[10px] font-bold text-emerald-900">FARMER RETAINS (~84%)</div>
-                <div className="mt-0.5 font-mono text-sm font-extrabold text-[#0A3B1E]">
+                <div className="mt-0.5 font-mono text-sm font-extrabold text-[#0A3B1E] whitespace-nowrap">
                   {farmerKeepInr >= 10000000
                     ? `₹${(farmerKeepInr / 10000000).toFixed(2)} Cr`
                     : farmerKeepInr >= 100000
@@ -639,7 +639,7 @@ export function InvestorVisualFlows() {
 
           <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2.5 border-t border-slate-100 pt-4">
             {[
-              { step: 'NOW', title: 'Platform Live', sub: '52 MCP Tools · 13/13 AgriBench' },
+              { step: 'NOW', title: 'Platform Live', sub: '64 MCP Tools · 35/35 AgriBench' },
               { step: 'MO 1–6', title: '5 Clusters', sub: '3,000 ac · WHR + Escrow Proof' },
               { step: 'MO 7–14', title: '18 Clusters', sub: '10,800 ac · Series A Inflection' },
               { step: 'MO 15–36', title: '100 Clusters', sub: '60,000 ac · ₹1,008 Cr GMV' },

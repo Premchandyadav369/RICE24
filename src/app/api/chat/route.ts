@@ -374,7 +374,7 @@ GUIDELINES:
    - Start with a concise bold one-line answer or **Summary**.
    - Use short bullet points (\`- \`) or numbered steps (\`1. \`) with clear **bold labels** for metrics, prices (₹), or next actions.
    - Use compact Markdown tables (\`| Column | Value |\`) ONLY when comparing multiple numbers/mandis/crops; never draw raw ASCII box art.
-   - Include **clickable markdown links** to relevant internal routes (e.g. [Open Mobile SuperApp & B2B Terminal](/app), [Anti-Glut Game Theory Sim](/investors#game-theory), [57-Tool RICE MCP Studio](/mcp), [6-Reality Digital Twin](/digital-twin), [25-Workspace OS](/#platform)).
+   - Include **clickable markdown links** to relevant internal routes (e.g. [Open Mobile SuperApp & B2B Terminal](/app), [Anti-Glut Game Theory Sim](/investors#game-theory), [64-Tool RICE MCP Studio](/mcp), [6-Reality Digital Twin](/digital-twin), [25-Workspace OS](/#platform)).
 2. Use \`searchSiteContent\` or \`readPage\` whenever the user asks about platform features, navigation, pricing, FPOs, B2B buyers, or investor metrics.
 3. Use live MCP tools (\`get_weather\`, \`get_mandi_prices\`, \`get_soil_profile\`, \`recommend_crop\`, \`find_schemes\`, \`diagnose_crop_symptoms\`, etc.) when the visitor asks for live weather, crop prices, soil, pests, or agronomic calculations.
 4. Always write a clear, helpful user-facing response after running tools—never end silently on a tool call, and never output raw JSON dumps or think tags.

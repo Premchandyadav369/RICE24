@@ -286,7 +286,7 @@ const ROW_TWO_RAILS: EcosystemRailItem[] = [
     id: 'apgov',
     name: 'Government of Andhra Pradesh · AI Living Labs',
     category: 'RTGS AWARE · RWSOne · PGRS',
-    badge: '28 RTGS APIs · 343f',
+    badge: '28 RTGS APIs',
     logoPath: '/brands/apgov.png',
     roleInRice:
       'Streams district and mandal groundwater, rainfall, solar, wind, aerosol, PGRS grievance, and RWSOne water-quality datasets alongside sovereign model inference.',
@@ -335,7 +335,7 @@ export function EcosystemMarquee({ compact = false }: { compact?: boolean }) {
         key={`${keyPrefix}-${item.id}`}
         type="button"
         onClick={() => setSelected(item)}
-        className={`group/pill mx-2 flex min-w-[244px] cursor-pointer items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+        className={`group/pill mx-2 flex w-[274px] shrink-0 cursor-pointer items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
           isActive
             ? 'border-[#0A3B1E] bg-white shadow-sm ring-1 ring-emerald-700/20'
             : 'border-slate-200 bg-white/95 hover:border-emerald-400'
@@ -349,7 +349,8 @@ export function EcosystemMarquee({ compact = false }: { compact?: boolean }) {
           <img
             src={item.logoPath}
             alt={item.name}
-            loading="lazy"
+            loading="eager"
+            decoding="async"
             className="h-full w-full object-contain"
           />
         </div>

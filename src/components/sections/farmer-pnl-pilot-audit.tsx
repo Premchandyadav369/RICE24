@@ -687,8 +687,10 @@ export function FarmerPnlPilotAudit() {
                   <IndianRupee className="h-4 w-4 text-rose-300" />
                   {audit.baselinePerAcre.toLocaleString('en-IN')}
                 </div>
-                <div className="mt-1 text-[10px] text-rose-200/80">
-                  Spoilage -₹{audit.spoilageLost.toLocaleString('en-IN')} · Debt -₹{audit.interestPaid.toLocaleString('en-IN')}
+                <div className="mt-1 flex flex-wrap gap-x-1 text-[10px] text-rose-200/80">
+                  <span className="whitespace-nowrap">Spoilage -₹{audit.spoilageLost.toLocaleString('en-IN')}</span>
+                  <span>·</span>
+                  <span className="whitespace-nowrap">Debt -₹{audit.interestPaid.toLocaleString('en-IN')}</span>
                 </div>
               </div>
 

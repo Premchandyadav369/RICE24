@@ -262,9 +262,9 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
             </div>
 
             {/* Institutional Proof Strip */}
-            <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5 border-t border-white/15 pt-5">
-              <div>
-                <div className="flex items-center gap-1.5">
+            <div className="mt-7 grid grid-cols-1 gap-4 border-t border-white/15 pt-5 min-[440px]:grid-cols-2 sm:grid-cols-4 sm:gap-5">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <div className="font-mono text-[10px] uppercase tracking-widest text-amber-200">Monetization Model</div>
                   <ExplainPopover
                     tone="dark"
@@ -284,7 +284,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                 <div className="mt-1 font-mono text-xl sm:text-2xl font-bold text-white whitespace-nowrap">3.4x–4.2x</div>
                 <div className="text-[11px] text-slate-100">Target vs Pure SaaS Baseline</div>
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="font-mono text-[10px] uppercase tracking-widest text-amber-200">Target Cluster Block</div>
                 <div className="mt-1 font-mono text-xl sm:text-2xl font-bold text-white whitespace-nowrap">280 Farms</div>
                 <div className="text-[11px] text-slate-100">₹10.1 Cr GMV / 600-acre blueprint</div>
@@ -292,7 +292,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
               <div>
                 <div className="font-mono text-[10px] uppercase tracking-widest text-amber-200">Verified Software Stack</div>
                 <div className="mt-1 font-mono text-lg sm:text-xl font-bold text-emerald-300 whitespace-nowrap">64 MCP Tools</div>
-                <div className="text-[11px] text-slate-100">30 Free Community + 15/15 AgriBench</div>
+                <div className="text-[11px] text-slate-100">30 Free Community + 35/35 AgriBench</div>
               </div>
               <div>
                 <div className="font-mono text-[10px] uppercase tracking-widest text-amber-200">Target LTV : CAC</div>
@@ -302,9 +302,9 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
             </div>
           </div>
 
-          {/* Sub-Navigation Bar (Exact 2 rows x 5 columns on Desktop) */}
-          <div className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {/* Sub-Navigation Bar (Scrollable full-label strip on mobile; 2 rows x 5 cols on Desktop) */}
+          <div className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-5">
+            <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 sm:overflow-visible sm:pb-0 lg:grid-cols-5">
               {[
                 { id: 'visuals' as RoomTab, label: '01 · Visual System & Flow', icon: Layers },
                 { id: 'memo' as RoomTab, label: '02 · Executive Memo & TAM', icon: Globe2 },
@@ -324,7 +324,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                     key={t.id}
                     type="button"
                     onClick={() => setActiveTab(t.id)}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-bold whitespace-nowrap ${
+                    className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold whitespace-nowrap ${
                       active
                         ? 'bg-[#0A3B1E] text-white shadow-xs'
                         : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'

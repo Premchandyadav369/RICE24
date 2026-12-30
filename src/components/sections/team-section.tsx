@@ -193,7 +193,7 @@ export default function TeamSection() {
               Verified Technical Infrastructure
             </div>
             <div className="mt-1.5 text-sm font-bold text-slate-950">
-              57-Tool Open MCP + IBM Heron r2 QPU Run
+              64-Tool Open MCP + IBM Heron r2 QPU Run
             </div>
             <p className="mt-1 text-xs leading-relaxed text-slate-600">
               {isTe

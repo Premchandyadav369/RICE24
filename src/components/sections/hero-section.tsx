@@ -151,7 +151,7 @@ export default function HeroSection() {
   }, [activePlot.hubId, activePlot.lat, activePlot.lon, activePlot.crop, activePlot.state]);
 
   return (
-    <section className="relative overflow-hidden border-b border-slate-900/10 bg-[#061810] py-10 text-white sm:py-12">
+    <section className="relative overflow-hidden border-b border-slate-900/10 bg-[#061810] pt-10 pb-20 text-white sm:py-12">
       {/* Uploaded Agricultural Field Background */}
       <img
         src="/images/hero-field.jpg"
@@ -286,11 +286,11 @@ export default function HeroSection() {
         </div>
 
         {/* Real-Time Telemetry KPI Bar with Provenance Explainability */}
-        <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-amber-300/30 bg-black/65 p-4 backdrop-blur-md">
+        <div className="mx-auto mt-8 max-w-4xl rounded-2xl border border-amber-300/30 bg-black/65 p-4 pb-5 backdrop-blur-md">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2 text-left">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-              <span>Live Telemetry Feed · {activePlot.hubName} ({activePlot.crop})</span>
+            <span className="inline-flex min-w-0 items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-200">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
+              <span className="truncate">Live Telemetry · {activePlot.hubName} ({activePlot.crop})</span>
             </span>
             <ExplainPopover
               tone="dark"
@@ -339,7 +339,7 @@ export default function HeroSection() {
               <div className="font-mono text-[10px] font-medium uppercase tracking-widest text-amber-200">
                 {extraCopy.kpiWeather}
               </div>
-              <div className="mt-1 font-mono text-2xl font-semibold text-white tabular-nums">
+              <div className="mt-1 font-mono text-xl sm:text-2xl font-semibold text-white tabular-nums whitespace-nowrap">
                 {(liveStats?.weather?.live && typeof liveStats.weather.tempC === 'number'
                   ? liveStats.weather.tempC
                   : telemetry.temperatureC

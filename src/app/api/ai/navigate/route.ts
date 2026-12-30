@@ -30,7 +30,7 @@ ROUTES:
   * appPersona="fpo" tabs: "sowing" (Anti-Glut Cluster Lock), "pool" (Bulk Urea/DAP/Bio-Kit Indent), "fleet" (Solar Cold Grid & Shared EV Reefer), "dividend" (NPCI DBT Audit & Carbon MRV), "members" (Farmer Onboarding & QR Passports)
   * appPersona="b2b" tabs: "rfq" (Corporate Buyer RFQ & E-Way Assay T+0 UPI), "trace" (APEDA Farm-to-Port QR & QC Seal), "logistics" (Reefer Tracking), "esg" (Scope 3 Carbon & Solar Audit), "settlement" (Vertical SaaS + Embedded Fintech Take-Rate 3.4x-4x)
 - "/digital-twin" : 6-Reality Farm Land Digital Twin simulator.
-- "/mcp" : Open-Core RICE MCP Studio (57 tools, 35/35 AgriBench, uvx rice-mcp, 30 Pro tools).
+- "/mcp" : Open-Core RICE MCP Studio (64 tools, 35/35 AgriBench, uvx rice-mcp, 34 Pro tools).
 - "/investors" : Institutional Investor Data Room, TAM/SAM/SOM, ARR modeler, Moats & Architecture.
 - "/investors#game-theory" : Interactive Multi-Variable Anti-Glut Game Theory & QUBO Simulator.
 

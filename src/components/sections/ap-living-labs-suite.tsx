@@ -651,7 +651,7 @@ export function ApLivingLabsSuite() {
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="font-mono text-[10px] font-bold uppercase text-[#0A3B1E]">
-                Live AP Sovereign Inference (`inference-dashboard.ailivinglabs.ap.gov.in`)
+                Live AP Sovereign Inference · <code className="lowercase">inference-dashboard.ailivinglabs.ap.gov.in</code>
               </div>
               <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-mono text-[10px] font-bold text-[#0A3B1E]">
                 8 Allowed Models
@@ -706,8 +706,17 @@ export function ApLivingLabsSuite() {
             )}
 
             <div className="border-t border-slate-100 pt-2.5">
-              <div className="font-mono text-[10px] font-semibold uppercase text-slate-500">
-                Also Provisioned on Key: ASR, OCR &amp; Vision Embeddings
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-mono text-[10px] font-semibold uppercase text-slate-500">
+                  Also Provisioned on Key: ASR, OCR &amp; Vision Embeddings
+                </div>
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('rice:switch-tab', { detail: 'inputs-plotter' }))}
+                  className="cursor-pointer rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-900 hover:bg-sky-100"
+                >
+                  Open Indic-OCR Soil Scanner →
+                </button>
               </div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {AP_SOVEREIGN_SPECIALIST_MODELS.map((sp) => (
@@ -721,7 +730,7 @@ export function ApLivingLabsSuite() {
 
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-[#FAF8F2] p-5 lg:col-span-6">
             <div className="font-mono text-[10px] font-bold uppercase text-sky-900">
-              Verified Production Table Keys (`datalakes.ailivinglabs.ap.gov.in`)
+              Verified Production Table Keys · <code className="lowercase">datalakes.ailivinglabs.ap.gov.in</code>
             </div>
             <label className="block text-xs">
               <span className="font-semibold text-slate-700">Published Dataset Table Key (Provider: sasa)</span>
@@ -761,7 +770,7 @@ export function ApLivingLabsSuite() {
               onClick={runDataLakeProbe}
               className="w-full cursor-pointer rounded-xl border border-sky-700 bg-sky-700 px-4 py-2 text-xs font-bold text-white hover:bg-sky-800"
             >
-              Query Selected Table via `/api/v1/datasets/&#123;tableKey&#125;/query`
+              Query Selected Table via <code className="rounded bg-white/15 px-1 py-0.5 font-mono text-[11px]">/api/v1/datasets/&#123;tableKey&#125;/query</code>
             </button>
 
             {dlQueryOut && (

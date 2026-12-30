@@ -690,7 +690,7 @@ export function InvestorAntiglutSlide() {
       </div>
 
       {/* Live Crop-by-Crop Allocation & W0/W1/W2 Stagger Table */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 overflow-x-auto">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -704,7 +704,8 @@ export function InvestorAntiglutSlide() {
             Total Allocated: {totalClusterAcres} ac
           </span>
         </div>
-        <table className="w-full text-left text-xs">
+        <div className="w-full overflow-x-auto pb-1">
+          <table className="w-full min-w-[620px] text-left text-xs">
           <thead>
             <tr className="border-b border-slate-200 text-slate-500">
               <th className="py-2 pr-3">Crop</th>
@@ -744,6 +745,7 @@ export function InvestorAntiglutSlide() {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Layman Pitch Quote + Analogies */}

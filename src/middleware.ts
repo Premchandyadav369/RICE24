@@ -40,7 +40,7 @@ Use one of our live machine-readable indexes or routes instead:
 - [XML Sitemap (/sitemap.xml)](/sitemap.xml)
 - [Farmer & B2B Home (/)](/)
 - [Mobile SuperApp & B2B Terminal (/app)](/app)
-- [Open-Core 57-Tool RICE MCP Studio (/mcp)](/mcp)
+- [Open-Core 64-Tool RICE MCP Studio (/mcp)](/mcp)
 - [Institutional Investor Data Room (/investors)](/investors)
 `;
       return new NextResponse(notFoundMd, {

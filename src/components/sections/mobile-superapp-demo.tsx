@@ -872,47 +872,47 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
             {/* Triple Persona Selector */}
             <div
               role="group"
               aria-label="Select Mobile Operating Mode"
-              className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs"
+              className="grid w-full grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs sm:inline-flex sm:w-auto"
             >
               <button
                 type="button"
                 onClick={() => setPersona('farmer')}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-colors sm:px-3 sm:text-xs ${
                   persona === 'farmer'
                     ? 'bg-[#0A3B1E] text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-950'
                 }`}
               >
-                <Sprout className="h-3.5 w-3.5" />
+                <Sprout className="h-3.5 w-3.5 shrink-0" />
                 <span>{appCopy.personas.farmer}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setPersona('fpo')}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-colors sm:px-3 sm:text-xs ${
                   persona === 'fpo'
                     ? 'bg-emerald-900 text-amber-200 shadow-xs'
                     : 'text-slate-600 hover:text-slate-950'
                 }`}
               >
-                <Users className="h-3.5 w-3.5" />
+                <Users className="h-3.5 w-3.5 shrink-0" />
                 <span>{appCopy.personas.fpo}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setPersona('b2b')}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-colors sm:px-3 sm:text-xs ${
                   persona === 'b2b'
                     ? 'bg-slate-950 text-amber-300 shadow-xs'
                     : 'text-slate-600 hover:text-slate-950'
                 }`}
               >
-                <Building2 className="h-3.5 w-3.5" />
+                <Building2 className="h-3.5 w-3.5 shrink-0" />
                 <span>{appCopy.personas.b2b}</span>
               </button>
             </div>
@@ -921,7 +921,7 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
               aria-label="Active Cluster Hub in Mobile Demo"
               value={sharedPlot.hubId}
               onChange={(e) => selectHubById(e.target.value)}
-              className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 shadow-xs focus:border-emerald-600 focus:outline-none"
+              className="h-9 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 shadow-xs focus:border-emerald-600 focus:outline-none sm:w-auto"
             >
               {ALL_PLOT_HUBS.map((h) => (
                 <option key={h.hubId} value={h.hubId}>
@@ -967,34 +967,34 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
         {/* Main Stage: Latest Flagship iPhone Frame + Live Counterparty Telemetry */}
         <div className="mt-6 grid items-start gap-8 lg:grid-cols-12">
           {/* LEFT: Latest Flagship iPhone Pro Titanium Chassis */}
-          <div className="flex justify-center lg:col-span-5">
-            <div className="relative select-none px-1.5">
+          <div className="flex justify-center overflow-hidden px-1 lg:col-span-5">
+            <div className="relative mx-auto w-full max-w-[344px] select-none sm:max-w-[376px] sm:px-1.5">
               {/* Left Side Titanium Hardware Buttons (Action + Vol Up/Down) */}
               <div
                 aria-hidden="true"
-                className="absolute -left-[3px] top-28 h-7 w-[4px] rounded-l-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs"
+                className="hidden sm:block absolute -left-[3px] top-28 h-7 w-[4px] rounded-l-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs"
               />
               <div
                 aria-hidden="true"
-                className="absolute -left-[3px] top-40 h-12 w-[4px] rounded-l-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs"
+                className="hidden sm:block absolute -left-[3px] top-40 h-12 w-[4px] rounded-l-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs"
               />
               <div
                 aria-hidden="true"
-                className="absolute -left-[3px] top-56 h-12 w-[4px] rounded-l-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs"
+                className="hidden sm:block absolute -left-[3px] top-56 h-12 w-[4px] rounded-l-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs"
               />
               {/* Right Side Power + Camera Control Hardware Buttons */}
               <div
                 aria-hidden="true"
-                className="absolute -right-[3px] top-44 h-16 w-[4px] rounded-r-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs"
+                className="hidden sm:block absolute -right-[3px] top-44 h-16 w-[4px] rounded-r-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs"
               />
               <div
                 aria-hidden="true"
-                className="absolute -right-[2px] bottom-44 h-12 w-[3px] rounded-r-sm bg-gradient-to-b from-amber-200/80 via-zinc-400 to-zinc-600"
+                className="hidden sm:block absolute -right-[2px] bottom-44 h-12 w-[3px] rounded-r-sm bg-gradient-to-b from-amber-200/80 via-zinc-400 to-zinc-600"
               />
 
               {/* Outer Brushed Titanium Bezel Ring */}
               <div
-                className="w-[372px] max-w-full rounded-[54px] p-[3px] shadow-[0_28px_70px_-15px_rgba(15,23,42,0.48)]"
+                className="w-full rounded-[44px] p-[3px] shadow-[0_28px_70px_-15px_rgba(15,23,42,0.48)] sm:w-[372px] sm:rounded-[54px]"
                 style={{
                   background:
                     'linear-gradient(145deg, #d6d3cd 0%, #6b7280 22%, #e7e5e4 48%, #52525b 78%, #d6d3cd 100%)',
@@ -2140,7 +2140,7 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-100"
                 >
                   <Cpu className="h-3.5 w-3.5 text-indigo-700" />
-                  <span>57-Tool RICE MCP</span>
+                  <span>64-Tool RICE MCP</span>
                 </Link>
                 <Link
                   href="/digital-twin"

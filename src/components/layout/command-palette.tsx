@@ -30,7 +30,8 @@ const WORKSPACE_ITEMS: { id: string; label: string; detail: string }[] = [
   { id: 'soil-arbitrage', label: 'Soil NPK & Arbitrage', detail: 'Soil Health Card dosing & cross-mandi net price' },
   { id: 'warroom', label: 'Palantir Foundry & YC', detail: 'Digital Twin scenario simulator & YC unit economics' },
   { id: 'farming', label: 'Nursery, Rotation & Fertigation', detail: 'Crop calendar, EC/pH tank doser, pro-tray spacing & symptom triage' },
-  { id: 'inputs-plotter', label: 'Pesticides, Organic & Plotting', detail: 'CIBRC & NPOP Organic directory + Unrestricted custom field plotter' },
+  { id: 'inputs-plotter', label: 'Soil Health Card (Indic-OCR), Plotter & Bio-Inputs', detail: 'Indic-OCR Soil Card photo scanner, BhuNaksha KML, CIBRC & NPOP directory' },
+  { id: 'living-labs', label: 'AP AI Living Labs, Sarvam-30B & Gemma-4', detail: '28 RTGS AWARE/RWSOne/PGRS APIs + AP Sovereign Inference & Indic-OCR' },
   { id: 'references', label: 'Agri References & ICAR (వ్యవసాయ ప్రమాణాలు)', detail: 'ICAR, ANGRAU, TNAU, FAO-56 ET₀, ISRIC & APEDA citations' },
   { id: 'customer-ops', label: 'Customer Ops Desk (Farmer Cold/CHC, FPO Indent & Buyer E-Way)', detail: 'Reserve micro-cold crates, CHC tractors, bulk input pools, dividends & weighbridge E-Way bills' },
   { id: 'fintech', label: 'Embedded Fintech, 70% WHR & Take-Rate Studio', detail: 'System of Action underwriting, e-NWR 70% credit, T+0 escrow & 3x+ a16z fintech multiplier' },
@@ -118,7 +119,7 @@ export default function CommandPalette() {
         id: 'page-rice-mcp',
         label: 'RICE MCP Studio & JSON-RPC Gateway',
         category: 'Section' as const,
-        detail: '52 MCP tools (PlantVillage + IP102 vision, IoT VPD/VRA, EUDR, Parametric & Vector SVG Plotters), 6 prompts, AgriBench 13/13, Sentinel-2 STAC & Claude/Cursor config (/mcp)',
+        detail: '64 MCP tools (30 Free Community + 34 Pro, PlantVillage + IP102, IoT VPD/VRA, EUDR, Parametric & SVG Plotters), AgriBench 35/35 & Claude/Cursor config (/mcp)',
         action: () => {
           window.location.href = '/mcp';
           setOpen(false);
@@ -206,12 +207,12 @@ export default function CommandPalette() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600 transition-colors hover:border-slate-300 hover:bg-white hover:text-slate-900 lg:inline-flex"
+        className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs text-slate-600 transition-colors hover:border-slate-300 hover:bg-white hover:text-slate-900 sm:px-2.5"
         aria-label="Open quick command palette"
       >
-        <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+        <Search className="h-3.5 w-3.5 shrink-0 text-slate-500" />
         <span className="hidden xl:inline">Search</span>
-        <kbd className="inline-flex items-center gap-0.5 rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
+        <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
           <Command className="h-2.5 w-2.5" />K
         </kbd>
       </button>

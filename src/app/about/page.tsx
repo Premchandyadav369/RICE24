@@ -35,7 +35,7 @@ export default function AboutPage() {
                 <span>Zero Title Alienation Architecture</span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                Farmers retain 100% land ownership and Patta title control while pooling crop diversity, irrigation scheduling, micro-cold storage (`e-NWR` / buyer PO working capital), and T+0 UPI escrow receipts through trusted FPOs.
+                Farmers retain 100% land ownership and Patta title control while pooling crop diversity, irrigation scheduling, micro-cold storage (<code className="rounded bg-slate-200/70 px-1 py-0.5 font-mono text-[11px]">e-NWR</code> / buyer PO working capital), and T+0 UPI escrow receipts through trusted FPOs.
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
@@ -44,7 +44,7 @@ export default function AboutPage() {
                 <span>Academic &amp; Scientific Mentorship</span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                Guided on agronomic and chemical science rigor by Dr. Rajarshi Sarkar (Associate Professor, Department of Chemistry, School of Advanced Sciences, VIT-AP University, Amaravati), alongside hardware-verified IBM Quantum (`ibm_kingston` Heron r2) optimization research.
+                Guided on agronomic and chemical science rigor by Dr. Rajarshi Sarkar (Associate Professor, Department of Chemistry, School of Advanced Sciences, VIT-AP University, Amaravati), alongside hardware-verified IBM Quantum (<code className="rounded bg-slate-200/70 px-1 py-0.5 font-mono text-[11px]">ibm_kingston</code> Heron r2) optimization research.
               </p>
             </div>
           </div>

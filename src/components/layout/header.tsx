@@ -113,20 +113,23 @@ export default function Header() {
           </Button>
         </div>
 
-        <div className="flex items-center gap-1.5 lg:hidden">
+        <div className="flex items-center gap-1 lg:hidden">
           {langToggle}
+          <CommandPalette />
           <A11yToolbar />
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Open navigation menu" className="h-10 w-10">
+              <Button variant="ghost" size="icon" aria-label="Open navigation menu" className="h-9 w-9">
                 <Menu className="h-5 w-5" aria-hidden="true" />
                 <span className="sr-only">Menu</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-72 bg-white">
-              <div className="mb-6 mt-2 flex items-center justify-between">
+              <div className="mb-5 mt-1 flex items-center justify-between pr-8">
                 <RiceLogo className="h-7 w-auto" />
-                <Languages className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+              </div>
+              <div className="mb-4">
+                <AuthSessionPill />
               </div>
               <nav aria-label="Mobile navigation" className="flex flex-col gap-1.5">
                 {navLinks.map((link) => {

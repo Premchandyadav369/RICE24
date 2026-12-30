@@ -20,7 +20,7 @@ export default function ContactPage() {
         <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
           <h1 className="text-3xl font-semibold tracking-tight text-slate-950">Contact RICE Bharat</h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-600">
-            Reach our founding &amp; field operations desk for 30–50 acre FPO pilot agreements, B2B procurement integration, cold-storage hub partnerships, investor diligence, or `rice-mcp` commercial licensing.
+            Reach our founding &amp; field operations desk for 30–50 acre FPO pilot agreements, B2B procurement integration, cold-storage hub partnerships, investor diligence, or <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">rice-mcp</code> commercial licensing.
           </p>
           <div className="mt-5 grid gap-4 text-xs sm:grid-cols-3">
             <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5">

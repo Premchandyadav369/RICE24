@@ -398,12 +398,12 @@ export default function OrganicAnalyticsSection() {
                 Conventional Monoculture vs. RICE Biological Soil (0–100)
               </h3>
             </div>
-            <div className="mt-4 h-64 w-full">
+            <div className="mt-4 h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <RadarChart data={SOIL_BIOLOGY_RADAR}>
+                <RadarChart data={SOIL_BIOLOGY_RADAR} cx="50%" cy="52%" outerRadius="62%">
                   <PolarGrid stroke="#E2E8F0" />
-                  <PolarAngleAxis dataKey="metric" tick={{ fontSize: 11, fill: '#334155' }} />
-                  <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fontSize: 9 }} />
+                  <PolarAngleAxis dataKey="metric" tick={{ fontSize: 10.5, fill: '#334155' }} />
+                  <PolarRadiusAxis angle={54} domain={[0, 100]} tickCount={4} tick={{ fontSize: 9, fill: '#64748b' }} />
                   <Tooltip />
                   <Radar
                     name="Conventional Soil"
