@@ -242,6 +242,13 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
               </div>
 
               <div className="flex flex-wrap gap-2.5 shrink-0">
+                <a
+                  href={`/api/ap-living-labs/dossier?format=markdown&acres=${targetClusters * 600}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300/40 bg-emerald-500/20 px-3.5 py-2.5 text-xs font-bold text-emerald-100 hover:bg-emerald-500/30 transition"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  AP Govt Pilot Dossier (.md)
+                </a>
                 <button
                   type="button"
                   onClick={downloadDiligenceMemo}

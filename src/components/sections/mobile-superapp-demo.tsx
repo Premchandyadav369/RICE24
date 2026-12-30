@@ -38,6 +38,7 @@ import {
 import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
 import { solveClusterGameEquilibrium } from '@/lib/game-theory-engine';
 import { LANG_META, MOBILE_APP_COPY, SUPPORTED_LANGS, isAppLang } from '@/lib/i18n';
+import { useSovereignVoice } from '@/hooks/use-sovereign-voice';
 
 export type AppPersona = 'farmer' | 'fpo' | 'b2b';
 export type FarmerTab = 'home' | 'scan' | 'khata' | 'finance' | 'services';
@@ -194,6 +195,14 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
   const [holdDays, setHoldDays] = useState(35);
   const [underwriting, setUnderwriting] = useState<UnderwriteSnapshot | null>(null);
   const [underwritingLoading, setUnderwritingLoading] = useState(false);
+  const {
+    recording: pocketVoiceRecording,
+    processing: pocketVoiceProcessing,
+    error: pocketVoiceError,
+    lastResult: pocketVoiceResult,
+    startVoiceQuery: startPocketVoice,
+    clearVoiceResult: clearPocketVoice,
+  } = useSovereignVoice();
 
   const [coldBookingReceipt, setColdBookingReceipt] = useState<{
     receiptId: string;
@@ -1223,6 +1232,53 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                               <div className="text-xs font-bold text-slate-900">{isTe ? 'B2B అమ్మకం & డ్రోన్' : 'Mandi, CHC & Schemes'}</div>
                               <div className="text-[10px] text-slate-500">Drone, PMFBY &amp; RFQs</div>
                             </button>
+                          </div>
+
+                          {/* Sovereign Push-to-Talk Voice Assistant Card */}
+                          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-2.5 text-[11px]">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="font-bold text-[#0A3B1E]">
+                                  {isTe ? 'వాయిస్ అగ్రోనమిస్ట్ (Sarvam + ASR)' : 'Sovereign Voice Agronomist'}
+                                </div>
+                                <div className="text-[10px] text-slate-600">
+                                  {isTe ? 'మాట్లాడి సలహా వినండి' : 'Speak Telugu / Hindi / EN · Spoken reply'}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                disabled={pocketVoiceProcessing}
+                                onClick={() =>
+                                  void startPocketVoice({
+                                    lang,
+                                    plotContext: `${sharedPlot.hubName}, Crop=${sharedPlot.crop}, Acres=${sharedPlot.acres}, ET0=${sharedPlot.et0MmDay}mm, Soil pH=${sharedPlot.soilPh}, Modal=₹${sharedPlot.modalPricePerQ}/q`,
+                                  })
+                                }
+                                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl px-2.5 py-1.5 text-[10px] font-bold transition ${
+                                  pocketVoiceRecording
+                                    ? 'bg-rose-600 text-white animate-pulse'
+                                    : 'bg-[#0A3B1E] text-white hover:bg-[#082d17]'
+                                }`}
+                              >
+                                <Mic className="h-3 w-3" />
+                                <span>
+                                  {pocketVoiceRecording ? 'Stop' : pocketVoiceProcessing ? 'Thinking...' : 'Speak'}
+                                </span>
+                              </button>
+                            </div>
+                            {pocketVoiceError && (
+                              <div className="mt-1.5 text-[10px] text-rose-700">{pocketVoiceError}</div>
+                            )}
+                            {pocketVoiceResult && (
+                              <div className="mt-2 rounded-xl border border-emerald-200 bg-white p-2 text-[10px] text-slate-800 space-y-1">
+                                <div className="flex items-center justify-between font-mono text-[9px] text-emerald-800">
+                                  <span>{pocketVoiceResult.asrModel} → {pocketVoiceResult.llmModel}</span>
+                                  <button type="button" onClick={clearPocketVoice} className="underline">Clear</button>
+                                </div>
+                                <div className="text-slate-600"><strong>Q:</strong> {pocketVoiceResult.transcript}</div>
+                                <div className="font-medium text-slate-900">{pocketVoiceResult.answer}</div>
+                              </div>
+                            )}
                           </div>
 
                           {/* Nearby Corporate B2B Offer Card */}

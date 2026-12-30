@@ -8,13 +8,16 @@ import {
   FlaskConical,
   Loader2,
   MapPin,
+  ShieldCheck,
   Sparkles,
   Upload,
 } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
 import {
+  parsePattaLandRecord,
   parsePlotBoundary,
   parseSoilHealthCard,
+  type ParsedPattaLandRecord,
   type ParsedPlotBoundary,
   type ParsedSoilHealthCard,
 } from '@/lib/geo-shc-parser';
@@ -34,6 +37,11 @@ pH: 7.4 | EC (dS/m): 0.44 | Organic Carbon (OC): 0.42%
 Available Nitrogen (N): 182 kg/ha | Phosphorus (P): 18 kg/ha | Potassium (K): 210 kg/ha
 Zinc (Zn): 0.48 ppm | Boron (B): 0.39 ppm`;
 
+const SAMPLE_PATTA_TEXT = `Andhra Pradesh MeeBhoomi 1B / Patta Passbook Extract
+Survey No: 148/3A | Khata No: 1094
+Mandal: Palamaner | District: Chittoor
+Extent: 3.25 Acres (Zero-Title Encumbrance Verified)`;
+
 export function PlotImportShcScanner() {
   const { activePlot, updatePlotFields } = useRiceOs();
 
@@ -41,8 +49,10 @@ export function PlotImportShcScanner() {
   const [parsedBoundary, setParsedBoundary] = useState<ParsedPlotBoundary | null>(null);
   const [boundaryError, setBoundaryError] = useState<string | null>(null);
 
+  const [docMode, setDocMode] = useState<'shc' | 'patta'>('shc');
   const [shcText, setShcText] = useState<string>(SAMPLE_SHC_TEXT);
   const [parsedShc, setParsedShc] = useState<ParsedSoilHealthCard | null>(null);
+  const [parsedPatta, setParsedPatta] = useState<ParsedPattaLandRecord | null>(null);
   const [fertPlan, setFertPlan] = useState<string | null>(null);
   const [scanningShc, setScanningShc] = useState<boolean>(false);
   const [ocrLoading, setOcrLoading] = useState<boolean>(false);
@@ -75,11 +85,22 @@ export function PlotImportShcScanner() {
     reader.readAsText(file);
   };
 
-  const handleScanShc = async (overrideText?: string) => {
+  const handleScanShc = async (overrideText?: string, modeOverride?: 'shc' | 'patta') => {
+    const mode = modeOverride ?? docMode;
+    const raw = overrideText ?? shcText;
     setScanningShc(true);
     try {
-      const card = parseSoilHealthCard(overrideText ?? shcText);
+      if (mode === 'patta') {
+        const patta = parsePattaLandRecord(raw);
+        setParsedPatta(patta);
+        setParsedShc(null);
+        updatePlotFields({ acres: patta.extentAcres });
+        return;
+      }
+
+      const card = parseSoilHealthCard(raw);
       setParsedShc(card);
+      setParsedPatta(null);
       updatePlotFields({ soilPh: card.ph });
 
       const supportedCrops = ['tomato', 'paddy', 'mango', 'chilli', 'cotton', 'groundnut', 'maize', 'banana', 'turmeric', 'sugarcane', 'coffee', 'black pepper'];
@@ -116,7 +137,11 @@ export function PlotImportShcScanner() {
     const file = e.target.files?.[0];
     if (!file) return;
     setOcrLoading(true);
-    setOcrStatus('Reading SHC photo with AP Indic-OCR / Gemma-4...');
+    setOcrStatus(
+      docMode === 'patta'
+        ? 'Reading Patta / 1B Passbook via AP Indic-OCR / Gemma-4...'
+        : 'Reading SHC photo via AP Indic-OCR / Gemma-4...'
+    );
     try {
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -130,7 +155,7 @@ export function PlotImportShcScanner() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mode: 'ocr',
-          docType: 'shc',
+          docType: docMode,
           imageDataUrl: dataUrl,
         }),
       });
@@ -139,7 +164,7 @@ export function PlotImportShcScanner() {
         const extracted = String(data.answer).trim();
         setShcText(extracted);
         setOcrStatus(`Extracted via ${data.model} (${data.latencyMs} ms)`);
-        await handleScanShc(extracted);
+        await handleScanShc(extracted, docMode);
       } else {
         setOcrStatus(data.error || 'OCR could not extract text; paste values below.');
       }
@@ -199,16 +224,18 @@ export function PlotImportShcScanner() {
         )}
       </div>
 
-      {/* Right: ICAR Soil Health Card (SHC) Parser + Fertilizer Calibration */}
+      {/* Right: Dual Indic-OCR Scanner (Soil Health Card & AP Patta 1B) */}
       <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-900">
             <FlaskConical className="h-4 w-4" />
-            <span>ICAR Soil Health Card (SHC) Scanner &amp; Calibration</span>
+            <span>Sovereign Indic-OCR · SHC &amp; Patta 1B</span>
           </div>
           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-sky-300 bg-white px-2.5 py-1 text-[11px] font-bold text-sky-900 hover:bg-sky-50">
             {ocrLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
-            <span>{ocrLoading ? 'Indic OCR...' : 'Upload SHC Photo (Indic OCR)'}</span>
+            <span>
+              {ocrLoading ? 'Indic OCR...' : docMode === 'patta' ? 'Upload Patta / 1B Photo' : 'Upload SHC Photo'}
+            </span>
             <input
               type="file"
               accept="image/*"
@@ -217,6 +244,40 @@ export function PlotImportShcScanner() {
               className="hidden"
             />
           </label>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setDocMode('shc');
+              setShcText(SAMPLE_SHC_TEXT);
+              setParsedPatta(null);
+            }}
+            className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+              docMode === 'shc'
+                ? 'bg-sky-700 text-white'
+                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            Soil Health Card (NPK)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDocMode('patta');
+              setShcText(SAMPLE_PATTA_TEXT);
+              setParsedShc(null);
+            }}
+            className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+              docMode === 'patta'
+                ? 'bg-[#0A3B1E] text-white'
+                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            <ShieldCheck className="h-3 w-3" />
+            Patta / 1B Passbook (Zero-Title)
+          </button>
         </div>
 
         {ocrStatus && (
@@ -229,7 +290,7 @@ export function PlotImportShcScanner() {
           rows={4}
           value={shcText}
           onChange={(e) => setShcText(e.target.value)}
-          aria-label="Soil Health Card text"
+          aria-label={docMode === 'patta' ? 'Patta 1B passbook text' : 'Soil Health Card text'}
           className="w-full rounded-xl border border-slate-200 bg-white p-2.5 font-mono text-[11px] text-slate-800 focus:border-sky-600 focus:outline-none"
         />
 
@@ -238,10 +299,14 @@ export function PlotImportShcScanner() {
             type="button"
             disabled={scanningShc}
             onClick={() => void handleScanShc()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-sky-700 px-4 py-2 text-xs font-bold text-white hover:bg-sky-800 disabled:opacity-60"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-sky-700 px-4 py-2 text-xs font-bold text-white hover:bg-sky-800 disabled:opacity-60"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            {scanningShc ? 'Calibrating Soil...' : 'Scan Soil Card & Calibrate NPK'}
+            {scanningShc
+              ? 'Extracting...'
+              : docMode === 'patta'
+                ? 'Verify 1B Extent (Keep Title)'
+                : 'Scan Soil Card & Calibrate NPK'}
           </button>
 
           {parsedShc && (
@@ -249,7 +314,22 @@ export function PlotImportShcScanner() {
               pH {parsedShc.ph} · OC {parsedShc.organicCarbonPct}% · NPK {parsedShc.nitrogenKgHa}/{parsedShc.phosphorusKgHa}/{parsedShc.potassiumKgHa}
             </span>
           )}
+          {parsedPatta && (
+            <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#0A3B1E]">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
+              Sy {parsedPatta.surveyNumber} · {parsedPatta.extentAcres} ac Synced
+            </span>
+          )}
         </div>
+
+        {parsedPatta && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-slate-800 space-y-1">
+            <div>
+              <strong className="text-[#0A3B1E]">MeeBhoomi / 1B Extracted:</strong> Survey {parsedPatta.surveyNumber} · Khata {parsedPatta.khataNumber} · {parsedPatta.mandal}, {parsedPatta.district} ({parsedPatta.extentAcres} ac)
+            </div>
+            <div className="font-semibold text-emerald-800">{parsedPatta.titleRetainedNote}</div>
+          </div>
+        )}
 
         {parsedShc && (
           <div className="rounded-xl border border-sky-200 bg-white p-3 text-xs text-slate-700 space-y-1">

@@ -23,12 +23,14 @@ import {
   Sparkles,
   FlaskConical,
   Cpu,
+  Mic,
   X,
 } from 'lucide-react';
 import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
 import { ExplainPopover } from '@/components/ui/explain-popover';
 import { FormattedAiMarkdown } from '@/components/ui/formatted-ai-markdown';
 import { useToast } from '@/hooks/use-toast';
+import { useSovereignVoice } from '@/hooks/use-sovereign-voice';
 
 interface SpraySlot {
   time: string;
@@ -85,6 +87,19 @@ export default function FarmerDecisionCentre({
     latencyMs: number;
   } | null>(null);
   const [sovereignLoading, setSovereignLoading] = useState<boolean>(false);
+  const [apWaterAlert, setApWaterAlert] = useState<{
+    chemicalSafety: string;
+    groundwaterStage: string;
+    recommendedCropCapPct: number;
+  } | null>(null);
+  const {
+    recording: voiceRecording,
+    processing: voiceProcessing,
+    error: voiceError,
+    lastResult: voiceResult,
+    startVoiceQuery,
+    clearVoiceResult,
+  } = useSovereignVoice();
 
   useEffect(() => {
     setCropDraft(activePlot.crop);
@@ -93,10 +108,27 @@ export default function FarmerDecisionCentre({
   // Fetch live spray slots & best mandi match whenever plot changes
   const fetchLiveSignals = useCallback(async () => {
     try {
-      const [sprayRes, mandiRes] = await Promise.all([
+      const [sprayRes, mandiRes, apRes] = await Promise.all([
         fetch(`/api/spray-window?lat=${activePlot.lat}&lon=${activePlot.lon}`),
         fetch('/api/india-mandi'),
+        fetch(
+          `/api/ap-living-labs?lat=${encodeURIComponent(activePlot.lat)}&lon=${encodeURIComponent(activePlot.lon)}&hub=${encodeURIComponent(activePlot.hubName)}&crop=${encodeURIComponent(activePlot.crop)}&acres=${encodeURIComponent(activePlot.acres)}`
+        ),
       ]);
+
+      if (apRes.ok) {
+        const apJson = await apRes.json();
+        const gw = apJson?.snapshot?.waterAndGw?.openGroundwaterSummary;
+        const rws = apJson?.snapshot?.waterAndGw?.rwsOneChemicalSummary;
+        const cr = apJson?.snapshot?.cleanRoom?.aggregatedOutput;
+        if (gw?.stressCategory && rws?.waterPh) {
+          setApWaterAlert({
+            chemicalSafety: `Water pH ${rws.waterPh} · TDS ${rws.tdsPpm} ppm (Scaling: ${rws.dripScalingRisk})`,
+            groundwaterStage: `${gw.stressCategory} (${gw.estimatedWaterTableDepthM}m)`,
+            recommendedCropCapPct: Number(cr?.approvedWaterSafeCeilingAcres ?? activePlot.acres),
+          });
+        }
+      }
 
       if (sprayRes.ok) {
         const sData = await sprayRes.json();
@@ -586,10 +618,63 @@ export default function FarmerDecisionCentre({
                 <Cpu className={`h-3 w-3 ${sovereignLoading ? 'animate-pulse' : ''}`} />
                 <span>{sovereignLoading ? 'Thinking...' : lang === 'en' ? 'Gemma-4 Plan' : 'Sarvam Plan'}</span>
               </button>
+              <button
+                type="button"
+                disabled={voiceProcessing}
+                onClick={() =>
+                  void startVoiceQuery({
+                    lang,
+                    plotContext: `${activePlot.hubName} (${activePlot.state}), Crop=${activePlot.crop}, ${activePlot.acres} ac, pH=${activePlot.soilPh}, Irrigation=${decisions.irrigationVerdict}, Spray=${decisions.sprayVerdict}, Mandi=${decisions.marketVerdict}`,
+                  })
+                }
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors disabled:opacity-60 ${
+                  voiceRecording
+                    ? 'bg-rose-500 text-white animate-pulse'
+                    : 'border border-sky-300/50 bg-sky-500/20 text-sky-100 hover:bg-sky-500/35'
+                }`}
+                title="Speak crop, spray or mandi question via Qwen3-ASR + Sarvam-30B"
+              >
+                <Mic className="h-3 w-3" />
+                <span>
+                  {voiceRecording ? 'Stop Mic' : voiceProcessing ? 'ASR + AI...' : 'Voice AI'}
+                </span>
+              </button>
             </div>
           </div>
         </div>
       </div>
+
+      {(voiceResult || voiceError) && (
+        <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4 shadow-xs">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-sky-950">
+              <Mic className="h-3.5 w-3.5 text-sky-700" />
+              <span>
+                {voiceResult
+                  ? `Voice Q&A · ${voiceResult.asrModel} → ${voiceResult.llmModel} (${voiceResult.latencyMs} ms)`
+                  : 'Voice Capture Notice'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={clearVoiceResult}
+              aria-label="Dismiss voice reply"
+              className="rounded-md p-1 text-slate-500 hover:bg-sky-100"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          {voiceError && <p className="text-xs text-rose-700">{voiceError}</p>}
+          {voiceResult && (
+            <div className="space-y-2 text-xs">
+              <div className="rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-slate-700">
+                <strong>You asked:</strong> “{voiceResult.transcript}”
+              </div>
+              <FormattedAiMarkdown text={voiceResult.answer} compact />
+            </div>
+          )}
+        </div>
+      )}
 
       {sovereignBrief && (
         <div className="rounded-xl border border-amber-300/70 bg-amber-50/70 p-4 shadow-xs">
@@ -643,6 +728,11 @@ export default function FarmerDecisionCentre({
               Parcel: <strong>{activePlot.acres} ac</strong> ({(activePlot.acres * 40).toFixed(1)} guntas) · Soil H₂O{' '}
               <strong>{telemetry.soilMoisturePct}%</strong> · {telemetry.elevationM}m DEM.
             </p>
+            {apWaterAlert && (
+              <div className="mt-2 rounded-lg border border-sky-100 bg-sky-50/70 px-2.5 py-1.5 font-mono text-[10px] text-sky-950">
+                AP RWSOne + AWARE: <strong>{apWaterAlert.groundwaterStage}</strong> · {apWaterAlert.chemicalSafety}
+              </div>
+            )}
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5">
             <button

@@ -315,7 +315,15 @@ export function ApLivingLabsSuite() {
                 ? 'Live RTGS Portal Key Active'
                 : 'Hybrid Mode (Live Open-Meteo + RTGS Schemas)'}
             </span>
-            <ExplainPopover
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={`/api/ap-living-labs/dossier?format=markdown&hub=${encodeURIComponent(activePlot.hubName)}&crop=${encodeURIComponent(activePlot.crop)}&acres=${encodeURIComponent(activePlot.acres)}&lat=${encodeURIComponent(activePlot.lat)}&lon=${encodeURIComponent(activePlot.lon)}`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/40 bg-amber-400/20 px-3 py-1.5 font-mono text-[11px] font-bold text-amber-100 hover:bg-amber-400/30"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export AP Govt Dossier (.md)
+              </a>
+              <ExplainPopover
               tone="dark"
               align="right"
               buttonLabel="Provenance & Clean Room"
@@ -325,6 +333,7 @@ export function ApLivingLabsSuite() {
               formula="343 total fields = AWARE Weather/Bounds (19 Open + 1 Restricted) + Groundwater (2 Open + 2 Restricted) + RWSOne (102f) + PGRS (13f)"
               source="AI Living Labs Catalogue + Open-Meteo Fallback"
             />
+            </div>
           </div>
         </div>
 
