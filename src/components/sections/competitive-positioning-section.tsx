@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Check, Minus, ArrowRight, ShieldCheck, Layers } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
 
-type CompetitorKey = 'advisory' | 'inputs' | 'aggregators' | 'enterprise' | 'iot_vra' | 'whr_credit';
+type CompetitorKey = 'advisory' | 'inputs' | 'aggregators' | 'enterprise' | 'iot_vra' | 'whr_credit' | 'global_saas';
 
 interface JourneyColumn {
   stage: string;
@@ -179,6 +179,21 @@ const BATTLE_CARDS: Record<
     proofRoute: '/investors',
     proofLabel: 'Open 10-Competitor Absorption Matrix (/investors)',
   },
+  global_saas: {
+    labelEn: 'vs. Global Precision SaaS',
+    labelTe: 'గ్లోబల్ అగ్రి-సాస్ (FieldView/John Deere)',
+    category: 'Row-crop Western SaaS (Climate FieldView, John Deere Ops Center, Indigo Ag)',
+    whereTheyStopEn:
+      'Built for 500-acre mechanized US/EU farms with tractor CAN-bus telemetry—zero vernacular voice UI, zero 10 km village cold vaults, and no smallholder working-capital or anti-glut coordination.',
+    whereTheyStopTe:
+      'అమెరికా/యూరప్ పెద్ద పొలాల కోసం తయారైనవి—భారతీయ 2-ఎకరాల రైతులకు స్థానిక భాష, కోల్డ్ స్టోరేజ్ లేదా తక్షణ WHR రుణ వ్యవస్థ అందులో ఉండవు.',
+    riceWedgeEn:
+      'RICE combines world-grade OGC GeoJSON, Verra VM0042 carbon dMRV, and EU EUDR polygon compliance with Offline-First PWA, 5 Indian languages, Nash cluster routing, and T+0 UPI settlement.',
+    riceWedgeTe:
+      'RICE ప్రపంచ స్థాయి EUDR, OGC GeoJSON మరియు కార్బన్ dMRV ప్రమాణాలను 5 భారతీయ భాషలు, కోల్డ్ చైన్ మరియు T+0 UPI తో అందిస్తుంది.',
+    proofRoute: '/mcp',
+    proofLabel: 'Inspect Global Standards & 60 MCP Engines (/mcp)',
+  },
 };
 
 function CellStatus({ state }: { state: 'yes' | 'partial' | 'no' }) {
@@ -292,6 +307,7 @@ export default function CompetitivePositioningSection() {
                   <button
                     key={key}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => setActiveCard(key)}
                     className={`cursor-pointer rounded-lg px-3 py-1.5 font-mono text-xs font-medium transition-colors ${
                       selected
@@ -308,7 +324,7 @@ export default function CompetitivePositioningSection() {
 
           <div className="mt-5 grid gap-5 md:grid-cols-2">
             <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                 Alternative Category · {card.category}
               </div>
               <h3 className="mt-2 text-base font-semibold text-slate-900">

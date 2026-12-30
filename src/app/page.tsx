@@ -74,7 +74,7 @@ export default function HomePage() {
             </Link>
             <Link href="/mcp" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50">
               <Cpu className="h-3 w-3 text-indigo-700" aria-hidden="true" />
-              <span>AI / MCP (57)</span>
+              <span>AI / MCP (60)</span>
             </Link>
             <Link href="/investors" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-[#0A3B1E] px-2.5 py-1 font-bold text-white hover:bg-[#082d17]">
               <span>Investor &amp; Tech Room</span>

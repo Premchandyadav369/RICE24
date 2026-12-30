@@ -303,7 +303,7 @@ export default function HeroSection() {
               inputs={[
                 { label: 'Active State', value: activePlot.state },
                 { label: 'Commodity', value: activePlot.crop },
-                { label: 'MCP Free / Pro', value: `${liveStats?.inventory.freeToolsCount ?? 27} Free / 30 Pro` },
+                { label: 'MCP Free / Pro', value: `${liveStats?.inventory.freeToolsCount ?? 28} Free / ${(liveStats?.inventory.mcpToolsCount ?? 60) - (liveStats?.inventory.freeToolsCount ?? 28)} Pro` },
                 { label: 'Supabase Vaults', value: liveStats?.supabase.connected ? `${liveStats.supabase.chambersCount} synced` : 'Connecting...' },
               ]}
               source="data.gov.in AGMARKNET, Open-Meteo NWP, Mumbai Supabase Postgres, & src/lib/rice-mcp-engine.ts"
@@ -356,7 +356,7 @@ export default function HeroSection() {
                 {extraCopy.kpiMcp}
               </div>
               <div className="mt-1 font-mono text-2xl font-semibold text-white tabular-nums">
-                {liveStats?.inventory.mcpToolsCount ?? 57} Tools
+                {liveStats?.inventory.mcpToolsCount ?? 60} Tools
               </div>
               <div className="mt-0.5 text-[11px] text-slate-100">
                 {liveStats ? `Live API · ${liveStats.latencyMs} ms` : 'Weather, Soil & Mandi'}

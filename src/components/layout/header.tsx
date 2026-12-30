@@ -24,7 +24,7 @@ export default function Header() {
     { href: '/app', match: '/app', label: copy.nav.superApp, badge: 'app' as const },
     { href: '/investors', match: '/investors', label: copy.nav.investors, badge: null },
     { href: '/digital-twin', match: '/digital-twin', label: copy.nav.digitalTwin, badge: 'live' as const },
-    { href: '/mcp', match: '/mcp', label: copy.nav.mcp, badge: '57' as const },
+    { href: '/mcp', match: '/mcp', label: copy.nav.mcp, badge: '60' as const },
     { href: '/#team', match: '/#team', label: copy.nav.team, badge: null },
   ];
 
@@ -83,9 +83,9 @@ export default function Header() {
                 {link.badge === 'live' && (
                   <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-600 animate-pulse" aria-hidden="true" />
                 )}
-                {link.badge === '57' && (
+                {link.badge === '60' && (
                   <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-[#0A3B1E]">
-                    57
+                    60
                   </span>
                 )}
               </Link>

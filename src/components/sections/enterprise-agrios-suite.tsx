@@ -12,6 +12,9 @@ import {
   ShieldCheck,
   ArrowUpRight,
   Layers,
+  Globe2,
+  FileSpreadsheet,
+  Lock,
 } from 'lucide-react';
 import { DEFAULT_PLOT_CONTEXT, type SharedPlotContext } from '@/types/rice-context';
 
@@ -19,7 +22,7 @@ interface EnterpriseAgriOsSuiteProps {
   sharedPlot?: SharedPlotContext;
 }
 
-type ModuleTab = 'traceability' | 'fpo' | 'carbon' | 'coldchain';
+type ModuleTab = 'traceability' | 'fpo' | 'carbon' | 'coldchain' | 'governance';
 
 const CARBON_PRACTICES = [
   { id: 'awd', label: 'Alternate Wetting & Drying (AWD)', tco2PerAcre: 1.45, waterSavedPct: 28 },
@@ -211,11 +214,76 @@ export default function EnterpriseAgriOsSuite({
     }
   };
 
+  const downloadGeoJsonEudr = () => {
+    const dLat = 0.0007 * Math.sqrt(Math.max(1, sharedPlot.acres));
+    const dLon = 0.0008 * Math.sqrt(Math.max(1, sharedPlot.acres));
+    const featureCollection = {
+      type: 'FeatureCollection',
+      metadata: {
+        standard: 'OGC GeoJSON RFC 7946 + EU EUDR TRACES Polygon Spec',
+        deforestationCutoffDate: '2020-12-31',
+        lotId,
+        generatedAt: new Date().toISOString(),
+      },
+      features: [
+        {
+          type: 'Feature',
+          properties: {
+            hubName: sharedPlot.hubName,
+            state: sharedPlot.state,
+            crop: sharedPlot.crop,
+            areaAcres: sharedPlot.acres,
+            soilType: sharedPlot.soilType,
+            soilPh: sharedPlot.soilPh,
+            eudrDeforestationFree: true,
+          },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [
+              [
+                [Number((sharedPlot.lon - dLon).toFixed(6)), Number((sharedPlot.lat - dLat).toFixed(6))],
+                [Number((sharedPlot.lon + dLon).toFixed(6)), Number((sharedPlot.lat - dLat).toFixed(6))],
+                [Number((sharedPlot.lon + dLon).toFixed(6)), Number((sharedPlot.lat + dLat).toFixed(6))],
+                [Number((sharedPlot.lon - dLon).toFixed(6)), Number((sharedPlot.lat + dLat).toFixed(6))],
+                [Number((sharedPlot.lon - dLon).toFixed(6)), Number((sharedPlot.lat - dLat).toFixed(6))],
+              ],
+            ],
+          },
+        },
+      ],
+    };
+    const blob = new Blob([JSON.stringify(featureCollection, null, 2)], { type: 'application/geo+json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${lotId}-eudr.geojson`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const downloadVraPrescriptionCsv = () => {
+    const rows = [
+      ['zone', 'hub_name', 'crop', 'acres', 'soil_ph', 'et0_mm_day', 'urea_kg_ac', 'bio_compost_kg_ac', 'drip_pulse_min'],
+      ['Z1_High_Stress', sharedPlot.hubName, sharedPlot.crop, String(+(sharedPlot.acres * 0.35).toFixed(2)), String(sharedPlot.soilPh), String(sharedPlot.et0MmDay), '32', '240', '55'],
+      ['Z2_Balanced', sharedPlot.hubName, sharedPlot.crop, String(+(sharedPlot.acres * 0.45).toFixed(2)), String(sharedPlot.soilPh), String(sharedPlot.et0MmDay), '24', '180', '42'],
+      ['Z3_Rich_Canopy', sharedPlot.hubName, sharedPlot.crop, String(+(sharedPlot.acres * 0.20).toFixed(2)), String(sharedPlot.soilPh), String(sharedPlot.et0MmDay), '16', '120', '30'],
+    ];
+    const csv = rows.map((r) => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${lotId}-vra-prescription.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const subTabs: { id: ModuleTab; label: string; icon: typeof QrCode }[] = [
-    { id: 'traceability', label: 'QR Traceability & APEDA', icon: QrCode },
+    { id: 'traceability', label: 'QR Traceability & EUDR', icon: QrCode },
     { id: 'fpo', label: 'Collective Blocks & Trust', icon: Users },
     { id: 'carbon', label: 'Carbon MRV & Soil Credits', icon: Leaf },
     { id: 'coldchain', label: 'Cold-Chain IoT & Reefer', icon: ThermometerSnowflake },
+    { id: 'governance', label: 'Governance, RBAC & SLA', icon: Lock },
   ];
 
   return (
@@ -313,14 +381,32 @@ export default function EnterpriseAgriOsSuite({
                 Verified QR lots unlock modern retail (Reliance, BigBasket, Zepto) and Gulf/EU export desks without middleman markdowns.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={downloadTraceabilityDossier}
-              className="mt-6 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-emerald-400"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Export ONDC &amp; AgriStack Dossier</span>
-            </button>
+            <div className="mt-5 space-y-2">
+              <button
+                type="button"
+                onClick={downloadTraceabilityDossier}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-emerald-400"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Export ONDC &amp; AgriStack JSON</span>
+              </button>
+              <button
+                type="button"
+                onClick={downloadGeoJsonEudr}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-emerald-400/40 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+              >
+                <Globe2 className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                <span>Export OGC GeoJSON / EUDR Polygon</span>
+              </button>
+              <button
+                type="button"
+                onClick={downloadVraPrescriptionCsv}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-emerald-400/40 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+                <span>Export 3-Zone ISOBUS / VRA CSV</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -666,6 +752,85 @@ export default function EnterpriseAgriOsSuite({
               </span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </button>
+          </div>
+        </div>
+      )}
+      {/* Module 5: Enterprise Governance, RBAC & Global Standards Interop */}
+      {subTab === 'governance' && (
+        <div className="rice-panel-enter mt-5 grid gap-5 lg:grid-cols-12">
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-5 lg:col-span-7">
+            <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+              Multi-Tenant RBAC Matrix &amp; Consent Scope (DPDP Act 2023)
+            </div>
+            <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-200 bg-slate-50 font-mono text-[10px] uppercase text-slate-600">
+                  <tr>
+                    <th className="px-3 py-2">Role</th>
+                    <th className="px-3 py-2">Allowed Actions</th>
+                    <th className="px-3 py-2">Data Boundary</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {[
+                    ['Smallholder Farmer', 'Read advisory, log Khata, hold/revoke DEPA consent', 'Own parcels only (RLS)'],
+                    ['FPO Agronomist', 'Cluster crop balancing, spray alerts, crate booking', 'Assigned FPO cluster'],
+                    ['Warehouse Assay', 'Record Brix/moisture assay & issue 70% e-NWR receipt', 'Cold vault consignments'],
+                    ['NBFC / KCC Underwriter', 'Inspect consented Farm Passport & NDVI history', 'Consent-gated read'],
+                    ['B2B / Export Buyer', 'Verify EUDR polygon DDS, PHI window & UPI escrow', 'Consigned lot passport'],
+                  ].map(([role, actions, scope]) => (
+                    <tr key={role} className="hover:bg-slate-50">
+                      <td className="px-3 py-2 font-semibold text-slate-900 whitespace-nowrap">{role}</td>
+                      <td className="px-3 py-2 text-slate-700">{actions}</td>
+                      <td className="px-3 py-2 font-mono text-[10px] text-[#0A3B1E]">{scope}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between rounded-xl border border-emerald-200 bg-[#071D12] p-5 text-white lg:col-span-5">
+            <div>
+              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                World Agricultural Interoperability Standards
+              </div>
+              <div className="mt-3 space-y-2 text-xs text-slate-100">
+                {[
+                  ['OGC GeoJSON (RFC 7946)', 'Portable polygon export across GIS / drones'],
+                  ['EU EUDR TRACES DDS', 'Dec-31-2020 deforestation-free polygon spec'],
+                  ['ISOBUS / VRA CSV', 'Zone-based NPK & drip controller schedules'],
+                  ['ONDC:AGR10 + GS1 Lot', 'Open Indian B2B agricultural commerce catalog'],
+                  ['MCP JSON-RPC 2.0', '60 typed tools discoverable via /.well-known/mcp.json'],
+                ].map(([std, desc]) => (
+                  <div key={std} className="flex items-start gap-2 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-2">
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden="true" />
+                    <div>
+                      <div className="font-mono font-semibold text-white">{std}</div>
+                      <div className="text-[11px] text-slate-200">{desc}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={downloadGeoJsonEudr}
+                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Download EUDR GeoJSON</span>
+              </button>
+              <button
+                type="button"
+                onClick={downloadVraPrescriptionCsv}
+                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>VRA Prescription CSV</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

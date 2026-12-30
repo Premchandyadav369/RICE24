@@ -39,11 +39,11 @@ export function FlywheelAndMoatsSection() {
       metric: '49 Agronomy Protocols',
       detail: 'More local observations calibrate our irrigation ET₀, biological IPM thresholds, and yield predictions per mandal.',
     },
-    {
+  {
       step: '04',
-      title: 'Higher Net Realization',
-      metric: '+19% Farmer Income',
-      detail: 'Farmers cut chemical spend by 28% and avoid harvest-peak price crashes using RICE micro-cold rooms and APMC routing.',
+      title: 'Targeted Net Uplift',
+      metric: '+19% Target Income',
+      detail: 'Designed to cut chemical spend by 28% and avoid harvest-peak price crashes using RICE micro-cold rooms and APMC routing.',
     },
     {
       step: '05',
@@ -493,38 +493,45 @@ export function TrustAndRoadmapSection() {
         {/* Trust & Data Governance */}
         <div className="grid gap-8 rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-[#071D15] via-[#091912] to-[#081A2B] p-6 text-white sm:p-8 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-sky-400">
-              <ShieldCheck className="h-4 w-4" />
-              <span>Trust &amp; Data Governance</span>
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-sky-300">
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              <span>Enterprise Trust &amp; Global Compliance</span>
             </div>
             <h3 className="mt-2 text-2xl font-semibold tracking-tight text-white">
-              Consent-first farmer data and explainable agronomy.
+              Consent-first farmer data, open agricultural standards, and explainable AI.
             </h3>
-            <p className="mt-3 text-sm leading-relaxed text-zinc-300">
-              Every recommendation shows its confidence, weather/satellite timestamp, and biological rationale—never black-box guesswork.
+            <p className="mt-3 text-sm leading-relaxed text-slate-200">
+              Every recommendation shows its confidence, weather/satellite timestamp, and biological rationale—aligned with DPDP Act 2023, AgriStack DEPA, OGC GeoJSON, EU EUDR, and MCP JSON-RPC 2.0.
             </p>
+            <div className="mt-4 flex flex-wrap gap-1.5 font-mono text-[10px] text-emerald-200">
+              {['DPDP Act 2023', 'AgriStack UFSI', 'EU EUDR TRACES', 'Verra VM0042', 'ONDC:AGR10', 'MCP JSON-RPC 2.0'].map((std) => (
+                <span key={std} className="rounded-md border border-emerald-400/30 bg-emerald-950/60 px-2 py-0.5">
+                  {std}
+                </span>
+              ))}
+            </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3 lg:col-span-7">
-            <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
-              <Lock className="h-4 w-4 text-emerald-400" />
-              <div className="mt-2 text-sm font-semibold">Farmer Ownership</div>
-              <p className="mt-1 text-xs text-zinc-400">
-                Explicit consent required before sharing plot passports with NBFCs or buyers.
+            <div className="rounded-xl border border-white/15 bg-white/[0.05] p-4">
+              <Lock className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+              <div className="mt-2 text-sm font-semibold text-white">Row-Level Sovereignty</div>
+              <p className="mt-1 text-xs leading-relaxed text-slate-200">
+                Supabase Postgres RLS (ap-south-1) + explicit farmer consent required before sharing plot passports with NBFCs or buyers.
               </p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
-              <Cpu className="h-4 w-4 text-sky-400" />
-              <div className="mt-2 text-sm font-semibold">Grounded AI</div>
-              <p className="mt-1 text-xs text-zinc-400">
-                Groq LPU (gpt-oss-120b / qwen3.8), Whisper &amp; s4ag rules retrieve live weather/soil before advising.
+            <div className="rounded-xl border border-white/15 bg-white/[0.05] p-4">
+              <Cpu className="h-4 w-4 text-sky-300" aria-hidden="true" />
+              <div className="mt-2 text-sm font-semibold text-white">Audited Tooling</div>
+              <p className="mt-1 text-xs leading-relaxed text-slate-200">
+                60 deterministic MCP tools retrieve live Open-Meteo, NASA POWER, SoilGrids, and AGMARKNET facts before AI responds.
               </p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
-              <CheckCircle2 className="h-4 w-4 text-amber-400" />
-              <div className="mt-2 text-sm font-semibold">Latency Transparency</div>
-              <p className="mt-1 text-xs text-zinc-400">
-                Live feeds, near-real-time satellite passes, and reference benchmarks clearly labeled.
+            <div className="rounded-xl border border-white/15 bg-white/[0.05] p-4">
+              <CheckCircle2 className="h-4 w-4 text-amber-300" aria-hidden="true" />
+              <div className="mt-2 text-sm font-semibold text-white">Latency Transparency</div>
+              <p className="mt-1 text-xs leading-relaxed text-slate-200">
+                Live feeds, near-real-time satellite passes, and curated ICAR benchmark models are explicitly tagged across the UI.
               </p>
             </div>
           </div>

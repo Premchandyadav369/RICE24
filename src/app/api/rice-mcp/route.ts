@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { FREE_COMMUNITY_TOOLS } from '@/lib/mcp-license';
 import { getEnvKey } from '@/lib/env';
 import { hydrateStoreFromSupabase } from '@/lib/rice-persistent-store';
 import {
@@ -64,12 +65,16 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     service: 'rice-mcp-studio-gateway',
-    version: '1.2.0',
+    version: '1.3.0',
+    protocol_versions: ['2025-11-25', '2025-03-26', '2024-11-05'],
     engine: upstreamHealthy ? 'rice-mcp-upstream' : 'nextjs-serverless-mirror',
     upstream_configured: Boolean(upstreamUrl),
     upstream_healthy: upstreamHealthy,
     tools_count: RICE_MCP_TOOLS.length,
+    free_tools_count: FREE_COMMUNITY_TOOLS.size,
+    pro_tools_count: Math.max(0, RICE_MCP_TOOLS.length - FREE_COMMUNITY_TOOLS.size),
     resources_count: RICE_MCP_RESOURCES.length,
+    resource_templates_count: 3,
     prompts_count: RICE_MCP_PROMPTS.length,
     tools: RICE_MCP_TOOLS,
     resources: RICE_MCP_RESOURCES,

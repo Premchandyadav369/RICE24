@@ -64,7 +64,7 @@ export default function AboutPage() {
             </Link>
             <Link href="/mcp" className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-4 py-2 font-semibold text-slate-800 hover:bg-slate-50">
               <Cpu className="h-3.5 w-3.5 text-indigo-700" />
-              <span>Explore RICE MCP Studio (57 Tools)</span>
+              <span>Explore RICE MCP Studio (60 Tools)</span>
             </Link>
             <Link href="/investors" className="rounded-lg border border-slate-200 px-4 py-2 font-semibold text-slate-800 hover:bg-slate-50">
               Investor Data Room

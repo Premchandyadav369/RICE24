@@ -27,7 +27,7 @@ export default function MobileSuperAppPage() {
             </Link>
             <Link href="/mcp" className="inline-flex items-center gap-1 hover:text-[#0A3B1E]">
               <Cpu className="h-3.5 w-3.5 text-indigo-700" />
-              RICE MCP Studio (57)
+              RICE MCP Studio (60)
             </Link>
             <Link href="/investors" className="inline-flex items-center gap-1 font-semibold text-[#0A3B1E] hover:underline">
               <TrendingUp className="h-3.5 w-3.5 text-amber-600" />

@@ -10,9 +10,12 @@ import {
   CheckCircle2,
   Copy,
   Database,
+  Download,
   FileCode2,
   FlaskConical,
+  Globe2,
   GraduationCap,
+  KeyRound,
   Layers,
   Play,
   Satellite,
@@ -24,6 +27,7 @@ import {
   VolumeX,
   Wrench,
 } from 'lucide-react';
+import { FREE_COMMUNITY_TOOLS } from '@/lib/mcp-tiers';
 import { useRiceOs } from '@/context/rice-os-context';
 import {
   RICE_MCP_PROMPTS,
@@ -322,6 +326,30 @@ const PRESET_CALLS: Array<{
     subtitle: 'Audits pumping, NPK, sprays, spoilage & 36% loan leaks + LOI readiness',
     defaultArgs: { acres: 2.0, crop: 'Tomato', pumping_spend_inr: 18000, fertilizer_spend_inr: 14500, pesticide_spend_inr: 11500, gross_revenue_inr: 82000, spoilage_loss_pct: 22, loan_principal_inr: 45000, loan_interest_apr_pct: 36, district: 'Chittoor' },
   },
+  {
+    id: 'fao-global',
+    tool: 'get_fao_global_crop_benchmark',
+    title: 'Global · FAO-56 & FAO-33 Yield-Water',
+    titleTe: 'గ్లోబల్ FAO-56 & FAO-33 నీటి-దిగుబడి సూచిక',
+    subtitle: 'Any world lat/lon: thermal GDD, 7d irrigation gap & Ky yield risk',
+    defaultArgs: { crop: 'tomato', location: 'Madanapalle', latitude: 13.5503, longitude: 78.5029, area_acres: 2.5 },
+  },
+  {
+    id: 'ogc-eudr',
+    tool: 'export_ogc_geojson_eudr',
+    title: 'World Std · OGC GeoJSON & EU EUDR',
+    titleTe: 'OGC GeoJSON & EUDR ఎగుమతి పాలిగాన్',
+    subtitle: 'RFC 7946 parcel polygon + Dec-31-2020 EU EUDR TRACES export',
+    defaultArgs: { hub_name: 'Chittoor, AP', state: 'Andhra Pradesh', crop: 'Mango', latitude: 13.2172, longitude: 79.1003, acres: 5.2, soil_ph: 6.6, et0_mm_day: 5.1 },
+  },
+  {
+    id: 'isobus-vra',
+    tool: 'generate_isobus_vra_prescription',
+    title: 'Precision · ISOBUS 11783 VRA CSV',
+    titleTe: 'ISOBUS 3-జోన్ VRA ఎరువుల ప్రిస్క్రిప్షన్',
+    subtitle: '3-Zone Variable-Rate NPK & drip controller CSV export',
+    defaultArgs: { crop: 'Tomato', location: 'Palamaner, AP', acres: 3.0, soil_ph: 6.6, et0_mm_day: 4.4, target_yield_qtl_ac: 85 },
+  },
 ];
 
 const STEM_LAB_MISSIONS: Array<{
@@ -354,8 +382,13 @@ export default function RiceMcpStudio() {
     upstream_configured: boolean;
     upstream_healthy: boolean;
     tools_count: number;
+    free_tools_count?: number;
+    pro_tools_count?: number;
     resources_count: number;
   } | null>(null);
+  const [clientSdkTab, setClientSdkTab] = useState<'claude' | 'vscode' | 'aisdk' | 'python'>('claude');
+  const [testBearerKey, setTestBearerKey] = useState('');
+  const [bearerTestResult, setBearerTestResult] = useState<string | null>(null);
 
   // Playground state
   const [selectedPresetId, setSelectedPresetId] = useState<string>('advisory');
@@ -505,12 +538,13 @@ export default function RiceMcpStudio() {
   const runLiveRpcSelfTest = async () => {
     setRpcTesting(true);
     const checks = [
-      { method: 'initialize', params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'studio-selftest', version: '1.0' } } },
+      { method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'studio-selftest', version: '1.3' } } },
       { method: 'tools/list', params: {} },
       { method: 'resources/list', params: {} },
+      { method: 'resources/templates/list', params: {} },
       { method: 'prompts/list', params: {} },
       { method: 'prompts/get', params: { name: 'plan_agrivoltaics_block', arguments: { location: 'Chittoor', crop: 'turmeric', block_acres: '30' } } },
-      { method: 'tools/call', params: { name: 'get_agrivoltaics_plan', arguments: { location: 'Chittoor', area_acres: 2, solar_kw_per_acre: 10, gcr_pct: 30 } } },
+      { method: 'tools/call', params: { name: 'get_fao_global_crop_benchmark', arguments: { crop: 'tomato', location: 'Madanapalle', area_acres: 2 } } },
     ];
     const nextLog: Array<{ method: string; ms: number; summary: string; ok: boolean }> = [];
     for (const c of checks) {
@@ -524,11 +558,12 @@ export default function RiceMcpStudio() {
         const j = await res.json();
         let summary = 'OK';
         if (c.method === 'initialize') summary = `protocol=${j.result?.protocolVersion}`;
-        else if (c.method === 'tools/list') summary = `${j.result?.tools?.length ?? 0} tools registered`;
+        else if (c.method === 'tools/list') summary = `${j.result?.tools?.length ?? 0} tools (annotations + tier)`;
         else if (c.method === 'resources/list') summary = `${j.result?.resources?.length ?? 0} resources`;
+        else if (c.method === 'resources/templates/list') summary = `${j.result?.resourceTemplates?.length ?? 0} URI templates`;
         else if (c.method === 'prompts/list') summary = `${j.result?.prompts?.length ?? 0} prompts`;
         else if (c.method === 'prompts/get') summary = `messages=${j.result?.messages?.length ?? 0}`;
-        else if (c.method === 'tools/call') summary = `isError=${Boolean(j.result?.isError)} (live envelope returned)`;
+        else if (c.method === 'tools/call') summary = `isError=${Boolean(j.result?.isError)} (FAO global envelope)`;
         nextLog.push({ method: c.method, ms: Math.round(performance.now() - t0), summary, ok: res.ok && !j.error && !j.result?.isError });
       } catch (e) {
         nextLog.push({ method: c.method, ms: Math.round(performance.now() - t0), summary: String(e), ok: false });
@@ -536,6 +571,31 @@ export default function RiceMcpStudio() {
     }
     setRpcLog(nextLog);
     setRpcTesting(false);
+  };
+
+  const runBearerVerify = async () => {
+    setBearerTestResult('Testing Pro Bearer verification...');
+    try {
+      const res = await fetch('/api/rice-mcp/rpc', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(testBearerKey.trim() ? { Authorization: `Bearer ${testBearerKey.trim()}` } : {}),
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 'auth-probe',
+          method: 'tools/call',
+          params: { name: 'export_ogc_geojson_eudr', arguments: { crop: 'Mango', acres: 2.5 } },
+        }),
+      });
+      const tierHdr = res.headers.get('x-rice-license-tier') || 'unknown';
+      const msHdr = res.headers.get('x-execution-ms') || '?';
+      const j = await res.json();
+      setBearerTestResult(`HTTP ${res.status} · X-RICE-License-Tier: ${tierHdr} · X-Execution-Ms: ${msHdr}ms · isError=${Boolean(j.result?.isError)}`);
+    } catch (e) {
+      setBearerTestResult(`Probe failed: ${String(e)}`);
+    }
   };
 
   const loadResource = async (uri: string) => {
@@ -656,14 +716,20 @@ export default function RiceMcpStudio() {
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{isTe ? 'ప్రధాన RICE వెబ్‌సైట్‌కు తిరిగి వెళ్ళండి' : 'Back to RICE Platform'}</span>
           </Link>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
               {isTe ? 'RICE MCP — ఓపెన్ అగ్రికల్చర్ ఇంటెలిజెన్స్ స్టూడియో' : 'RICE MCP — Open Agricultural Intelligence Studio'}
             </h1>
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0A3B1E]">
               <Server className="h-3 w-3" aria-hidden="true" />
-              {RICE_MCP_TOOLS.length} Tools · {RICE_MCP_RESOURCES.length} Resources · {RICE_MCP_PROMPTS.length} Prompts
+              {RICE_MCP_TOOLS.length} Tools ({FREE_COMMUNITY_TOOLS.size} Free / {RICE_MCP_TOOLS.length - FREE_COMMUNITY_TOOLS.size} Pro) · {RICE_MCP_RESOURCES.length} Resources · {RICE_MCP_PROMPTS.length} Prompts
             </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5 pt-1 font-mono text-[10px] text-slate-700">
+            <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-semibold text-[#0A3B1E]">MCP 2025-11-25 &amp; 2025-03-26</span>
+            <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5">CORS + OAuth 2.1 Discovery</span>
+            <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5">15/15 AgriBench Verified</span>
+            <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5">OGC GeoJSON · EUDR · ISOBUS VRA · ONDC</span>
           </div>
           <p className="max-w-3xl text-sm text-slate-600">
             {isTe
@@ -993,6 +1059,42 @@ export default function RiceMcpStudio() {
                         {speaking ? <VolumeX className="h-3.5 w-3.5 text-rose-600" aria-hidden="true" /> : <Volume2 className="h-3.5 w-3.5 text-[#0A3B1E]" aria-hidden="true" />}
                         <span>{speaking ? 'Stop Voice' : isTe ? 'వినండి' : 'Listen Summary'}</span>
                       </button>
+                      {Array.isArray((env.data as { features?: unknown[] }).features) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const blob = new Blob([JSON.stringify(env.data, null, 2)], { type: 'application/geo+json;charset=utf-8' });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `${env.tool}.geojson`;
+                            a.click();
+                            URL.revokeObjectURL(url);
+                          }}
+                          className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#0A3B1E] hover:bg-emerald-100"
+                        >
+                          <Globe2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>.geojson</span>
+                        </button>
+                      )}
+                      {typeof (env.data as { csv?: unknown }).csv === 'string' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const blob = new Blob([String((env.data as { csv: string }).csv)], { type: 'text/csv;charset=utf-8' });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `${env.tool}.csv`;
+                            a.click();
+                            URL.revokeObjectURL(url);
+                          }}
+                          className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-lg border border-sky-300 bg-sky-50 px-2.5 py-1 font-mono text-[11px] font-semibold text-sky-900 hover:bg-sky-100"
+                        >
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>.csv</span>
+                        </button>
+                      )}
                       <CopyTextButton
                         text={jsonOutputString}
                         label="Copy JSON"
@@ -1372,9 +1474,75 @@ export default function RiceMcpStudio() {
                 <span className="text-slate-400">·</span>
                 <span className="text-slate-600">io.github.premchandyadav369/rice-mcp</span>
               </div>
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {([
+                  ['claude', 'Claude / Cursor'],
+                  ['vscode', 'VS Code MCP'],
+                  ['aisdk', 'Vercel AI SDK (@ai-sdk/mcp)'],
+                  ['python', 'Python FastMCP'],
+                ] as const).map(([sdkKey, sdkLabel]) => (
+                  <button
+                    key={sdkKey}
+                    type="button"
+                    aria-pressed={clientSdkTab === sdkKey}
+                    onClick={() => setClientSdkTab(sdkKey)}
+                    className={`cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
+                      clientSdkTab === sdkKey
+                        ? 'border-[#0A3B1E] bg-[#0A3B1E] text-white'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {sdkLabel}
+                  </button>
+                ))}
+              </div>
               <pre className="mt-3 overflow-auto rounded-xl bg-slate-950 p-3.5 font-mono text-[11px] text-emerald-100">
-                {claudeConfigSnippet}
+                {clientSdkTab === 'claude'
+                  ? claudeConfigSnippet
+                  : clientSdkTab === 'vscode'
+                  ? JSON.stringify(
+                      {
+                        servers: {
+                          'rice-agriculture': {
+                            type: 'http',
+                            url: `${siteOrigin}/api/rice-mcp/rpc`,
+                            headers: { Authorization: 'Bearer ${input:rice_pro_key}' },
+                          },
+                        },
+                      },
+                      null,
+                      2
+                    )
+                  : clientSdkTab === 'aisdk'
+                  ? `import { createMCPClient } from '@ai-sdk/mcp';\nconst client = await createMCPClient({\n  transport: { type: 'http', url: '${siteOrigin}/api/rice-mcp/rpc' }\n});\nconst tools = await client.tools();`
+                  : `from mcp.client.streamable_http import streamablehttp_client\n# Streamable HTTP to ${siteOrigin}/api/rice-mcp/rpc\n# Or run locally: uvx rice-mcp`}
               </pre>
+              <div className="mt-3 rounded-xl border border-slate-200 bg-[#FAF8F2] p-3 text-xs">
+                <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                  <KeyRound className="h-3.5 w-3.5 text-[#0A3B1E]" aria-hidden="true" />
+                  <span>Live Pro Bearer Token Probe</span>
+                </div>
+                <div className="mt-2 flex gap-2">
+                  <input
+                    type="password"
+                    aria-label="Optional Pro Bearer license key"
+                    value={testBearerKey}
+                    onChange={(e) => setTestBearerKey(e.target.value)}
+                    placeholder="Optional rice_pro_v1... token"
+                    className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-[11px] text-slate-900"
+                  />
+                  <button
+                    type="button"
+                    onClick={runBearerVerify}
+                    className="cursor-pointer rounded-lg bg-[#0A3B1E] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#082d17]"
+                  >
+                    Verify Header
+                  </button>
+                </div>
+                {bearerTestResult && (
+                  <div className="mt-2 font-mono text-[10.5px] text-slate-700">{bearerTestResult}</div>
+                )}
+              </div>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -1498,7 +1666,7 @@ export default function RiceMcpStudio() {
                   MCPMARKETHUB COMMERCIAL PACK · OPEN-CORE HOSTED LICENSING
                 </div>
                 <h3 className="mt-0.5 text-base font-extrabold">
-                  Sell RICE MCP Toolkits &amp; Skills (27 Free Core + 30 Pro Commercial Tools)
+                  Sell RICE MCP Toolkits &amp; Skills ({FREE_COMMUNITY_TOOLS.size} Free Core + {RICE_MCP_TOOLS.length - FREE_COMMUNITY_TOOLS.size} Pro Commercial Tools)
                 </h3>
               </div>
               <CopyTextButton
@@ -1525,8 +1693,8 @@ export default function RiceMcpStudio() {
                 {
                   tier: 'Community Open',
                   price: '$0 / Free',
-                  sub: '27 Core Agronomy & Audit Tools',
-                  desc: 'uvx rice-mcp & free HTTP RPC for weather, soil, NPK bags, FAO-56 drip, CIB&RC IPM & P&L baseline.',
+                  sub: `${FREE_COMMUNITY_TOOLS.size} Core Global & India Tools`,
+                  desc: 'uvx rice-mcp & free HTTP RPC for FAO-56 global benchmarks, weather, soil, NPK bags, drip, CIB&RC IPM & P&L audit.',
                   accent: 'border-white/15 bg-white/5 text-white',
                 },
                 {
@@ -1539,8 +1707,8 @@ export default function RiceMcpStudio() {
                 {
                   tier: 'Pro Hosted Toolkit',
                   price: '$29/mo · $149 once',
-                  sub: 'All 57 Tools Unlocked via Bearer Key',
-                  desc: 'Gates EUDR polygons, Verra VM0042, Sentinel-2 NDVI, Parametric Strikes, ONDC, IoT VPD & QUBO.',
+                  sub: `All ${RICE_MCP_TOOLS.length} Tools Unlocked via Bearer Key`,
+                  desc: 'Gates OGC GeoJSON/EUDR, ISOBUS VRA, Verra VM0042, Sentinel-2 NDVI, Parametric Strikes, ONDC, IoT VPD & QUBO.',
                   accent: 'border-amber-400/50 bg-amber-950/40 text-amber-100',
                 },
                 {

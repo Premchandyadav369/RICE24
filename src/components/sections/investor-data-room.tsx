@@ -291,8 +291,8 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
               </div>
               <div>
                 <div className="font-mono text-[10px] uppercase tracking-widest text-amber-200">Verified Software Stack</div>
-                <div className="mt-1 font-mono text-lg sm:text-xl font-bold text-emerald-300 whitespace-nowrap">57 MCP Tools</div>
-                <div className="text-[11px] text-slate-100">27 Free Community + AgriBench Suite</div>
+                <div className="mt-1 font-mono text-lg sm:text-xl font-bold text-emerald-300 whitespace-nowrap">60 MCP Tools</div>
+                <div className="text-[11px] text-slate-100">28 Free Community + 15/15 AgriBench</div>
               </div>
               <div>
                 <div className="font-mono text-[10px] uppercase tracking-widest text-amber-200">Target LTV : CAC</div>
@@ -356,7 +356,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
             {activeTab === 'memo' && (
               <div className="space-y-6">
                 <div className="rounded-2xl border border-amber-200 bg-[#FAF8F2] px-4 py-3 text-xs text-slate-800">
-                  <strong className="font-semibold text-slate-950">Stage &amp; Evidence Disclosure:</strong> Full-stack software, 57 MCP tools, live AGMARKNET/Open-Meteo/Supabase telemetry, and VIT-AP academic mentorship are verified in production today. Target cluster ARR (₹10.1 Cr GMV / 600 ac) and FPO pilot cashflows reflect modeled design targets pending signed FPO LOIs.
+                  <strong className="font-semibold text-slate-950">Stage &amp; Evidence Disclosure:</strong> Full-stack software, 60 MCP tools, live AGMARKNET/Open-Meteo/Supabase telemetry, and VIT-AP academic mentorship are verified in production today. Target cluster ARR (₹10.1 Cr GMV / 600 ac) and FPO pilot cashflows reflect modeled design targets pending signed FPO LOIs.
                 </div>
                 <div className="grid gap-6 lg:grid-cols-12">
                 <div className="lg:col-span-7 space-y-5">

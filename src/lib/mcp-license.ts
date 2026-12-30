@@ -1,35 +1,8 @@
 import crypto from 'node:crypto';
 import type { NextRequest } from 'next/server';
+import { FREE_COMMUNITY_TOOLS } from '@/lib/mcp-tiers';
 
-export const FREE_COMMUNITY_TOOLS = new Set<string>([
-  'get_weather',
-  'get_rainfall',
-  'get_soil_profile',
-  'analyze_soil',
-  'search_crops',
-  'recommend_crop',
-  'calculate_fertilizer',
-  'get_orchard_fertilizer',
-  'get_irrigation_advice',
-  'get_crop_calendar',
-  'get_pest_disease_risk',
-  'get_cropping_system_advice',
-  'get_mandi_prices',
-  'compare_commodities',
-  'compare_markets_net_profit',
-  'calculate_farm_profit',
-  'find_schemes',
-  'get_agri_advisory',
-  'get_spray_and_air_quality',
-  'diagnose_crop_symptoms',
-  'ask_rice_agent',
-  'detect_pest_and_disease',
-  'get_cibrc_ipm_schedule',
-  'audit_farmer_baseline_pnl',
-  'register_farm',
-  'log_farm_event',
-  'get_farm_twin_status',
-]);
+export { FREE_COMMUNITY_TOOLS };
 
 export type LicenseTier = 'community_free' | 'pro' | 'enterprise';
 
