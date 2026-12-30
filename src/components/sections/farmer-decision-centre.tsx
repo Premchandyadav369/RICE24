@@ -24,6 +24,7 @@ import {
   FlaskConical,
 } from 'lucide-react';
 import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
+import { ExplainPopover } from '@/components/ui/explain-popover';
 import { useToast } from '@/hooks/use-toast';
 
 interface SpraySlot {
@@ -542,12 +543,23 @@ export default function FarmerDecisionCentre({
           <div>
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 rounded-md bg-sky-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-900">
-                <Droplets className="h-3 w-3 text-sky-600" />
+                <Droplets className="h-3 w-3 text-sky-600" aria-hidden="true" />
                 1. PLOT &amp; IRRIGATION
               </span>
-              <span className="font-mono text-[10px] text-slate-500">
-                ET₀ {activePlot.et0MmDay}mm · 5d {activePlot.rain5dMm}mm
-              </span>
+              <ExplainPopover
+                buttonLabel="Formula"
+                title="FAO-56 Smart Irrigation Sizing"
+                confidence="ICAR / Govt Formula"
+                meaning="Computes net daily water demand per acre by adjusting reference evapotranspiration (ET0) for crop canopy factor (0.95) minus effective 5-day rainfall, scaled by 90% drip efficiency."
+                formula="Liters/day = max(0.5, ET0 × 0.95 - (Rain5d/5 × 0.75)) × 4046.86 / 0.90 × Acres"
+                inputs={[
+                  { label: 'Plot Size', value: `${activePlot.acres} ac` },
+                  { label: 'ET₀ Demand', value: `${activePlot.et0MmDay} mm/d` },
+                  { label: '5-Day Rain', value: `${activePlot.rain5dMm} mm` },
+                  { label: 'Soil Moisture', value: `${telemetry.soilMoisturePct}%` },
+                ]}
+                source="FAO Irrigation Paper 56 + Open-Meteo NWP + Active Plot Telemetry"
+              />
             </div>
             <h4 className="mt-2.5 text-sm font-semibold text-slate-950">{decisions.irrigationVerdict}</h4>
             <p className="mt-1 text-xs text-slate-600">
@@ -583,10 +595,21 @@ export default function FarmerDecisionCentre({
                   decisions.spraySafeNow ? 'bg-emerald-50 text-emerald-900' : 'bg-amber-50 text-amber-900'
                 }`}
               >
-                <CloudRain className="h-3 w-3" />
+                <CloudRain className="h-3 w-3" aria-hidden="true" />
                 2. SPRAY &amp; LEAF AI
               </span>
-              <span className="font-mono text-[10px] text-slate-500">{spraySource}</span>
+              <ExplainPopover
+                buttonLabel="Rules"
+                title="Spray Drift & Blight Risk Rules"
+                confidence="Live API"
+                meaning="Prevents chemical spray wash-off and drift waste by gating applications on calm wind speed, low rain probability, and safe relative humidity thresholds."
+                formula="Optimal Window if Hourly Status = optimal (Wind <= 15 km/h & Rain <= 20%) | Blight Alert if RH >= 75% or 5d Rain >= 25mm"
+                inputs={[
+                  { label: 'Temp / RH', value: `${telemetry.temperatureC}°C / ${telemetry.humidityPct}%` },
+                  { label: 'Feed', value: spraySource },
+                ]}
+                source="Open-Meteo Hourly Forecast (/api/spray-window)"
+              />
             </div>
             <h4 className="mt-2.5 text-sm font-semibold text-slate-950">{decisions.sprayVerdict}</h4>
             <p className="mt-1 text-xs text-slate-600">
@@ -654,12 +677,23 @@ export default function FarmerDecisionCentre({
           <div>
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-900">
-                <TrendingUp className="h-3 w-3 text-emerald-700" />
+                <TrendingUp className="h-3 w-3 text-emerald-700" aria-hidden="true" />
                 4. MANDI vs COLD WHR
               </span>
-              <span className="truncate font-mono text-[10px] text-slate-500" title={mandiSource}>
-                {mandiSource}
-              </span>
+              <ExplainPopover
+                buttonLabel="Why Hold?"
+                title="Spot Mandi vs. Cold-Store WHR Decision"
+                confidence="Live API"
+                meaning="Compares immediate transport-deducted local sale net price against holding graded produce in a 10 km solar cold room and unlocking 70% Day-1 WHR credit."
+                formula="WHR Cash = Cold Buffer Quintals × Modal × 1.18 (Grade Hold) × 70% LTV | Hold triggered when distant net spread < ₹350/q"
+                inputs={[
+                  { label: 'Local Net', value: `₹${decisions.localNetPerQ}/q` },
+                  { label: 'Peak Net', value: `₹${decisions.targetNetPerQ}/q` },
+                  { label: 'Cold Buffer', value: `${derived.coldBufferQuintals} q` },
+                  { label: '70% WHR', value: `₹${derived.whrUnlockedInr.toLocaleString('en-IN')}` },
+                ]}
+                source={`${mandiSource} + WDRA 70% LTV Credit Norms`}
+              />
             </div>
             <h4 className="mt-2.5 text-sm font-semibold text-slate-950">{decisions.marketVerdict}</h4>
             <p className="mt-1 text-xs text-slate-600">

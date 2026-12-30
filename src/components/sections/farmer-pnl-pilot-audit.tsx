@@ -19,6 +19,7 @@ import {
   FertilizerBagIcon,
   PattaTitleLockSeal,
 } from '@/components/icons/agri-pictograms';
+import { ExplainPopover } from '@/components/ui/explain-popover';
 import { useRiceOs } from '@/context/rice-os-context';
 
 interface CropAgriBaseline {
@@ -656,9 +657,27 @@ export function FarmerPnlPilotAudit() {
 
         <div className="lg:col-span-5 flex flex-col justify-between rounded-2xl border border-slate-200 bg-[#071D12] p-5 text-white">
           <div>
-            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-emerald-300">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider text-emerald-300">
               <span>Audited Baseline vs RICE Pilot</span>
-              <span className="rounded bg-white/10 px-2 py-0.5 text-amber-300">{crop} · {acres} ac</span>
+              <div className="flex items-center gap-1.5">
+                <span className="rounded bg-white/10 px-2 py-0.5 text-amber-300">{crop} · {acres} ac</span>
+                <ExplainPopover
+                  tone="dark"
+                  align="right"
+                  buttonLabel="Math"
+                  title="P&L Recovery & Leakage Math"
+                  confidence="ICAR / Govt Formula"
+                  meaning="Each rupee recovered isolates four measurable farm leaks: cold storage spoilage cut, variable-rate bio-NPK (-28%), FAO-56 pump diesel cut (-35%), and formal 7%/11.5% e-NWR credit vs 36% informal APR."
+                  formula="Uplift = (Gross × (Spoil% - Cold%) + 0.28 × (Fert + Spray) + 0.35 × Pump + Credit Spread) / Acres"
+                  inputs={[
+                    { label: 'Modal Ref', value: `₹${liveMeta.modalPerQ.toLocaleString('en-IN')}/q` },
+                    { label: 'Harvest Est', value: `${audit.estimatedQTotal} q` },
+                    { label: 'MCP Fert MRP', value: `₹${liveMeta.mcpFertMrpInr.toLocaleString('en-IN')}` },
+                    { label: 'Interest Diff', value: `${loanApr}% -> 7%` },
+                  ]}
+                  source={`${liveMeta.sourceTag} + calculate_fertilizer MCP Tool`}
+                />
+              </div>
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3">

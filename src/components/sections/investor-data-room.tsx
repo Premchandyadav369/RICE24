@@ -31,6 +31,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
+import { ExplainPopover } from '@/components/ui/explain-popover';
 import { InvestorVisualFlows } from './investor-visual-flows';
 import { InvestorIcSuite } from './investor-ic-suite';
 import { InvestorAntiglutSlide } from './investor-antiglut-slide';
@@ -220,11 +221,19 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                     ? 'ఇన్వెస్టర్ డేటా రూమ్ • ఇన్‌స్టిట్యూషనల్ పిచ్ బ్రీఫ్'
                     : 'Institutional Investor Data Room & Capital Brief'}
                 </div>
-                <h2 className="mt-3 text-2xl sm:text-4xl font-bold tracking-tight text-white">
-                  {isTe
-                    ? 'భారతీయ చిన్న రైతుల కోసం ఆపరేటింగ్ సిస్టమ్ + ఎనర్జీ + ఫిన్‌టెక్ మోనోపోలీ'
-                    : 'The Rural Acre Operating System: Physical Cold, Clean Energy & Embedded Fintech.'}
-                </h2>
+                {embedded ? (
+                  <h2 className="mt-3 text-2xl sm:text-4xl font-bold tracking-tight text-white">
+                    {isTe
+                      ? 'భారతీయ చిన్న రైతుల కోసం ఆపరేటింగ్ సిస్టమ్ + ఎనర్జీ + ఫిన్‌టెక్ మోనోపోలీ'
+                      : 'The Rural Acre Operating System: Physical Cold, Clean Energy & Embedded Fintech.'}
+                  </h2>
+                ) : (
+                  <h1 className="mt-3 text-2xl sm:text-4xl font-bold tracking-tight text-white">
+                    {isTe
+                      ? 'భారతీయ చిన్న రైతుల కోసం ఆపరేటింగ్ సిస్టమ్ + ఎనర్జీ + ఫిన్‌టెక్ మోనోపోలీ'
+                      : 'The Rural Acre Operating System: Physical Cold, Clean Energy & Embedded Fintech.'}
+                  </h1>
+                )}
                 <p className="mt-2.5 text-sm sm:text-base text-slate-300 leading-relaxed">
                   {isTe
                     ? 'ఒకే 600-ఎకరాల క్లస్టర్‌లో నాలుగు ఆదాయ మార్గాలు — పంట దిగుబడి, సోలార్ కోల్డ్-చైన్, 70% WHR రుణం & కార్బన్ dMRV.'
@@ -253,26 +262,42 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
             </div>
 
             {/* Institutional Proof Strip */}
-            <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5 border-t border-white/10 pt-5">
+            <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5 border-t border-white/15 pt-5">
               <div>
-                <div className="font-mono text-[10px] uppercase tracking-widest text-amber-300">Monetization Lift</div>
+                <div className="flex items-center gap-1.5">
+                  <div className="font-mono text-[10px] uppercase tracking-widest text-amber-200">Monetization Model</div>
+                  <ExplainPopover
+                    tone="dark"
+                    align="left"
+                    buttonLabel="Derive"
+                    title="3.4x–4.2x Embedded Fintech Derivation"
+                    confidence="Simulation Model"
+                    meaning="Pure Agri-SaaS stalls around ₹1,500–₹2,500/farm/yr. Layering T+0 escrow take rate, 70% e-NWR origination spread, cold storage rental, and agrivoltaic micro-grid share targets ₹12,800–₹15,000 net revenue per farm."
+                    formula="Blended Take = 3.6% × ₹10.08 Cr Cluster GMV + Energy Share"
+                    inputs={[
+                      { label: 'Target Cluster', value: '280 farms / 600 ac' },
+                      { label: 'Stage Note', value: 'Pre-pilot target model' },
+                    ]}
+                    source="RICE Unit Economics Modeler + /api/fintech/underwrite"
+                  />
+                </div>
                 <div className="mt-1 font-mono text-xl sm:text-2xl font-bold text-white whitespace-nowrap">3.4x–4.2x</div>
-                <div className="text-[11px] text-slate-300">Embedded Fintech vs Pure SaaS</div>
+                <div className="text-[11px] text-slate-100">Target vs Pure SaaS Baseline</div>
               </div>
               <div>
-                <div className="font-mono text-[10px] uppercase tracking-widest text-amber-300">Cluster Proof</div>
+                <div className="font-mono text-[10px] uppercase tracking-widest text-amber-200">Target Cluster Block</div>
                 <div className="mt-1 font-mono text-xl sm:text-2xl font-bold text-white whitespace-nowrap">280 Farms</div>
-                <div className="text-[11px] text-slate-300">₹10.1 Cr GMV / 600-acre block</div>
+                <div className="text-[11px] text-slate-100">₹10.1 Cr GMV / 600-acre blueprint</div>
               </div>
               <div>
-                <div className="font-mono text-[10px] uppercase tracking-widest text-amber-300">AI Verification</div>
-                <div className="mt-1 font-mono text-lg sm:text-xl font-bold text-emerald-300 whitespace-nowrap">13 / 13 · 52 Tools</div>
-                <div className="text-[11px] text-slate-300">Live AgriBench &amp; MCP Gateway</div>
+                <div className="font-mono text-[10px] uppercase tracking-widest text-amber-200">Verified Software Stack</div>
+                <div className="mt-1 font-mono text-lg sm:text-xl font-bold text-emerald-300 whitespace-nowrap">57 MCP Tools</div>
+                <div className="text-[11px] text-slate-100">27 Free Community + AgriBench Suite</div>
               </div>
               <div>
-                <div className="font-mono text-[10px] uppercase tracking-widest text-amber-300">Unit LTV : CAC</div>
-                <div className="mt-1 font-mono text-xl sm:text-2xl font-bold text-white whitespace-nowrap">6.8x</div>
-                <div className="text-[11px] text-slate-300">&lt;6 mo payback via FPO wedge</div>
+                <div className="font-mono text-[10px] uppercase tracking-widest text-amber-200">Target LTV : CAC</div>
+                <div className="mt-1 font-mono text-xl sm:text-2xl font-bold text-white whitespace-nowrap">6.8x (Est.)</div>
+                <div className="text-[11px] text-slate-100">&lt;6 mo payback via FPO wedge</div>
               </div>
             </div>
           </div>
@@ -329,7 +354,11 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
             {activeTab === 'visuals' && <InvestorVisualFlows />}
 
             {activeTab === 'memo' && (
-              <div className="grid gap-6 lg:grid-cols-12">
+              <div className="space-y-6">
+                <div className="rounded-2xl border border-amber-200 bg-[#FAF8F2] px-4 py-3 text-xs text-slate-800">
+                  <strong className="font-semibold text-slate-950">Stage &amp; Evidence Disclosure:</strong> Full-stack software, 57 MCP tools, live AGMARKNET/Open-Meteo/Supabase telemetry, and VIT-AP academic mentorship are verified in production today. Target cluster ARR (₹10.1 Cr GMV / 600 ac) and FPO pilot cashflows reflect modeled design targets pending signed FPO LOIs.
+                </div>
+                <div className="grid gap-6 lg:grid-cols-12">
                 <div className="lg:col-span-7 space-y-5">
                   <div>
                     <h3 className="text-lg font-bold text-slate-900">
@@ -358,6 +387,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                     </div>
                   </div>
                 </div>
+              </div>
 
                 <div className="lg:col-span-5 rounded-2xl border border-slate-200 bg-slate-950 p-5 text-white">
                   <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-amber-300">

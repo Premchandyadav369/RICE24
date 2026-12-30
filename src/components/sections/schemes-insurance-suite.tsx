@@ -380,10 +380,21 @@ export default function SchemesInsuranceSuite({ sharedPlot }: { sharedPlot?: Sha
           </div>
           <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3.5">
             <div>
-              <div className="text-[11px] text-slate-500">PMFBY Insurance Readiness</div>
+              <div className="text-[11px] text-slate-500">PMFBY Plot Data Completeness</div>
               <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-emerald-700">
                 <ShieldCheck className="h-4 w-4" />
-                <span>88% Ready</span>
+                <span>
+                  {(() => {
+                    const checks = [
+                      Boolean(sharedPlot?.lat && sharedPlot?.lon),
+                      Boolean(sharedPlot?.crop),
+                      Boolean((sharedPlot?.acres ?? 0) > 0),
+                      Boolean(sowingDate),
+                    ];
+                    const passed = checks.filter(Boolean).length;
+                    return `${Math.round((passed / checks.length) * 100)}% Verified (${passed}/${checks.length})`;
+                  })()}
+                </span>
               </div>
             </div>
             <Button size="sm" variant="outline" onClick={downloadClaimDossier} className="h-8 gap-1 text-xs">

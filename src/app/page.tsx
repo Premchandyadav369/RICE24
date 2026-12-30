@@ -33,7 +33,10 @@ export default function HomePage() {
       <HeroSection />
 
       {/* Clean Farmer-First Quick-Jump Strip */}
-      <div className="border-b border-slate-200 bg-white/95 py-2.5 backdrop-blur-sm">
+      <nav
+        aria-label="Page sections"
+        className="border-b border-slate-200 bg-white/95 py-2.5 backdrop-blur-md lg:sticky lg:top-14 lg:z-30 lg:shadow-2xs"
+      >
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 sm:px-6 text-[11px]">
           <div className="flex flex-wrap items-center gap-1 font-medium text-slate-600">
             <a href="#platform" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">
@@ -79,7 +82,7 @@ export default function HomePage() {
             </Link>
           </div>
         </div>
-      </div>
+      </nav>
 
       {/* 1.5 Geo-Intelligence, Nearest Hub & State Schemes Strip */}
       <LocationCommandStrip />

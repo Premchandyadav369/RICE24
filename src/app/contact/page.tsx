@@ -10,7 +10,7 @@ export const metadata = {
 
 export default function ContactPage() {
   return (
-    <main className="min-h-screen bg-[#FAF8F2] pt-8">
+    <div className="min-h-screen bg-[#FAF8F2] pt-8">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-[#0A3B1E]">
           <ArrowLeft className="h-3.5 w-3.5" />
@@ -49,6 +49,6 @@ export default function ContactPage() {
       </div>
 
       <FaqAndContactSuite />
-    </main>
+    </div>
   );
 }

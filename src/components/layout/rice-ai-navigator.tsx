@@ -466,8 +466,9 @@ export default function RiceAiNavigator() {
 
             <ComposerPrimitive.Root className="flex items-center gap-1.5 border-t border-slate-200 bg-white p-2.5">
               <ComposerPrimitive.Input
+                aria-label={ui.placeholder}
                 placeholder={ui.placeholder}
-                className="min-w-0 flex-1 resize-none rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none"
+                className="min-w-0 flex-1 resize-none rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 focus:border-emerald-600 focus:outline-none"
                 rows={1}
               />
               <CopilotActionButton />

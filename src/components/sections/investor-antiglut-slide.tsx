@@ -31,6 +31,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { solveClusterGameEquilibrium } from '@/lib/game-theory-engine';
+import { ExplainPopover } from '@/components/ui/explain-popover';
 
 interface ScenarioPreset {
   id: 'baseline' | 'crash_stress' | 'high_density' | 'full_b2b';
@@ -305,9 +306,25 @@ export function InvestorAntiglutSlide() {
       <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-amber-50/50 p-5 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-100/80 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-900">
-              <Scale className="h-3.5 w-3.5" />
-              Game-Theoretic Allocation &amp; Variable Sensitivity Simulator • Anti-Cobweb Moat
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-100/80 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-900">
+                <Scale className="h-3.5 w-3.5" aria-hidden="true" />
+                Game-Theoretic Allocation &amp; Variable Sensitivity Simulator • Anti-Cobweb Moat
+              </div>
+              <ExplainPopover
+                buttonLabel="Formula"
+                title="Stackelberg Anti-Glut Clearing Model"
+                confidence="Simulation Model"
+                meaning="Prevents Cobweb harvest gluts without banning crops: caps village acreage per mandi absorption limit, staggers planting by +14/+28 days, and backs compliant plots with cold crates and B2B buyer floors."
+                formula="Cluster Profit = Σ (Crop_Acres × Yield × Cleared_Price(Glut_Load, Cold_Cap, B2B_Floor%))"
+                inputs={[
+                  { label: 'Hub / Season', value: `${hubName} (${season})` },
+                  { label: 'Cluster Size', value: `${totalClusterAcres} ac` },
+                  { label: 'Stagger Span', value: `${staggeredWeeks} wk` },
+                  { label: 'Cold Units', value: `${coldChambersActive}` },
+                ]}
+                source="src/lib/game-theory-engine.ts (solveClusterGameEquilibrium)"
+              />
             </div>
             <h3 className="mt-2.5 text-lg sm:text-xl font-extrabold text-slate-900">
               How Our Game Theory &amp; Crop Allocation Engine Works Under Changing Real-World Variables
@@ -326,6 +343,7 @@ export function InvestorAntiglutSlide() {
                 <button
                   key={preset.id}
                   type="button"
+                  aria-pressed={preset.id === presetId}
                   onClick={() => applyPreset(preset)}
                   className={`cursor-pointer rounded-xl px-2.5 py-2 text-left text-[11px] font-bold transition ${
                     preset.id === presetId

@@ -31,6 +31,7 @@ import {
 import FarmerDecisionCentre from './farmer-decision-centre';
 import { WorkspaceErrorBoundary } from '../layout/workspace-error-boundary';
 import InterconnectCommandBar from './interconnect-command-bar';
+import { ModuleExplainStrip, type ModuleExplainStripProps } from '../ui/explain-popover';
 import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
 import type { SharedPlotContext } from '@/types/rice-context';
 
@@ -138,6 +139,209 @@ const GUIDED_DEMO_STEPS: { tab: TabKey; title: string; summary: string }[] = [
     summary: 'Play regional voice advisory, test the WhatsApp bot, and download the NBFC-ready Farm Passport.',
   },
 ];
+
+const WORKSPACE_EXPLAINERS: Record<TabKey, ModuleExplainStripProps> = {
+  decision: {
+    title: 'Farmer Decision Centre',
+    decisionSolved: 'Synthesizes irrigation volume, spray safety, soil correction, cold hold vs. mandi dispatch, and RL policy into one daily queue.',
+    howItWorks: 'Combines live SoilGrids/DEM, Open-Meteo ET0 & rain/wind thresholds, AGMARKNET prices, and OpenEnv daily heuristic controls.',
+    formula: 'Net Irrigation = max(0.5, ET0 × 0.95 - Rain5d/5 × 0.75) mm/day | Readiness Score = 78 ± stress/policy deltas',
+    dataSource: 'Open-Meteo + SoilGrids + AGMARKNET + /api/openenv/farm',
+    dataMode: 'Live API',
+  },
+  gis: {
+    title: 'All-India Geospatial Map',
+    decisionSolved: 'Maps plot coordinates, cold hubs, soil zones, and OSRM transport corridors across all 16 regional clusters.',
+    howItWorks: 'Clicking any hub updates the global RiceOsContext plot state and triggers live OSRM route distance and soil/weather refresh.',
+    formula: 'OSRM Driving Distance (km) & ETA -> Haulage Cost = distance_km × freight_rate_per_q_km',
+    dataSource: 'Leaflet + OpenStreetMap + OSRM Routing + ALL_PLOT_HUBS',
+    dataMode: 'Live API',
+  },
+  gmaps: {
+    title: 'Google Maps Cold & Logistics Routing',
+    decisionSolved: 'Finds nearest markets, cold rooms, input dealers, and truck ETAs using Google Maps APIs.',
+    howItWorks: 'Queries /api/google-maps/places, routes, and weather around active plot latitude/longitude with safe offline fallback.',
+    formula: 'Google Routes API ETA + Road-distance haulage deduction per quintal',
+    dataSource: 'Google Maps Platform Places, Routes & Weather APIs',
+    dataMode: 'Live API',
+  },
+  'inputs-plotter': {
+    title: 'Field Plotter & Bio-IPM',
+    decisionSolved: 'Draws custom land parcels in acres/guntas and sizes bio-pesticide & organic spray dilution ratios cleanly.',
+    howItWorks: 'Polygon shoelace area converted to acres/hectares, multiplied by CIB&RC label dosages per acre.',
+    formula: 'Acres = Geodesic Polygon Area (m²) / 4046.86 | Spray Dilution = rate_per_acre × acres',
+    dataSource: 'ICAR CIB&RC Dosage Rules + Client Geodesic Area Math',
+    dataMode: 'ICAR / Govt Formula',
+  },
+  ops: {
+    title: 'Spray Window, Leaf AI & Cold Vault',
+    decisionSolved: 'Detects leaf diseases/pests, flags unsafe spray hours (wind/rain), and reserves nearby micro-cold storage.',
+    howItWorks: 'Groq LPU pathology triage paired with PlantVillage/IP102 references and Open-Meteo hourly drift checks.',
+    formula: 'Spray Optimal if Wind <= 15 km/h AND Rain Prob <= 20% AND 16°C <= Temp <= 34°C',
+    dataSource: '/api/leaf-diagnose + /api/spray-window (Open-Meteo) + PlantVillage/IP102',
+    dataMode: 'Live API',
+  },
+  telemetry: {
+    title: 'NDVI Stress, Drip & e-NAM Assay',
+    decisionSolved: 'Monitors vegetation vigor, drip emitter runtime, and grading moisture thresholds prior to e-NAM sale.',
+    howItWorks: 'Links Copernicus/Sentinel NDVI indices with FAO-56 drip discharge runtime and Agmark grading moisture cutoffs.',
+    formula: 'Drip Runtime (hr) = Daily Water Budget (L) / Emitter Flow (L/hr)',
+    dataSource: 'Copernicus / NASA POWER + FAO-56 Equations',
+    dataMode: 'Live API',
+  },
+  agronomy: {
+    title: 's4ag Soil & Bio Workbench',
+    decisionSolved: 'Corrects soil pH acidity/alkalinity, organic carbon deficits, and transition economics without excess urea.',
+    howItWorks: 'Compares plot pH & SOC against crop optima and prescribes agricultural lime, gypsum, and bio-consortia tonnage.',
+    formula: 'Lime Req = clamp((6.5 - pH) × 450, 0, 1200) kg/ac | Gypsum Req if pH > 7.8',
+    dataSource: 'ISRIC SoilGrids + ICAR Soil Health Card Guidelines',
+    dataMode: 'ICAR / Govt Formula',
+  },
+  farming: {
+    title: 'Crop Rotation, Nursery & Fertigation',
+    decisionSolved: 'Plans multi-season nitrogen-fixing rotations, nursery pro-tray scheduling, and soluble fertigation pulses.',
+    howItWorks: 'Matches crop family (Solanaceae/Cucurbits/Legumes) to break soil-borne pathogen cycles and schedule NPK stages.',
+    formula: 'Water-Soluble NPK split across Vegetative, Flowering & Fruit-Fill GDD stages',
+    dataSource: 'ICAR Package of Practices + Regional GDD Calendars',
+    dataMode: 'ICAR / Govt Formula',
+  },
+  'soil-arbitrage': {
+    title: 'Soil Health Card NPK & Mandi Arbitrage',
+    decisionSolved: 'Parses SHC N/P/K readings into exact subsidized 50 kg bag counts and ranks nearby APMCs by net realization.',
+    howItWorks: 'Computes stoichiometric nutrient gap using ICAR target doses and subtracts round-trip mandi transport per quintal.',
+    formula: 'Urea Bags = max(0, Target_N - Available_N) / (0.46 × 50) | Arbitrage Net = Modal - Freight - APMC Fee',
+    dataSource: 'CACP MSP + AGMARKNET + Govt Fertilizer MRP Schedule',
+    dataMode: 'ICAR / Govt Formula',
+  },
+  modern: {
+    title: 'Polyhouse, Hydroponics & Precision ROI',
+    decisionSolved: 'Models CAPEX, payback, and protected-cultivation yield uplift for climate-controlled tunnels and polyhouses.',
+    howItWorks: 'Applies MIDH/NHB subsidy tiers (up to 50%) against protected bell pepper / tomato / cucumber yield multipliers.',
+    formula: 'Payback (mo) = Net Capex After NHB Subsidy / Monthly Net Protected Margin',
+    dataSource: 'MIDH / National Horticulture Board (NHB) Cost Norms',
+    dataMode: 'Simulation Model',
+  },
+  planner: {
+    title: 'AI Crop Advisor',
+    decisionSolved: 'Generates tailored seasonal crop, input, and market guidance grounded in your plot location and selected language.',
+    howItWorks: 'Injects active plot soil/weather/mandi context and regional Indian language rules into Groq LPU / Genkit flows.',
+    formula: 'Context-Injected LLM Advisory + Guardrail Check against Zero-MRL & Soil pH bounds',
+    dataSource: 'Groq LPU (/api/ai/advise) + RiceOsContext Telemetry',
+    dataMode: 'Live API',
+  },
+  'competitor-os': {
+    title: 'IoT VPD, EUDR & Parametric Insurance',
+    decisionSolved: 'Provides micro-climate VPD fungal alerts, EU Deforestation compliance checks, and weather-index insurance payouts.',
+    howItWorks: 'Computes Vapor Pressure Deficit from Temp/RH, validates EUDR polygon cutoff, and evaluates heat/drought triggers.',
+    formula: 'VPD = es(T) × (1 - RH/100) kPa; Blight Zone if VPD < 0.45 kPa',
+    dataSource: 'Tetens Saturation Vapor Equations + EU TRACES EUDR Spec',
+    dataMode: 'ICAR / Govt Formula',
+  },
+  'customer-ops': {
+    title: 'Customer Ops: Cold, CHC & E-Way',
+    decisionSolved: 'Lets FPOs reserve solar cold crates, dispatch drones/sprayers, match B2B buyer indents, and generate weighbridge E-Way bills.',
+    howItWorks: 'Executes persistent actions through /api/operations/execute backed by Supabase cluster state.',
+    formula: 'Net Dispatch Qty = Gross Weight - Tare Weight | E-Way generated per consignment',
+    dataSource: 'Supabase Postgres (/api/operations/execute)',
+    dataMode: 'Offline-First + Sync',
+  },
+  mandi: {
+    title: 'Mandi Realization Explorer',
+    decisionSolved: 'Ranks live Indian APMCs by true take-home rupees per quintal after deducting haulage, commission, and loading.',
+    howItWorks: 'Pulls live daily quotes from AGMARKNET /data.gov.in across commodities and computes net farmgate realization.',
+    formula: 'Net Realization = AGMARKNET Modal - (Distance_km × Truck_Rate) - (Modal × Commission_Pct)',
+    dataSource: 'data.gov.in AGMARKNET API (/api/india-mandi)',
+    dataMode: 'Live API',
+  },
+  b2b: {
+    title: 'B2B RFQs, CHC & Credit Desk',
+    decisionSolved: 'Connects wholesale buyers directly to graded FPO lots alongside custom hiring machinery scheduling and credit estimation.',
+    howItWorks: 'Posts/reads buyer RFQs in Supabase and prices CHC tractor/drone passes per acre vs market rentals.',
+    formula: 'FPO Escrow Margin = B2B Contract Value - Logistics - Platform Fee',
+    dataSource: 'Supabase Postgres + National Farm Machinery Benchmarks',
+    dataMode: 'Live API',
+  },
+  enterprise: {
+    title: 'FPO Scale, QR Traceability & Carbon MRV',
+    decisionSolved: 'Audits block aggregation health, generates consumer-scannable lot QR passports, and tracks soil carbon credits.',
+    howItWorks: 'Tracks 30-acre block compliance and Verra/Gold Standard SOC delta conversion (tCO2e = ΔSOC × bulk density × depth × 3.67).',
+    formula: 'Carbon Credits (tCO2e/ac) = ΔSOC% × Soil Mass × 3.67',
+    dataSource: 'Verra VM0042 Logic + Plot Compliance Logs',
+    dataMode: 'Simulation Model',
+  },
+  fintech: {
+    title: '70% WHR Credit & Cashflow Engine',
+    decisionSolved: 'Sizes Day-1 working capital against cold-stored produce without exposing farmers to 36% informal debt.',
+    howItWorks: 'Applies 70% Loan-to-Value (LTV) on cold-grade stored value via digital e-NWR / buyer PO underwriting at 11.5% APR.',
+    formula: 'WHR Limit = Stored_Quintals × Grade_Price × 0.70 | Interest Saved = (36% - 11.5%) × Principal × Term',
+    dataSource: 'WDRA e-NWR Norms + /api/fintech/underwrite',
+    dataMode: 'ICAR / Govt Formula',
+  },
+  schemes: {
+    title: 'Schemes & PMFBY Insurance',
+    decisionSolved: 'Matches active Central & State subsidies (PM-KISAN, PM-KUSUM, MIDH, YSR Rythu) and audits PMFBY readiness.',
+    howItWorks: 'Filters verified eligibility rules by selected state and computes Plot Data Completeness across 4 required KYC/telemetry fields.',
+    formula: 'PMFBY Readiness % = Verified Fields (Coordinates, Acres, Crop, Soil/Land ID) / 4 × 100',
+    dataSource: 'AgriStack / PMFBY / State Agri Portal Rules',
+    dataMode: 'ICAR / Govt Formula',
+  },
+  khata: {
+    title: 'Digital Khata, Tank-Mix & Dairy',
+    decisionSolved: 'Logs daily input costs/sales offline in local storage/Supabase, checks pesticide compatibility, and tracks dairy feed.',
+    howItWorks: 'Maintains net P&L ledger per crop cycle alongside safe jar-test/EC tank-mix compatibility warnings.',
+    formula: 'Net Khata Surplus = Total Harvest Credits - Input/Labor/Transport Debits',
+    dataSource: 'IndexedDB Offline Queue + Supabase Khata Table',
+    dataMode: 'Offline-First + Sync',
+  },
+  'rural-utils': {
+    title: 'PM-KUSUM Solar, Bio-Prep & Crates',
+    decisionSolved: 'Sizes solar pump wattage (HP), bio-input batch recipes (Jeevamrutham/Panchagavya), and plastic harvest crate counts.',
+    howItWorks: 'Calculates Total Dynamic Head pump HP and 20-kg ventilated plastic crate demand for spoilage-free harvest.',
+    formula: 'Pump HP ≈ (Flow_Lps × Head_m) / (75 × Eff) | Crates = Harvest_Kg / 20',
+    dataSource: 'MNRE PM-KUSUM Solar Sizing + ZBNF Recipes',
+    dataMode: 'ICAR / Govt Formula',
+  },
+  voice: {
+    title: 'Vernacular Voice & Farm Passport',
+    decisionSolved: 'Provides spoken crop advisories in Indian languages and packages a printable NBFC/exporter-ready Farm Passport.',
+    howItWorks: 'Uses Web Speech / Whisper pipelines plus consolidated plot KYC, spray logs, and yield verification.',
+    formula: 'Unified Dossier = Plot Geometry + Soil Card + Spray/Cold Audit + WHR Eligibility',
+    dataSource: 'Web Speech Synthesis + Plot Context Snapshot',
+    dataMode: 'Live API',
+  },
+  ontology: {
+    title: 'Farm Ontology Timeline & NASA POWER',
+    decisionSolved: 'Audits multi-year 10-day solar irradiance, precipitation anomalies, and plot lifecycle events in one timeline.',
+    howItWorks: 'Calls NASA POWER satellite climatology API over plot coordinates alongside causal object links.',
+    formula: 'Climatology Anomaly = Live Window Precipitation / 10-Year Historical Mean',
+    dataSource: 'NASA POWER API (/api/nasa-power)',
+    dataMode: 'Live API',
+  },
+  warroom: {
+    title: 'Cluster Crop Planning (Game Theory)',
+    decisionSolved: 'Prevents regional price crashes by capping single-crop village saturation and staggering planting windows.',
+    howItWorks: 'Applies Nash/Stackelberg capacity caps, 3 staggered GDD harvest cohorts, and 30–50% B2B forward price floors.',
+    formula: 'Equilibrium Share <= Mandi Absorption Cap; Surplus -> Cold Hold (14–45d) + Processing',
+    dataSource: 'RICE Game-Theoretic Equilibrium Engine (/api/game-theory/equilibrium)',
+    dataMode: 'Simulation Model',
+  },
+  intel: {
+    title: 'All-India GDD & CACP MSP Tracker',
+    decisionSolved: 'Computes Growing Degree Days (harvest ETA) and benchmarks live market rates against official 22-crop CACP MSP.',
+    howItWorks: 'Accumulates daily heat units above crop base temperature and tracks % spread above/below government MSP.',
+    formula: 'GDD = Σ max(0, (Tmax + Tmin)/2 - Tbase) | MSP Spread % = (Modal - MSP) / MSP × 100',
+    dataSource: 'CACP Minimum Support Price Tables + Open-Meteo Temperatures',
+    dataMode: 'Live API',
+  },
+  references: {
+    title: 'Agri References & ICAR Standards',
+    decisionSolved: 'Provides auditable source citations for FAO-56, ICAR Soil Health, CIB&RC PHI windows, and APEDA/EUDR rules.',
+    howItWorks: 'Cross-references every platform constant directly against published Indian and UN agricultural standards.',
+    formula: 'Zero fabricated constants — all agronomic constants map to cited standards',
+    dataSource: 'ICAR, FAO-56, CIB&RC, APEDA, WDRA Documentation',
+    dataMode: 'ICAR / Govt Formula',
+  },
+};
 
 export default function PlatformShowcase() {
   const [activeTab, setActiveTab] = useState<TabKey>('decision');
@@ -308,6 +512,7 @@ export default function PlatformShowcase() {
               <button
                 key={shortcut.id}
                 type="button"
+                aria-pressed={activeTab === shortcut.id}
                 onClick={() => setActiveTab(shortcut.id)}
                 className={`cursor-pointer whitespace-nowrap rounded-lg border px-2.5 py-2 font-mono text-[11px] font-medium transition-colors ${
                   activeTab === shortcut.id
@@ -378,6 +583,7 @@ export default function PlatformShowcase() {
                 type="button"
                 role="tab"
                 aria-selected={isDomainActive}
+                aria-controls="rice-workspace-panel"
                 onClick={() => setActiveTab(dom.items[0])}
                 className={`flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
                   isDomainActive
@@ -412,14 +618,15 @@ export default function PlatformShowcase() {
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => setActiveTab(tab.id)}
                 className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
                   isActive
                     ? 'bg-emerald-100 text-[#0A3B1E] font-semibold ring-1 ring-emerald-300'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
+                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{tab.label}</span>
               </button>
             );
@@ -477,8 +684,12 @@ export default function PlatformShowcase() {
             </div>
           </div>
 
+          {/* Built-in Module Explainability Bar */}
+          <ModuleExplainStrip {...WORKSPACE_EXPLAINERS[activeTab]} />
+
           {/* Active Workspace Content */}
-          <WorkspaceErrorBoundary key={activeTab} label={`Workspace (${activeTab.toUpperCase()})`}>
+          <div id="rice-workspace-panel" role="tabpanel" aria-label={WORKSPACE_EXPLAINERS[activeTab].title}>
+            <WorkspaceErrorBoundary key={activeTab} label={`Workspace (${activeTab.toUpperCase()})`}>
             <div className="rice-panel-enter">
               {activeTab === 'decision' && <FarmerDecisionCentre onNavigateTab={(t) => setActiveTab(t as TabKey)} />}
               {activeTab === 'customer-ops' && <CustomerOperationsSuite />}
@@ -511,6 +722,7 @@ export default function PlatformShowcase() {
               )}
             </div>
           </WorkspaceErrorBoundary>
+          </div>
 
           {/* Live Telemetry & Provenance Status Strip */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/90 px-4 py-2 font-mono text-[11px] text-slate-600">

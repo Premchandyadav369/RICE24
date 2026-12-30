@@ -82,6 +82,11 @@ export interface HeaderCopy {
     mcp: string;
     team: string;
   };
+  contact: string;
+  livePlatform: string;
+  weatherStation: string;
+  compMatrix: string;
+  requestPilot: string;
   langLabel: string;
   a11yBtn: string;
   searchLabel: string;
@@ -97,6 +102,11 @@ export const HEADER_COPY: Record<AppLang, HeaderCopy> = {
       mcp: 'MCP',
       team: 'Team',
     },
+    contact: 'Contact',
+    livePlatform: 'Live Platform',
+    weatherStation: 'Live Weather Station',
+    compMatrix: 'Competitive Matrix',
+    requestPilot: 'Request Pilot',
     langLabel: 'Language',
     a11yBtn: 'A11y',
     searchLabel: 'Quick Jump',
@@ -110,6 +120,11 @@ export const HEADER_COPY: Record<AppLang, HeaderCopy> = {
       mcp: 'MCP',
       team: 'బృందం',
     },
+    contact: 'సంప్రదించండి',
+    livePlatform: 'లైవ్ ప్లాట్‌ఫామ్',
+    weatherStation: 'లైవ్ ఓపెన్‌వెదర్ స్టేషన్',
+    compMatrix: 'పోటీ వ్యత్యాసం',
+    requestPilot: 'పైలట్ బుక్ చేయండి',
     langLabel: 'భాష',
     a11yBtn: 'సౌలభ్యం',
     searchLabel: 'వెతకండి',
@@ -123,6 +138,11 @@ export const HEADER_COPY: Record<AppLang, HeaderCopy> = {
       mcp: 'MCP',
       team: 'टीम',
     },
+    contact: 'संपर्क करें',
+    livePlatform: 'लाइव प्लेटफॉर्म',
+    weatherStation: 'लाइव मौसम स्टेशन',
+    compMatrix: 'प्रतिस्पर्धी तुलना',
+    requestPilot: 'पायलट बुक करें',
     langLabel: 'भाषा',
     a11yBtn: 'सुगम्यता',
     searchLabel: 'खोजें',
@@ -136,6 +156,11 @@ export const HEADER_COPY: Record<AppLang, HeaderCopy> = {
       mcp: 'MCP',
       team: 'குழு',
     },
+    contact: 'தொடர்பு',
+    livePlatform: 'நேரடி தளம்',
+    weatherStation: 'நேரடி வானிலை நிலையம்',
+    compMatrix: 'போட்டி ஒப்பீடு',
+    requestPilot: 'முன்னோட்ட முன்பதிவு',
     langLabel: 'மொழி',
     a11yBtn: 'A11y',
     searchLabel: 'தேடு',
@@ -149,6 +174,11 @@ export const HEADER_COPY: Record<AppLang, HeaderCopy> = {
       mcp: 'MCP',
       team: 'ತಂಡ',
     },
+    contact: 'ಸಂಪರ್ಕಿಸಿ',
+    livePlatform: 'ಲೈವ್ ವೇದಿಕೆ',
+    weatherStation: 'ಲೈವ್ ಹವಾಮಾನ ಕೇಂದ್ರ',
+    compMatrix: 'ಸ್ಪರ್ಧಾತ್ಮಕ ಹೋಲಿಕೆ',
+    requestPilot: 'ಪೈಲಟ್ ಕಾಯ್ದಿರಿಸಿ',
     langLabel: 'ಭಾಷೆ',
     a11yBtn: 'A11y',
     searchLabel: 'ಹುಡುಕಿ',
@@ -498,6 +528,7 @@ export interface A11yCopy {
   textSize: string;
   highContrast: string;
   reducedMotion: string;
+  readingComfort: string;
   readPage: string;
   stopReading: string;
   reset: string;
@@ -506,11 +537,12 @@ export interface A11yCopy {
 export const A11Y_COPY: Record<AppLang, A11yCopy> = {
   en: {
     title: 'Accessibility Controls',
-    subtitle: 'WCAG AA contrast, scalable rural typography & voice readout',
+    subtitle: 'WCAG AA contrast, comfortable spacing & voice readout',
     textSize: 'Text Size',
     highContrast: 'High Contrast',
     reducedMotion: 'Reduce Motion',
-    readPage: 'Read Plot Advisory Aloud',
+    readingComfort: 'Comfort Spacing',
+    readPage: 'Read Active Brief Aloud',
     stopReading: 'Stop Voice Readout',
     reset: 'Reset Defaults',
   },
@@ -520,6 +552,7 @@ export const A11Y_COPY: Record<AppLang, A11yCopy> = {
     textSize: 'అక్షరాల పరిమాణం',
     highContrast: 'హై కాంట్రాస్ట్',
     reducedMotion: 'తక్కువ కదలిక',
+    readingComfort: 'విశాలమైన అక్షరాలు',
     readPage: 'సలహాను బిగ్గరగా చదవండి',
     stopReading: 'వాయిస్ ఆపండి',
     reset: 'సాధారణ స్థితికి',
@@ -530,6 +563,7 @@ export const A11Y_COPY: Record<AppLang, A11yCopy> = {
     textSize: 'अक्षर का आकार',
     highContrast: 'हाई कॉन्ट्रास्ट',
     reducedMotion: 'कम एनीमेशन',
+    readingComfort: 'आरामदायक दूरी',
     readPage: 'सलाह ज़ोर से सुनें',
     stopReading: 'आवाज़ रोकें',
     reset: 'डिफ़ॉल्ट रीसेट करें',
@@ -540,6 +574,7 @@ export const A11Y_COPY: Record<AppLang, A11yCopy> = {
     textSize: 'எழுத்து அளவு',
     highContrast: 'அதிக மாறுபாடு',
     reducedMotion: 'குறைந்த இயக்கம்',
+    readingComfort: 'எளிய வாசிப்பு இடைவெளி',
     readPage: 'ஆலோசனையை சத்தமாகக் கேட்கவும்',
     stopReading: 'குரலை நிறுத்து',
     reset: 'இயல்புநிலைக்கு மீட்டமை',
@@ -550,6 +585,7 @@ export const A11Y_COPY: Record<AppLang, A11yCopy> = {
     textSize: 'ಅಕ್ಷರ ಗಾತ್ರ',
     highContrast: 'ಹೈ ಕಾಂಟ್ರಾಸ್ಟ್',
     reducedMotion: 'ಕಡಿಮೆ ಚಲನೆ',
+    readingComfort: 'ಆರಾಮದಾಯಕ ಅಂತರ',
     readPage: 'ಸಲಹೆಯನ್ನು ಗಟ್ಟಿಯಾಗಿ ಕೇಳಿ',
     stopReading: 'ಧ್ವನಿ ನಿಲ್ಲಿಸಿ',
     reset: 'ಡೀಫಾಲ್ಟ್ ಮರುಹೊಂದಿಸಿ',

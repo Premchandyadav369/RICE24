@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   BarChart,
   Bar,
@@ -118,6 +118,33 @@ const VALUE_CHAIN_SPLIT = [
 
 export default function OrganicAnalyticsSection() {
   const [costMode, setCostMode] = useState<'organic' | 'conventional'>('organic');
+  const [liveMandiBars, setLiveMandiBars] = useState(MANDI_REALIZATION_BAR);
+  const [mandiBarLabel, setMandiBarLabel] = useState('Reference APMC Spread');
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/india-mandi?limit=40')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data || !Array.isArray(data.mandis) || data.mandis.length === 0) return;
+        const rows = (data.mandis as Array<{ market: string; commodity: string; minPerQ: number; modalPerQ: number }>)
+          .filter((m) => m.minPerQ > 0 && m.modalPerQ > 0)
+          .slice(0, 5)
+          .map((m) => ({
+            district: m.market.split(' ')[0].slice(0, 12),
+            farmgate: Math.round(m.minPerQ),
+            riceNet: Math.round(m.modalPerQ),
+          }));
+        if (rows.length > 0) {
+          setLiveMandiBars(rows);
+          setMandiBarLabel(data.status === 'live' ? 'LIVE AGMARKNET Min vs Modal (₹/q)' : 'CACP Min vs Modal (₹/q)');
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const activeCostData = costMode === 'organic' ? ORGANIC_COST_PIE : CONVENTIONAL_COST_PIE;
 
   return (
@@ -136,18 +163,18 @@ export default function OrganicAnalyticsSection() {
               Data-backed organic transition, spoilage reduction &amp; price realization.
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
-              Real agronomy economics from our Palamaner &amp; Chittoor proving ground—tracking soil organic carbon recovery, input shifts, and APMC net realization.
+              Live daily AGMARKNET / data.gov.in APMC arrivals paired with ICAR-CIPHET cold-chain and 4-year regenerative transition benchmark models for our Palamaner &amp; Chittoor pilot design.
             </p>
           </div>
 
           <div className="flex gap-3 font-mono text-xs">
             <div className="rounded-xl border border-emerald-200 bg-white px-4 py-2.5 shadow-sm">
-              <div className="text-[10px] text-slate-500">Organic Carbon Target</div>
+              <div className="text-[10px] text-slate-500">4-Yr Organic Carbon Target (Model)</div>
               <div className="mt-0.5 text-base font-semibold text-[#0F5132]">0.42% → 0.92%</div>
             </div>
             <div className="rounded-xl border border-sky-200 bg-white px-4 py-2.5 shadow-sm">
-              <div className="text-[10px] text-slate-500">Bio-IPM Coverage</div>
-              <div className="mt-0.5 text-base font-semibold text-sky-700">92% Non-Synthetic</div>
+              <div className="text-[10px] text-slate-500">Bio-IPM Protocol Design Target</div>
+              <div className="mt-0.5 text-base font-semibold text-sky-700">CIB&amp;RC Non-Synthetic</div>
             </div>
           </div>
         </div>
@@ -278,22 +305,22 @@ export default function OrganicAnalyticsSection() {
 
         {/* Row 2: Two Bar Charts + 1 Area Transition Chart */}
         <div className="mt-6 grid gap-6 lg:grid-cols-3">
-          {/* Bar Chart 1: Farmgate vs RICE Net Realization */}
+          {/* Bar Chart 1: Live Mandi Min vs Modal Realization */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F5132]">
               <BarChart3 className="h-4 w-4" />
-              <span>Net Price Uplift (₹ / Quintal)</span>
+              <span>{mandiBarLabel}</span>
             </div>
-            <h3 className="mt-0.5 text-sm font-semibold text-slate-900">Farmgate vs. RICE Direct APMC</h3>
+            <h3 className="mt-0.5 text-sm font-semibold text-slate-900">Live APMC Floor vs. Modal Rate</h3>
             <div className="mt-4 h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={MANDI_REALIZATION_BAR} margin={{ top: 5, right: 5, left: -18, bottom: 0 }}>
+                <BarChart data={liveMandiBars} margin={{ top: 5, right: 5, left: -18, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                   <XAxis dataKey="district" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                   <Tooltip />
-                  <Bar dataKey="farmgate" name="Farmgate (₹/q)" fill="#94A3B8" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="riceNet" name="RICE Net (₹/q)" fill="#0F5132" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="farmgate" name="Min Arrival (₹/q)" fill="#94A3B8" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="riceNet" name="Modal Mandi (₹/q)" fill="#0F5132" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -303,9 +330,9 @@ export default function OrganicAnalyticsSection() {
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-700">
               <Droplets className="h-4 w-4" />
-              <span>Post-Harvest Loss (% Weight)</span>
+              <span>Post-Harvest Loss · ICAR-CIPHET Benchmark</span>
             </div>
-            <h3 className="mt-0.5 text-sm font-semibold text-slate-900">Ambient Transit vs. Solar Cold Room</h3>
+            <h3 className="mt-0.5 text-sm font-semibold text-slate-900">Ambient Transit vs. Solar Cold Room (Target)</h3>
             <div className="mt-4 h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={SPOILAGE_BAR} margin={{ top: 5, right: 5, left: -18, bottom: 0 }}>
@@ -324,9 +351,9 @@ export default function OrganicAnalyticsSection() {
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F5132]">
               <TrendingUp className="h-4 w-4" />
-              <span>/s4ag-regenerative 4-Year Arc</span>
+              <span>4-Year Regenerative Simulation Model</span>
             </div>
-            <h3 className="mt-0.5 text-sm font-semibold text-slate-900">Chemical Drop (%) vs. Net Profit Index</h3>
+            <h3 className="mt-0.5 text-sm font-semibold text-slate-900">Projected Chemical Drop vs. Profit Index</h3>
             <div className="mt-4 h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={REGENERATIVE_TRANSITION} margin={{ top: 5, right: 5, left: -18, bottom: 0 }}>
@@ -462,10 +489,10 @@ export default function OrganicAnalyticsSection() {
             <div className="border-b border-slate-100 pb-4">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-700">
                 <Layers className="h-4 w-4" />
-                <span>End-to-End Value Chain Split (₹100 Consumer Spend)</span>
+                <span>Unit Economics Model (₹100 Consumer Spend)</span>
               </div>
               <h3 className="mt-0.5 text-base font-semibold text-slate-900">
-                Farmer Share: 38% Traditional vs. 68% with RICE
+                Projected Farmer Share: 38% Traditional vs. 68% RICE Direct
               </h3>
             </div>
             <div className="mt-4 h-56 w-full">

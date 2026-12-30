@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Accessibility, Check, Eye, RotateCcw, Sparkles, Volume2, Square, X } from 'lucide-react';
+import { Accessibility, AlignJustify, Check, Eye, RotateCcw, Sparkles, Volume2, Square, X } from 'lucide-react';
 import { useRiceOs } from '@/context/rice-os-context';
 import { A11Y_COPY, HEADER_COPY, HERO_COPY, LANG_META } from '@/lib/i18n';
 
@@ -10,6 +10,7 @@ type FontScaleOption = '100%' | '115%' | '128%';
 const SCALE_KEY = 'rice_a11y_scale';
 const CONTRAST_KEY = 'rice_a11y_contrast';
 const MOTION_KEY = 'rice_a11y_motion';
+const READING_KEY = 'rice_a11y_reading';
 
 export function A11yToolbar() {
   const { lang, activePlot } = useRiceOs();
@@ -19,8 +20,10 @@ export function A11yToolbar() {
   const [fontScale, setFontScale] = useState<FontScaleOption>('100%');
   const [highContrast, setHighContrast] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [readingComfort, setReadingComfort] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     try {
@@ -39,6 +42,11 @@ export function A11yToolbar() {
         setReducedMotion(true);
         document.documentElement.setAttribute('data-motion', 'reduced');
       }
+      const savedReading = localStorage.getItem(READING_KEY) === 'comfort';
+      if (savedReading) {
+        setReadingComfort(true);
+        document.documentElement.setAttribute('data-reading', 'comfort');
+      }
     } catch {
       // ignore storage failure
     }
@@ -47,7 +55,10 @@ export function A11yToolbar() {
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     const onClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -96,6 +107,19 @@ export function A11yToolbar() {
     } catch {}
   };
 
+  const toggleReadingComfort = () => {
+    const next = !readingComfort;
+    setReadingComfort(next);
+    if (next) {
+      document.documentElement.setAttribute('data-reading', 'comfort');
+    } else {
+      document.documentElement.removeAttribute('data-reading');
+    }
+    try {
+      localStorage.setItem(READING_KEY, next ? 'comfort' : 'standard');
+    } catch {}
+  };
+
   const toggleSpeak = () => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     if (speaking) {
@@ -104,8 +128,10 @@ export function A11yToolbar() {
       return;
     }
     window.speechSynthesis.cancel();
+    const pageHeading = document.querySelector('h1')?.textContent?.trim();
     const heroFarmer = HERO_COPY[lang].personas.farmer;
-    const text = `${heroFarmer.headline} ${activePlot.hubName}, ${activePlot.crop}, modal price ${activePlot.modalPricePerQ} rupees per quintal.`;
+    const headline = pageHeading || heroFarmer.headline;
+    const text = `${headline}. Active plot: ${activePlot.hubName}, ${activePlot.crop}, modal price ${activePlot.modalPricePerQ} rupees per quintal.`;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = LANG_META[lang].speechLocale;
     utterance.rate = 0.94;
@@ -119,12 +145,15 @@ export function A11yToolbar() {
     applyScale('100%');
     setHighContrast(false);
     setReducedMotion(false);
+    setReadingComfort(false);
     document.documentElement.removeAttribute('data-contrast');
     document.documentElement.removeAttribute('data-motion');
+    document.documentElement.removeAttribute('data-reading');
     try {
       localStorage.removeItem(SCALE_KEY);
       localStorage.removeItem(CONTRAST_KEY);
       localStorage.removeItem(MOTION_KEY);
+      localStorage.removeItem(READING_KEY);
     } catch {}
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
@@ -132,21 +161,22 @@ export function A11yToolbar() {
     }
   };
 
-  const isCustomized = fontScale !== '100%' || highContrast || reducedMotion;
+  const isCustomized = fontScale !== '100%' || highContrast || reducedMotion || readingComfort;
 
   return (
     <div ref={containerRef} className="relative">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={copy.title}
         title={copy.title}
-        className={`inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition-colors ${
+        className={`inline-flex h-9 min-w-[36px] cursor-pointer items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition-colors ${
           isCustomized || open
             ? 'border-[#0A3B1E] bg-emerald-50 text-[#0A3B1E]'
-            : 'border-amber-200/90 bg-[#FAF8F2] text-slate-700 hover:bg-amber-50'
+            : 'border-amber-200/90 bg-[#FAF8F2] text-slate-800 hover:bg-amber-50'
         }`}
       >
         <Accessibility className="h-3.5 w-3.5 text-[#0A3B1E]" aria-hidden="true" />
@@ -239,6 +269,24 @@ export function A11yToolbar() {
                 {reducedMotion && <Check className="h-3 w-3" />}
               </button>
             </div>
+
+            {/* Reading Comfort Toggle */}
+            <button
+              type="button"
+              aria-pressed={readingComfort}
+              onClick={toggleReadingComfort}
+              className={`flex w-full cursor-pointer items-center justify-between rounded-lg border px-2.5 py-2 text-[11px] font-semibold ${
+                readingComfort
+                  ? 'border-[#0A3B1E] bg-[#0A3B1E] !text-white'
+                  : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <AlignJustify className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{copy.readingComfort}</span>
+              </span>
+              {readingComfort && <Check className="h-3 w-3" />}
+            </button>
 
             {/* Voice Readout */}
             <button

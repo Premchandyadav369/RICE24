@@ -10,7 +10,7 @@ export const metadata = {
 
 export default function MobileSuperAppPage() {
   return (
-    <main className="min-h-screen bg-[#FAF8F2]">
+    <div className="min-h-screen bg-[#FAF8F2]">
       <div className="border-b border-amber-200/70 bg-white/90 py-3">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 text-xs sm:px-6">
           <Link
@@ -38,6 +38,6 @@ export default function MobileSuperAppPage() {
       </div>
 
       <MobileSuperAppDemo variant="page" />
-    </main>
+    </div>
   );
 }

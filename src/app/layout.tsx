@@ -67,7 +67,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: 'RICE Bharat — The Operating System for Indian Agriculture',
   description:
-    'RICE turns live satellite, weather, soil, and pan-India AGMARKNET mandi data into profitable field decisions, micro cold-storage, and direct B2B payouts in English & Telugu.',
+    'RICE turns live satellite, weather, soil, and pan-India AGMARKNET mandi data into clear field decisions, 10 km solar micro-cold storage, and direct B2B payouts across English, Telugu, Hindi, Tamil & Kannada.',
   keywords: [
     'RICE Bharat',
     'Indian Agriculture Operating System',
@@ -88,7 +88,7 @@ export const metadata: Metadata = {
     siteName: 'RICE Bharat',
     title: 'RICE Bharat — The Operating System for Indian Agriculture',
     description:
-      'Live all-crop Indian mandi routing, satellite ET0 irrigation, micro-cold chain & Digital Farm Passport in English and Telugu.',
+      'Live all-crop Indian mandi routing, satellite ET0 irrigation, micro-cold storage & Digital Farm Passport in 5 Indian languages.',
     images: [
       {
         url: '/images/hero-field.jpg',

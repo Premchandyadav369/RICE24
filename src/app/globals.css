@@ -54,11 +54,27 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family: var(--font-sans), var(--font-telugu), system-ui, -apple-system, sans-serif;
+    font-family:
+      var(--font-sans),
+      var(--font-telugu),
+      var(--font-devanagari),
+      var(--font-tamil),
+      var(--font-kannada),
+      system-ui,
+      -apple-system,
+      sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
   h1, h2, h3 {
-    font-family: var(--font-display), var(--font-sans), var(--font-telugu), system-ui, sans-serif;
+    font-family:
+      var(--font-display),
+      var(--font-sans),
+      var(--font-telugu),
+      var(--font-devanagari),
+      var(--font-tamil),
+      var(--font-kannada),
+      system-ui,
+      sans-serif;
     letter-spacing: -0.02em;
   }
 }
@@ -349,7 +365,14 @@
 :focus-visible {
   outline: 2.5px solid #047857;
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4.5px #047857;
   border-radius: 4px;
+}
+
+html[data-reading="comfort"] body {
+  line-height: 1.72 !important;
+  letter-spacing: 0.014em;
+  word-spacing: 0.06em;
 }
 
 .skip-to-content {

@@ -23,7 +23,7 @@ export const metadata = {
 
 export default function InvestorsPage() {
   return (
-    <main className="min-h-screen bg-[#FAF8F2]">
+    <div className="min-h-screen bg-[#FAF8F2]">
       <div className="border-b border-amber-200/70 bg-white/90 py-3">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6 text-xs">
           <Link
@@ -78,6 +78,6 @@ export default function InvestorsPage() {
       <PartnersAndPilotSection />
       <FaqAndContactSuite />
       <EcosystemMarquee compact />
-    </main>
+    </div>
   );
 }

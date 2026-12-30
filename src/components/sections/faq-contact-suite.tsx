@@ -256,11 +256,12 @@ export function FaqAndContactSuite() {
                   <button
                     key={cat}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setActiveCategory(cat)}
-                    className={`cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap ${
+                    className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
                       active
                         ? 'border-[#0A3B1E] bg-[#0A3B1E] text-white'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
                     {cat}
@@ -278,10 +279,11 @@ export function FaqAndContactSuite() {
                       type="button"
                       onClick={() => setOpenFaqId(isOpen ? '' : item.id)}
                       aria-expanded={isOpen}
+                      aria-controls={`faq-panel-${item.id}`}
                       className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-slate-50/70"
                     >
                       <div>
-                        <span className="font-mono text-[10px] font-bold uppercase text-emerald-700">
+                        <span className="font-mono text-[10px] font-bold uppercase text-emerald-800">
                           {item.category}
                         </span>
                         <div className="mt-0.5 text-xs sm:text-sm font-bold text-slate-900">
@@ -289,13 +291,17 @@ export function FaqAndContactSuite() {
                         </div>
                       </div>
                       <ChevronDown
-                        className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${
+                        aria-hidden="true"
+                        className={`h-4 w-4 shrink-0 text-slate-600 transition-transform ${
                           isOpen ? 'rotate-180 text-[#0A3B1E]' : ''
                         }`}
                       />
                     </button>
                     {isOpen && (
-                      <div className="border-t border-slate-100 bg-slate-50/50 px-4 py-3 text-xs sm:text-sm leading-relaxed text-slate-700">
+                      <div
+                        id={`faq-panel-${item.id}`}
+                        className="border-t border-slate-100 bg-slate-50/60 px-4 py-3 text-xs sm:text-sm leading-relaxed text-slate-700"
+                      >
                         {isTe ? item.aTe : item.a}
                       </div>
                     )}
@@ -323,8 +329,9 @@ export function FaqAndContactSuite() {
                   type="text"
                   value={liveQuestion}
                   onChange={(e) => setLiveQuestion(e.target.value)}
+                  aria-label="Ask any custom question to RICE instant FAQ assistant"
                   placeholder="e.g., How does RICE integrate with ONDC or Andhra Pradesh RBKs?"
-                  className="flex-1 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0A3B1E] focus:outline-none"
+                  className="flex-1 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 focus:border-[#0A3B1E] focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -486,7 +493,10 @@ export function FaqAndContactSuite() {
                 </label>
 
                 {submitError && (
-                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 font-medium text-rose-800">
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 font-medium text-rose-800"
+                  >
                     {submitError}
                   </div>
                 )}
