@@ -20,16 +20,22 @@ import {
 import { useRiceOs } from '@/context/rice-os-context';
 import { ExplainPopover } from '@/components/ui/explain-popover';
 import {
+  AP_DATALAKE_TABLES,
   AP_LIVING_LABS_CATALOGUE,
+  AP_SOVEREIGN_CHAT_MODELS,
+  AP_SOVEREIGN_SPECIALIST_MODELS,
   LIVING_LABS_SUMMARY,
   type LivingLabsApiSpec,
 } from '@/lib/ap-living-labs';
+import { FormattedAiMarkdown } from '@/components/ui/formatted-ai-markdown';
 
 interface LivingLabsPayload {
   ok: boolean;
   connector: {
     apLivingLabsKeyConfigured: boolean;
     apLivingLabsBaseUrlConfigured: boolean;
+    apSovereignInferenceConfigured?: boolean;
+    sovereignModels?: string[];
     mode: string;
     weatherBackingSource: string;
   };
@@ -98,10 +104,22 @@ interface LivingLabsPayload {
 type CatalogueFilter = 'all' | 'aware_weather' | 'groundwater_rws' | 'pgrs_boundaries' | 'restricted';
 
 export function ApLivingLabsSuite() {
-  const { activePlot } = useRiceOs();
-  const [subTab, setSubTab] = useState<'signals' | 'water_lab' | 'clean_room' | 'catalogue'>('signals');
+  const { activePlot, lang } = useRiceOs();
+  const [subTab, setSubTab] = useState<'signals' | 'water_lab' | 'clean_room' | 'sovereign_ai' | 'catalogue'>('signals');
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<LivingLabsPayload | null>(null);
+
+  // Sovereign AI & Data Lake Console state
+  const [sovModel, setSovModel] = useState<string>('google/gemma-4-31B-it');
+  const [sovPrompt, setSovPrompt] = useState<string>(
+    'Give 3 drip irrigation and spray buffer steps for Tomato growers in Chittoor when borewell TDS is 900 ppm.'
+  );
+  const [sovRunning, setSovRunning] = useState(false);
+  const [sovAnswer, setSovAnswer] = useState<{ model: string; latencyMs: number; answer: string } | null>(null);
+  const [sovError, setSovError] = useState<string | null>(null);
+  const [selectedTableKey, setSelectedTableKey] = useState<string>(AP_DATALAKE_TABLES[0].tableKey);
+  const [customDlToken, setCustomDlToken] = useState<string>('');
+  const [dlQueryOut, setDlQueryOut] = useState<string | null>(null);
 
   // Interactive RWSOne Water Lab inputs
   const [waterPh, setWaterPh] = useState(7.4);
@@ -181,6 +199,53 @@ export function ApLivingLabsSuite() {
     }
   };
 
+  const runSovereignInference = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSovRunning(true);
+    setSovError(null);
+    try {
+      const res = await fetch('/api/ap-living-labs/inference', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'chat',
+          model: sovModel,
+          lang,
+          prompt: `Plot: ${activePlot.hubName}, ${activePlot.state} | Crop: ${activePlot.crop} | Soil pH: ${activePlot.soilPh}.\n\n${sovPrompt}`,
+        }),
+      });
+      const j = await res.json();
+      if (!res.ok || !j.ok) {
+        setSovError(j.error || `HTTP ${res.status}`);
+      } else {
+        setSovAnswer({ model: j.model, latencyMs: j.latencyMs, answer: j.answer });
+      }
+    } catch (err) {
+      setSovError(err instanceof Error ? err.message : 'Sovereign inference error');
+    } finally {
+      setSovRunning(false);
+    }
+  };
+
+  const runDataLakeProbe = async () => {
+    setDlQueryOut('Querying Data Lake...');
+    try {
+      const res = await fetch('/api/ap-living-labs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tool: 'datalake_query',
+          tableKey: selectedTableKey,
+          dlToken: customDlToken.trim() || undefined,
+        }),
+      });
+      const j = await res.json();
+      setDlQueryOut(JSON.stringify(j, null, 2));
+    } catch (err) {
+      setDlQueryOut(String(err));
+    }
+  };
+
   const downloadCleanRoomBundle = () => {
     const payload = {
       catalogue: 'AP AI Living Labs / RTGS Society',
@@ -244,7 +309,9 @@ export function ApLivingLabsSuite() {
           <div className="flex flex-col items-start gap-2 lg:items-end shrink-0">
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 font-mono text-[11px] text-amber-200">
               <Activity className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
-              {data?.connector.apLivingLabsKeyConfigured
+              {data?.connector.apSovereignInferenceConfigured
+                ? 'Sovereign AI Gateway Live (8 Models)'
+                : data?.connector.apLivingLabsKeyConfigured
                 ? 'Live RTGS Portal Key Active'
                 : 'Hybrid Mode (Live Open-Meteo + RTGS Schemas)'}
             </span>
@@ -267,7 +334,8 @@ export function ApLivingLabsSuite() {
             ['signals', '1. AWARE Mandal Microclimate'],
             ['water_lab', '2. Groundwater & RWSOne Water Lab (87f)'],
             ['clean_room', '3. Clean Room (3 Restricted) & PGRS'],
-            ['catalogue', `4. All 28 APIs (${LIVING_LABS_SUMMARY.totalDocumentedFields} Fields)`],
+            ['sovereign_ai', '4. Sovereign AI (Sarvam/Gemma) & Data Lake'],
+            ['catalogue', `5. All 28 APIs (${LIVING_LABS_SUMMARY.totalDocumentedFields} Fields)`],
           ] as const).map(([id, label]) => (
             <button
               key={id}
@@ -574,7 +642,138 @@ export function ApLivingLabsSuite() {
         </div>
       )}
 
-      {/* PANEL 4: Complete 28-API Catalogue Explorer */}
+      {/* PANEL 4: Sovereign AI Inference Gateway & Live Data Lake Table Explorer */}
+      {subTab === 'sovereign_ai' && (
+        <div className="grid gap-5 lg:grid-cols-12">
+          <form
+            onSubmit={runSovereignInference}
+            className="space-y-3 rounded-2xl border border-emerald-200 bg-white p-5 lg:col-span-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-mono text-[10px] font-bold uppercase text-[#0A3B1E]">
+                Live AP Sovereign Inference (`inference-dashboard.ailivinglabs.ap.gov.in`)
+              </div>
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-mono text-[10px] font-bold text-[#0A3B1E]">
+                8 Allowed Models
+              </span>
+            </div>
+
+            <label className="block text-xs">
+              <span className="font-semibold text-slate-700">Sovereign LLM Model</span>
+              <select
+                value={sovModel}
+                onChange={(e) => setSovModel(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FAF8F2] px-3 py-2 font-mono text-xs font-semibold text-slate-900"
+              >
+                {AP_SOVEREIGN_CHAT_MODELS.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label} ({m.id})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block text-xs">
+              <span className="font-semibold text-slate-700">Agronomy Prompt ({activePlot.hubName} · {activePlot.crop})</span>
+              <textarea
+                rows={3}
+                value={sovPrompt}
+                onChange={(e) => setSovPrompt(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900"
+              />
+            </label>
+
+            <button
+              type="submit"
+              disabled={sovRunning}
+              className="w-full cursor-pointer rounded-xl bg-[#0A3B1E] px-4 py-2 text-xs font-bold text-white hover:bg-[#082d17] disabled:opacity-60"
+            >
+              {sovRunning ? `Running ${sovModel}...` : `Run Live on ${sovModel}`}
+            </button>
+
+            {sovError && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{sovError}</div>
+            )}
+
+            {sovAnswer && (
+              <div className="rounded-xl border border-emerald-200 bg-[#FAF8F2] p-3.5 text-xs space-y-2">
+                <div className="flex items-center justify-between font-mono text-[10px] font-bold text-[#0A3B1E]">
+                  <span>MODEL: {sovAnswer.model}</span>
+                  <span>{sovAnswer.latencyMs} ms</span>
+                </div>
+                <FormattedAiMarkdown text={sovAnswer.answer} compact />
+              </div>
+            )}
+
+            <div className="border-t border-slate-100 pt-2.5">
+              <div className="font-mono text-[10px] font-semibold uppercase text-slate-500">
+                Also Provisioned on Key: ASR, OCR &amp; Vision Embeddings
+              </div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {AP_SOVEREIGN_SPECIALIST_MODELS.map((sp) => (
+                  <span key={sp.id} className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] text-slate-700">
+                    {sp.id}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </form>
+
+          <div className="space-y-3 rounded-2xl border border-slate-200 bg-[#FAF8F2] p-5 lg:col-span-6">
+            <div className="font-mono text-[10px] font-bold uppercase text-sky-900">
+              Verified Production Table Keys (`datalakes.ailivinglabs.ap.gov.in`)
+            </div>
+            <label className="block text-xs">
+              <span className="font-semibold text-slate-700">Published Dataset Table Key (Provider: sasa)</span>
+              <select
+                value={selectedTableKey}
+                onChange={(e) => setSelectedTableKey(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-[11px] font-semibold text-slate-900"
+              >
+                {AP_DATALAKE_TABLES.map((t) => (
+                  <option key={t.tableKey} value={t.tableKey}>
+                    {t.label} ({t.tableKey})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-3 text-[11px]">
+              <div className="font-mono text-[10px] font-bold uppercase text-slate-500">Documented Fields</div>
+              <div className="mt-1 font-mono text-slate-800">
+                {AP_DATALAKE_TABLES.find((x) => x.tableKey === selectedTableKey)?.sampleFields.join(', ')}
+              </div>
+            </div>
+
+            <label className="block text-xs">
+              <span className="font-semibold text-slate-700">Optional Fresh Portal Bearer Token (Overrides 5-min session JWT)</span>
+              <input
+                type="password"
+                value={customDlToken}
+                onChange={(e) => setCustomDlToken(e.target.value)}
+                placeholder="Paste current datalakes Bearer token if 5-min session expired"
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-[11px] text-slate-900"
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={runDataLakeProbe}
+              className="w-full cursor-pointer rounded-xl border border-sky-700 bg-sky-700 px-4 py-2 text-xs font-bold text-white hover:bg-sky-800"
+            >
+              Query Selected Table via `/api/v1/datasets/&#123;tableKey&#125;/query`
+            </button>
+
+            {dlQueryOut && (
+              <pre className="max-h-48 overflow-auto rounded-xl bg-slate-950 p-3 font-mono text-[10.5px] text-emerald-100">
+                {dlQueryOut}
+              </pre>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* PANEL 5: Complete 28-API Catalogue Explorer */}
       {subTab === 'catalogue' && (
         <div className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

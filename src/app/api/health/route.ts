@@ -13,9 +13,12 @@ export async function GET() {
   const owmKey = getEnvKey('OPENWEATHER_API_KEY');
   const gMapsKey = getEnvKey('GOOGLE_MAPS_API_KEY') || getEnvKey('NEXT_PUBLIC_GOOGLE_MAPS_API_KEY');
   const ogdKey = getEnvKey('DATA_GOV_IN_API_KEY') || getEnvKey('DATA_GOV_API_KEY');
+  const apInfKey = getEnvKey('AP_LIVING_LABS_INFERENCE_KEY');
+  const apInfUrl = (getEnvKey('AP_LIVING_LABS_INFERENCE_URL') || 'https://inference-dashboard.ailivinglabs.ap.gov.in/v1').replace(/\/+$/, '');
+  const apDlKey = getEnvKey('AP_LIVING_LABS_API_KEY');
   const supaCfg = getSupabaseConfig();
 
-  const [groqOk, owmOk, supaState] = await Promise.all([
+  const [groqOk, owmOk, apInfOk, supaState] = await Promise.all([
     groqKey
       ? fetch('https://api.groq.com/openai/v1/models', {
           headers: { Authorization: `Bearer ${groqKey}` },
@@ -32,6 +35,14 @@ export async function GET() {
           .then((r) => (r.ok ? 'live' : `http-${r.status}`))
           .catch(() => 'network-error')
       : Promise.resolve('missing'),
+    apInfKey
+      ? fetch(`${apInfUrl}/models`, {
+          headers: { Authorization: `Bearer ${apInfKey}` },
+          signal: AbortSignal.timeout(4000),
+        })
+          .then((r) => (r.ok ? 'live' : `http-${r.status}`))
+          .catch(() => 'network-error')
+      : Promise.resolve('missing'),
     supaCfg.configured
       ? callRiceRpc<{ chambers?: unknown[] }>('rice_get_state', {}, 3500)
       : Promise.resolve(null),
@@ -39,6 +50,8 @@ export async function GET() {
 
   return NextResponse.json({
     groq: { configured: Boolean(groqKey), status: groqOk },
+    apSovereignInference: { configured: Boolean(apInfKey), status: apInfOk },
+    apDataLake: { configured: Boolean(apDlKey) },
     openweather: { configured: Boolean(owmKey), status: owmOk },
     googleMaps: { configured: Boolean(gMapsKey) },
     dataGovIn: { configured: Boolean(ogdKey) },

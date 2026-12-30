@@ -586,3 +586,125 @@ export function buildCleanRoomPlan(params: {
     cleanRoomPythonSnippet: `def run_rice_clean_room_cap(gw_mandal_14f_df, target_mandal: str):\n    row = gw_mandal_14f_df[gw_mandal_14f_df["mandal"] == target_mandal]\n    stress = float(row["stage_of_extraction_pct"].mean()) / 100.0\n    return {"mandal": target_mandal, "safe_cap_factor": round(max(0.35, 1.0 - stress * 0.45), 3)}`,
   };
 }
+
+export const AP_SOVEREIGN_CHAT_MODELS = [
+  { id: 'google/gemma-4-31B-it', label: 'Gemma 4 31B Instruct (Fast Agronomy)' },
+  { id: 'sarvam-30b', label: 'Sarvam 30B (Indian Languages & Telugu)' },
+  { id: 'Qwen4-35B-A3B', label: 'Qwen4 35B-A3B (Reasoning MoE)' },
+  { id: 'openai/qwen3.8-27b', label: 'Qwen 3.8 27B' },
+  { id: 'qwen3.6-35b-a3b', label: 'Qwen 3.6 35B-A3B' },
+] as const;
+
+export const AP_SOVEREIGN_SPECIALIST_MODELS = [
+  { id: 'Qwen/Qwen3-ASR-1.7B', role: 'Speech-to-Text (/v1/audio/transcriptions)' },
+  { id: 'indic-ocr', role: 'Patta / Soil Health Card Indic OCR' },
+  { id: 'Qwen3-VL-Embedding-2B', role: 'Multimodal Leaf / Vector Search Embedding' },
+] as const;
+
+export const AP_DATALAKE_TABLES: ReadonlyArray<{
+  tableKey: string;
+  label: string;
+  providerKey: string;
+  domain: string;
+  sampleFields: string[];
+}> = [
+  {
+    tableKey: 'rainfall_weatherforecast_mandal_wise_aware_01_8d84f51e',
+    label: 'AWARE Mandal Rainfall Forecast',
+    providerKey: 'sasa',
+    domain: 'RTG Society',
+    sampleFields: ['lgd_code', 'name', 'pname', 'rl', 'timestamp_renamed'],
+  },
+  {
+    tableKey: 'winds_weatherforecast_mandal_aware_01_35807d7a',
+    label: 'AWARE Mandal Winds Forecast',
+    providerKey: 'sasa',
+    domain: 'RTG Society',
+    sampleFields: ['lgd_code', 'name', 'gw', 'gwcategory', 'timestamp_renamed'],
+  },
+  {
+    tableKey: 'humidity_weatherforecast_mandal_aware_01_a05fbf04',
+    label: 'AWARE Mandal Humidity Forecast',
+    providerKey: 'sasa',
+    domain: 'RTG Society',
+    sampleFields: ['lgd_code', 'name', 'hn', 'hx', 'timestamp_renamed'],
+  },
+  {
+    tableKey: 'solar_weatherforecast_mandal_aware_01_8805a781',
+    label: 'AWARE Mandal Solar Radiation',
+    providerKey: 'sasa',
+    domain: 'RTG Society',
+    sampleFields: ['lgd_code', 'name', 'sr', 'ss', 'timestamp_renamed'],
+  },
+  {
+    tableKey: 'uv_index_weatherforecast_mandal_aware_01_a8d00b4d',
+    label: 'AWARE Mandal UV Index',
+    providerKey: 'sasa',
+    domain: 'RTG Society',
+    sampleFields: ['lgd_code', 'name', 'uv', 'timestamp_renamed'],
+  },
+  {
+    tableKey: 'particulate_weatherforecast_mandal_aware_01_d56c8b52',
+    label: 'AWARE Mandal PM2.5 Forecast',
+    providerKey: 'sasa',
+    domain: 'RTG Society',
+    sampleFields: ['lgd_code', 'name', 'pm2p5', 'timestamp_renamed'],
+  },
+  {
+    tableKey: 'aerosol_weatherforecast_mandal_wise_aware_01_a335d672',
+    label: 'AWARE Mandal Aerosol Forecast',
+    providerKey: 'sasa',
+    domain: 'RTG Society',
+    sampleFields: ['lgd_code', 'name', 'aero', 'timestamp_renamed'],
+  },
+  {
+    tableKey: 'coldwave_weatherforecast_mandal_wise_aware_01_cb02745c',
+    label: 'AWARE Mandal Cold Wave',
+    providerKey: 'sasa',
+    domain: 'RTG Society',
+    sampleFields: ['lgd_code', 'name', 'mintp', 'tp', 'fl', 'dt'],
+  },
+  {
+    tableKey: 'fog_cover_weatherforecast_mandal_wise_aware_01_b21e62ba',
+    label: 'AWARE Mandal Fog Cover',
+    providerKey: 'sasa',
+    domain: 'RTG Society',
+    sampleFields: ['lgd_code', 'name', 'v', 'timestamp_renamed'],
+  },
+  {
+    tableKey: 'groundwater_mandal_wise_aware_01_open_d8200cc7',
+    label: 'AWARE Mandal Groundwater (Open 12f)',
+    providerKey: 'sasa',
+    domain: 'RTG Society',
+    sampleFields: ['name', 'pname', 'premonsoon', 'postmonsoon', 'prevyear', 'active', 'inactive'],
+  },
+  {
+    tableKey: 'waterquality_chemical_test_api_2e558726',
+    label: 'RWSOne Water Quality Chemical (87f)',
+    providerKey: 'sasa',
+    domain: 'Rural Water Supply',
+    sampleFields: ['district', 'mandal', 'ph', 'total_dissolved_solids', 'total_hardness', 'nitrate', 'fluoride', 'safe_or_unsafe'],
+  },
+  {
+    tableKey: 'waterquality_bacteriological_test_api_d0d7f7c5',
+    label: 'RWSOne Water Quality Bacteriological (15f)',
+    providerKey: 'sasa',
+    domain: 'Rural Water Supply',
+    sampleFields: ['district', 'mandal', 'ecolitest', 'total_coliform', 'sample_tested_date'],
+  },
+  {
+    tableKey: 'pgrs_grievance_details_tab_prospandana_01_3ada0689',
+    label: 'AP PGRS SGSW Grievances (13f)',
+    providerKey: 'sasa',
+    domain: 'RTG Society',
+    sampleFields: ['district_name', 'mandal_name', 'secretariat_name', 'subject', 'status', 'year_month'],
+  },
+];
+
+export function stripThinkTags(raw: string): string {
+  return raw
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/<think>[\s\S]*$/gi, '')
+    .trim();
+}
+

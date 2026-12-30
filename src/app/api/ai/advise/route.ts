@@ -200,6 +200,58 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const apInfKey = getEnvKey('AP_LIVING_LABS_INFERENCE_KEY');
+    const apInfUrl = (
+      getEnvKey('AP_LIVING_LABS_INFERENCE_URL') || 'https://inference-dashboard.ailivinglabs.ap.gov.in/v1'
+    ).replace(/\/+$/, '');
+
+    if (apInfKey) {
+      for (const apModel of ['google/gemma-4-31B-it', 'sarvam-30b', 'Qwen4-35B-A3B']) {
+        try {
+          const apRes = await fetch(`${apInfUrl}/chat/completions`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${apInfKey}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model: apModel,
+              temperature: 0.25,
+              max_tokens: 900,
+              messages: [
+                {
+                  role: 'system',
+                  content: `You are RICE Agri-OS Chief Agronomist for Indian smallholder farmers. ${langInstruction} Format answers cleanly in Markdown.`,
+                },
+                {
+                  role: 'user',
+                  content: `${plotSummary}\n\nFarmer Question: ${question.trim()}`,
+                },
+              ],
+            }),
+            signal: AbortSignal.timeout(18000),
+          });
+          if (apRes.ok) {
+            const apJson = await apRes.json();
+            const raw = String(apJson?.choices?.[0]?.message?.content || '');
+            const answer = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+            if (answer) {
+              return NextResponse.json({
+                status: 'live-ap-sovereign',
+                provider: 'AP Sovereign AI Gateway',
+                modelUsed: apJson?.model || apModel,
+                latencyMs: Date.now() - t0,
+                weatherGrounded: Boolean(liveWeatherNote),
+                answer,
+              });
+            }
+          }
+        } catch (e) {
+          lastErr = e instanceof Error ? e.message : lastErr;
+        }
+      }
+    }
+
     const hubLabel = plot?.hubName || 'India';
     const cropLabel = plot?.crop || 'Crop';
     const weatherBrief = liveWeatherNote || 'Monitor root-zone moisture before irrigating.';

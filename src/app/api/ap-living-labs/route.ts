@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getEnvKey } from '@/lib/env';
 import {
   AP_LIVING_LABS_CATALOGUE,
+  AP_SOVEREIGN_CHAT_MODELS,
   LIVING_LABS_SUMMARY,
   buildCleanRoomPlan,
   buildMandalMicroclimateAssessment,
@@ -22,6 +23,7 @@ export async function GET(req: NextRequest) {
   const acres = Math.max(0.5, Number(searchParams.get('acres')) || 30);
 
   const apiKey = getEnvKey('AP_LIVING_LABS_API_KEY');
+  const infKey = getEnvKey('AP_LIVING_LABS_INFERENCE_KEY');
   const baseUrl = getEnvKey('AP_LIVING_LABS_BASE_URL');
 
   let tempC = 26.5;
@@ -87,7 +89,9 @@ export async function GET(req: NextRequest) {
     connector: {
       apLivingLabsKeyConfigured: Boolean(apiKey),
       apLivingLabsBaseUrlConfigured: Boolean(baseUrl),
-      mode: apiKey && baseUrl ? 'live_portal_ready' : 'hybrid_catalogue_and_open_meteo',
+      apSovereignInferenceConfigured: Boolean(infKey),
+      sovereignModels: AP_SOVEREIGN_CHAT_MODELS.map((m) => m.id),
+      mode: infKey || (apiKey && baseUrl) ? 'live_ap_sovereign_ready' : 'hybrid_catalogue_and_open_meteo',
       weatherBackingSource: weatherSource,
     },
     summary: LIVING_LABS_SUMMARY,
@@ -113,6 +117,8 @@ export async function POST(req: NextRequest) {
       hardnessMgL?: number;
       groundwaterDepthM?: number;
       extractionStressIndex?: number;
+      tableKey?: string;
+      dlToken?: string;
     };
 
     const tool = body.tool || 'aware_microclimate';
@@ -149,6 +155,42 @@ export async function POST(req: NextRequest) {
           requestedAcres: acres,
           extractionStressIndex: body.extractionStressIndex,
         }),
+      });
+    }
+
+    if (tool === 'datalake_query') {
+      const token = (body.dlToken || getEnvKey('AP_LIVING_LABS_API_KEY')).trim();
+      const base = (getEnvKey('AP_LIVING_LABS_BASE_URL') || 'https://datalakes.ailivinglabs.ap.gov.in').replace(/\/+$/, '');
+      const tableKey = String(body.tableKey || 'rainfall_weatherforecast_mandal_wise_aware_01_8d84f51e').trim();
+      if (!token) {
+        return NextResponse.json({ ok: false, error: 'Provide a Data Lake Bearer token.' }, { status: 400 });
+      }
+      const upstream = await fetch(`${base}/api/v1/datasets/${encodeURIComponent(tableKey)}/query`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          departmentId: 'sasa',
+          requestId: `rice-${Date.now()}`,
+          purpose: 'Benefit disbursement',
+          filters: {},
+        }),
+        signal: AbortSignal.timeout(12000),
+      });
+      const text = await upstream.text();
+      return NextResponse.json({
+        ok: upstream.ok,
+        status: upstream.status,
+        tableKey,
+        body: (() => {
+          try {
+            return JSON.parse(text);
+          } catch {
+            return text.slice(0, 600);
+          }
+        })(),
       });
     }
 

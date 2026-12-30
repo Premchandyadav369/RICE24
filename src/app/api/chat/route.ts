@@ -455,6 +455,48 @@ GUIDELINES:
         }
 
         if (!hasText) {
+          const apInfKey = getEnvKey('AP_LIVING_LABS_INFERENCE_KEY');
+          const apInfUrl = (
+            getEnvKey('AP_LIVING_LABS_INFERENCE_URL') || 'https://inference-dashboard.ailivinglabs.ap.gov.in/v1'
+          ).replace(/\/+$/, '');
+          if (apInfKey) {
+            try {
+              const apRes = await fetch(`${apInfUrl}/chat/completions`, {
+                method: 'POST',
+                headers: {
+                  Authorization: `Bearer ${apInfKey}`,
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  model: 'google/gemma-4-31B-it',
+                  temperature: 0.25,
+                  max_tokens: 900,
+                  messages: [
+                    { role: 'system', content: systemPrompt },
+                    { role: 'user', content: lastUserQuery || 'Summarize RICE Bharat capabilities.' },
+                  ],
+                }),
+                signal: AbortSignal.timeout(18000),
+              });
+              if (apRes.ok) {
+                const apJson = await apRes.json();
+                const apRaw = String(apJson?.choices?.[0]?.message?.content || '');
+                const apClean = apRaw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+                if (apClean) {
+                  hasText = true;
+                  const id = `ap-sov-${Date.now()}`;
+                  writer.write({ type: 'text-start', id });
+                  writer.write({ type: 'text-delta', id, delta: apClean });
+                  writer.write({ type: 'text-end', id });
+                }
+              }
+            } catch {
+              // Fall through to deterministic fallback below
+            }
+          }
+        }
+
+        if (!hasText) {
           const fallbackText = await buildDeterministicFallbackReply(lastUserQuery, plot, lang);
           const id = `fallback-${Date.now()}`;
           writer.write({ type: 'text-start', id });
