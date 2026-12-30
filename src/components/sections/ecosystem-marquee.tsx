@@ -80,7 +80,7 @@ const ROW_ONE_RAILS: EcosystemRailItem[] = [
   {
     id: 'mcp',
     name: 'Model Context Protocol',
-    category: '60 Tools · 6 Resources · 6 Prompts',
+    category: '64 Tools · 6 Resources · 6 Prompts',
     badge: 'Open MIT',
     logoPath: '/brands/modelcontextprotocol.svg',
     roleInRice:

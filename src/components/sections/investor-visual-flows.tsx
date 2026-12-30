@@ -112,7 +112,7 @@ const VALUE_FLOW_NODES: FlowNode[] = [
     id: 'mcp',
     step: '02',
     title: 'MCP AI + Twin',
-    actor: '60 Deterministic Engines',
+    actor: '64 Deterministic Engines',
     valueLabel: '15/15 AgriBench',
     detail: 'Combines Open-Meteo ET₀, SoilGrids, Sentinel-2 & bulk FPO input indenting.',
     rupeeDelta: '-₹7,400 Chemical Saved',

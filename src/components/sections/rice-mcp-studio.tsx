@@ -350,6 +350,22 @@ const PRESET_CALLS: Array<{
     subtitle: '3-Zone Variable-Rate NPK & drip controller CSV export',
     defaultArgs: { crop: 'Tomato', location: 'Palamaner, AP', acres: 3.0, soil_ph: 6.6, et0_mm_day: 4.4, target_yield_qtl_ac: 85 },
   },
+  {
+    id: 'ap-aware',
+    tool: 'get_ap_mandal_aware_microclimate',
+    title: 'RTGS AP · AWARE Mandal Fusion (18 APIs)',
+    titleTe: 'AP RTGS · AWARE మండల వాతావరణం',
+    subtitle: 'Mandal rain/wind/VPD/solar/UV/fog/PM2.5/aerosol microclimate',
+    defaultArgs: { district: 'Chittoor', mandal: 'Palamaner', location: 'Palamaner' },
+  },
+  {
+    id: 'ap-rwsone',
+    tool: 'get_ap_groundwater_and_rws_quality',
+    title: 'RTGS AP · Groundwater + RWSOne (87f)',
+    titleTe: 'AP భూగర్భ జలాలు & RWSOne ల్యాబ్',
+    subtitle: '12f groundwater stress + 87f water pH/TDS drip & spray tank safety',
+    defaultArgs: { district: 'Chittoor', mandal: 'Palamaner', crop: 'Tomato', water_ph: 7.4, tds_ppm: 680, hardness_mg_l: 280, groundwater_depth_m: 28.5 },
+  },
 ];
 
 const STEM_LAB_MISSIONS: Array<{

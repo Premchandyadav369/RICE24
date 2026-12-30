@@ -251,7 +251,7 @@ export function TractionSection() {
         : 'ap-south-1 RPC live',
     },
     {
-      value: `${liveStats?.inventory.mcpToolsCount ?? 60} Tools`,
+      value: `${liveStats?.inventory.mcpToolsCount ?? 64} Tools`,
       label: 'Deterministic MCP Engines',
       sub: 'Weather, Soil, Mandi, QUBO, Plots',
     },
@@ -300,8 +300,8 @@ export function TractionSection() {
             inputs={[
               { label: 'Active Commodity', value: activePlot.crop },
               { label: 'Cold Vaults', value: `${liveStats?.supabase.chambersCount ?? 5} rows` },
-              { label: 'MCP Tools', value: `${liveStats?.inventory.mcpToolsCount ?? 60} tools` },
-              { label: 'Free Tier Tools', value: `${liveStats?.inventory.freeToolsCount ?? 28} tools` },
+              { label: 'MCP Tools', value: `${liveStats?.inventory.mcpToolsCount ?? 64} tools` },
+              { label: 'Free Tier Tools', value: `${liveStats?.inventory.freeToolsCount ?? 30} tools` },
             ]}
             source="/api/live-stats -> Open-Meteo + data.gov.in + Supabase ap-south-1"
           />

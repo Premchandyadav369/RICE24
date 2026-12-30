@@ -73,6 +73,10 @@ const CompetitorAbsorberSuite = dynamic(
   () => import('./competitor-absorber-suite').then((m) => m.CompetitorAbsorberSuite),
   { loading: WorkspaceSkeleton }
 );
+const ApLivingLabsSuite = dynamic(
+  () => import('./ap-living-labs-suite').then((m) => m.ApLivingLabsSuite),
+  { loading: WorkspaceSkeleton }
+);
 
 const IndiaPalantirMap = dynamic(() => import('./india-palantir-map'), {
   ssr: false,
@@ -108,7 +112,8 @@ type TabKey =
   | 'gmaps'
   | 'fintech'
   | 'customer-ops'
-  | 'competitor-os';
+  | 'competitor-os'
+  | 'living-labs';
 
 type DomainKey = 'field' | 'agronomy-hub' | 'markets' | 'finance-ops' | 'intelligence';
 
@@ -341,6 +346,14 @@ const WORKSPACE_EXPLAINERS: Record<TabKey, ModuleExplainStripProps> = {
     dataSource: 'ICAR, FAO-56, CIB&RC, APEDA, WDRA Documentation',
     dataMode: 'ICAR / Govt Formula',
   },
+  'living-labs': {
+    title: 'AP AI Living Labs (28 RTGS APIs)',
+    decisionSolved: 'Unifies all 25 Open-Access (AWARE mandal weather, RWSOne 87-field water lab, PGRS) + 3 Restricted Clean Room APIs.',
+    howItWorks: 'Wires mandal spray wind/VPD/fog/solar/UV + Open Groundwater + 87-field water scaling/hydrolysis + zero-egress Clean Room caps.',
+    formula: '343 documented fields: 10 AWARE weather + 4 groundwater + RWSOne (102f) + PGRS (13f) + 3 Clean Room',
+    dataSource: 'RTGS AWARE + RWSOne + PGRS Catalogue + Open-Meteo Hybrid Proxy',
+    dataMode: 'Live API',
+  },
 };
 
 export default function PlatformShowcase() {
@@ -376,9 +389,9 @@ export default function PlatformShowcase() {
     },
     {
       id: 'intelligence',
-      label: isTe ? '5. వాతావరణం, MSP & ICAR' : '5. Climate, MSP & Guides',
+      label: isTe ? '5. వాతావరణం, RTGS & ICAR' : '5. Climate, RTGS & Guides',
       icon: Cpu,
-      items: ['ontology', 'warroom', 'intel', 'references'],
+      items: ['living-labs', 'ontology', 'warroom', 'intel', 'references'],
     },
   ];
 
@@ -408,6 +421,7 @@ export default function PlatformShowcase() {
     { id: 'rural-utils', domain: 'finance-ops', label: isTe ? 'సోలార్ పంప్, జీవామృతం & క్రేట్లు' : 'PM-KUSUM Solar, Bio-Prep & Crates', icon: Sun, url: 'rural-utilities' },
     { id: 'voice', domain: 'finance-ops', label: isTe ? 'తెలుగు వాయిస్ & పాస్‌పోర్ట్' : 'Voice, WhatsApp & Passport', icon: Languages, url: 'vernacular-passport' },
 
+    { id: 'living-labs', domain: 'intelligence', label: isTe ? 'AP లివింగ్ ల్యాబ్స్ (28)' : 'AP Living Labs (28)', icon: Landmark, url: 'ap-living-labs' },
     { id: 'ontology', domain: 'intelligence', label: isTe ? 'పంట టైమ్‌లైన్ & NASA' : 'Farm Timeline & NASA', icon: Network, url: 'ontology-nasa' },
     { id: 'warroom', domain: 'intelligence', label: isTe ? 'క్లస్టర్ పంట ప్రణాళిక' : 'Cluster Crop Planning', icon: Cpu, url: 'foundry-yc-warroom' },
     { id: 'intel', domain: 'intelligence', label: isTe ? 'GDD & MSP ధరలు' : 'All-India GDD & MSP', icon: Radar, url: 'regional-intel' },
@@ -715,6 +729,7 @@ export default function PlatformShowcase() {
               {activeTab === 'references' && <AgriReferencesSuite />}
               {activeTab === 'rural-utils' && <RuralUtilitiesSuite />}
               {activeTab === 'gmaps' && <GoogleMapsAgriSuite />}
+              {activeTab === 'living-labs' && <ApLivingLabsSuite />}
               {activeTab === 'competitor-os' && (
                 <div className="p-5 sm:p-6">
                   <CompetitorAbsorberSuite variant="workspace" />

@@ -29,7 +29,7 @@ export default function Footer() {
                 <li><Link href="/app" className="hover:text-[#0A3B1E] hover:underline">Mobile SuperApp &amp; B2B Demo</Link></li>
                 <li><Link href="/investors" className="hover:text-[#0A3B1E] hover:underline">Investor Data Room</Link></li>
                 <li><Link href="/digital-twin" className="hover:text-[#0A3B1E] hover:underline">6-Reality Digital Twin</Link></li>
-                <li><Link href="/mcp" className="hover:text-[#0A3B1E] hover:underline">RICE MCP Studio (60 Tools)</Link></li>
+                <li><Link href="/mcp" className="hover:text-[#0A3B1E] hover:underline">RICE MCP Studio (64 Tools)</Link></li>
                 <li><Link href="/investors#design-philosophy" className="hover:text-[#0A3B1E] hover:underline">{ALL_PLOT_HUBS.length} Hubs &amp; All-Crop Engine</Link></li>
               </ul>
             </div>

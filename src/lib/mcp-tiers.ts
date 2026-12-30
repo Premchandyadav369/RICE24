@@ -25,6 +25,8 @@ export const FREE_COMMUNITY_TOOLS = new Set<string>([
   'get_cibrc_ipm_schedule',
   'audit_farmer_baseline_pnl',
   'get_fao_global_crop_benchmark',
+  'get_ap_mandal_aware_microclimate',
+  'get_ap_groundwater_and_rws_quality',
   'register_farm',
   'log_farm_event',
   'get_farm_twin_status',

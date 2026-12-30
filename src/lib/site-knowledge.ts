@@ -51,10 +51,10 @@ export const SITE_ROUTES_INDEX: SiteRouteDoc[] = [
   },
   {
     slug: '/mcp',
-    title: 'RICE MCP Studio — 60 Open-Core Agricultural Intelligence Tools',
+    title: 'RICE MCP Studio — 64 Open-Core Agricultural Intelligence Tools',
     category: 'Investor & Tech',
     summary:
-      'Interactive Model Context Protocol studio (`uvx rice-mcp`, JSON-RPC 2.0 at /api/rice-mcp/rpc) with 28 free community tools (incl. global FAO-56/FAO-33) and 32 commercial Pro tools (incl. OGC GeoJSON/EUDR, ISOBUS VRA), 15/15 AgriBench, and Claude/Cursor/VS Code/Vercel AI SDK integration.',
+      'Interactive Model Context Protocol studio (`uvx rice-mcp`, JSON-RPC 2.0 at /api/rice-mcp/rpc) with 30 free community tools (incl. AP AI Living Labs AWARE/RWSOne + global FAO-56/FAO-33) and 34 commercial Pro tools (incl. Clean Room, PGRS, OGC GeoJSON/EUDR, ISOBUS VRA), 15/15 AgriBench, and Claude/Cursor/VS Code/Vercel AI SDK integration.',
     highlights: [
       'Weather & Satellite (Sentinel-2 STAC, Open-Meteo, NASA POWER), Soil & NPK, PlantVillage + IP102 pathology, AGMARKNET mandis, IoT VPD/VRA, EUDR, Parametric Insurance, Vector SVG plotters',
       'JSON-RPC 2.0 endpoint: POST /api/rice-mcp/rpc',

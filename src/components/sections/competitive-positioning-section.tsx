@@ -192,7 +192,7 @@ const BATTLE_CARDS: Record<
     riceWedgeTe:
       'RICE ప్రపంచ స్థాయి EUDR, OGC GeoJSON మరియు కార్బన్ dMRV ప్రమాణాలను 5 భారతీయ భాషలు, కోల్డ్ చైన్ మరియు T+0 UPI తో అందిస్తుంది.',
     proofRoute: '/mcp',
-    proofLabel: 'Inspect Global Standards & 60 MCP Engines (/mcp)',
+    proofLabel: 'Inspect Global Standards & 64 MCP Engines (/mcp)',
   },
 };
 

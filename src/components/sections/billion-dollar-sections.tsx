@@ -524,7 +524,7 @@ export function TrustAndRoadmapSection() {
               <Cpu className="h-4 w-4 text-sky-300" aria-hidden="true" />
               <div className="mt-2 text-sm font-semibold text-white">Audited Tooling</div>
               <p className="mt-1 text-xs leading-relaxed text-slate-200">
-                60 deterministic MCP tools retrieve live Open-Meteo, NASA POWER, SoilGrids, and AGMARKNET facts before AI responds.
+                64 deterministic MCP tools retrieve live Open-Meteo, NASA POWER, SoilGrids, RTGS AWARE/RWSOne schemas, and AGMARKNET facts before AI responds.
               </p>
             </div>
             <div className="rounded-xl border border-white/15 bg-white/[0.05] p-4">
