@@ -22,9 +22,12 @@ import {
   Bug,
   Sparkles,
   FlaskConical,
+  Cpu,
+  X,
 } from 'lucide-react';
 import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
 import { ExplainPopover } from '@/components/ui/explain-popover';
+import { FormattedAiMarkdown } from '@/components/ui/formatted-ai-markdown';
 import { useToast } from '@/hooks/use-toast';
 
 interface SpraySlot {
@@ -76,6 +79,12 @@ export default function FarmerDecisionCentre({
   const [speaking, setSpeaking] = useState<boolean>(false);
   const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
   const [cropDraft, setCropDraft] = useState<string>(activePlot.crop);
+  const [sovereignBrief, setSovereignBrief] = useState<{
+    text: string;
+    model: string;
+    latencyMs: number;
+  } | null>(null);
+  const [sovereignLoading, setSovereignLoading] = useState<boolean>(false);
 
   useEffect(() => {
     setCropDraft(activePlot.crop);
@@ -329,6 +338,42 @@ export default function FarmerDecisionCentre({
     window.speechSynthesis.speak(utter);
   };
 
+  const handleGenerateSovereignBrief = async () => {
+    setSovereignLoading(true);
+    try {
+      const preferredModel = lang === 'en' ? 'google/gemma-4-31B-it' : 'sarvam-30b';
+      const langLabel =
+        lang === 'te' ? 'Telugu' : lang === 'hi' ? 'Hindi' : lang === 'ta' ? 'Tamil' : lang === 'kn' ? 'Kannada' : 'English';
+
+      const res = await fetch('/api/ap-living-labs/inference', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: preferredModel,
+          systemPrompt: `You are RICE AP Sovereign Field Agronomist running on ${preferredModel}. Write strictly in ${langLabel}. Output a crisp 4-bullet 48-hour field execution plan (Irrigation, Spray/Pest, Soil/NPK, Mandi/WHR). Be direct, concise, numeric, zero fluff.`,
+          prompt: `Plot: ${activePlot.hubName} (${activePlot.state}), Crop: ${activePlot.crop}, Area: ${activePlot.acres} acres, Soil pH: ${activePlot.soilPh}, Weather: ${telemetry.temperatureC}C, RH ${telemetry.humidityPct}%, Soil Moisture ${telemetry.soilMoisturePct}%. Water verdict: ${decisions.irrigationVerdict}. Spray verdict: ${decisions.sprayVerdict}. Mandi target: ${decisions.marketVerdict}.`,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok && data.answer) {
+        setSovereignBrief({
+          text: String(data.answer),
+          model: String(data.model || preferredModel),
+          latencyMs: Number(data.latencyMs || 0),
+        });
+      } else {
+        toast({
+          title: 'Sovereign Brief Unavailable',
+          description: data.error || 'Inference gateway did not respond in time.',
+        });
+      }
+    } catch {
+      toast({ title: 'Network Error', description: 'Could not reach AP Sovereign Gateway.' });
+    } finally {
+      setSovereignLoading(false);
+    }
+  };
+
   const handleCopySummary = async () => {
     try {
       await navigator.clipboard.writeText(buildPlainSummary());
@@ -531,10 +576,42 @@ export default function FarmerDecisionCentre({
               >
                 <Download className="h-3 w-3" />
               </button>
+              <button
+                type="button"
+                disabled={sovereignLoading}
+                onClick={() => void handleGenerateSovereignBrief()}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-amber-300/50 bg-amber-500/20 px-2.5 py-1.5 text-[11px] font-bold text-amber-100 hover:bg-amber-500/35 disabled:opacity-60"
+                title="Generate grounded field brief via AP Living Labs Sarvam-30B / Gemma-4"
+              >
+                <Cpu className={`h-3 w-3 ${sovereignLoading ? 'animate-pulse' : ''}`} />
+                <span>{sovereignLoading ? 'Thinking...' : lang === 'en' ? 'Gemma-4 Plan' : 'Sarvam Plan'}</span>
+              </button>
             </div>
           </div>
         </div>
       </div>
+
+      {sovereignBrief && (
+        <div className="rounded-xl border border-amber-300/70 bg-amber-50/70 p-4 shadow-xs">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-950">
+              <Cpu className="h-3.5 w-3.5 text-amber-700" />
+              <span>
+                AP Sovereign AI 48h Action Plan · {sovereignBrief.model} ({sovereignBrief.latencyMs} ms)
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSovereignBrief(null)}
+              aria-label="Dismiss sovereign plan"
+              className="rounded-md p-1 text-slate-500 hover:bg-amber-100 hover:text-slate-900"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <FormattedAiMarkdown text={sovereignBrief.text} compact />
+        </div>
+      )}
 
       {/* 5 Direct Cross-Module Decision Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

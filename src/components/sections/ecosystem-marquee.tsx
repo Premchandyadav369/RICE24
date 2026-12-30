@@ -282,6 +282,47 @@ const ROW_TWO_RAILS: EcosystemRailItem[] = [
       'Hosts versioned releases, automated AgriBench tests, and reproducible civic-agritech infrastructure openly.',
     href: 'https://github.com/Premchandyadav369/rice-mcp',
   },
+  {
+    id: 'apgov',
+    name: 'Government of Andhra Pradesh · AI Living Labs',
+    category: 'RTGS AWARE · RWSOne · PGRS',
+    badge: '28 RTGS APIs · 343f',
+    logoPath: '/brands/apgov.png',
+    roleInRice:
+      'Streams district and mandal groundwater, rainfall, solar, wind, aerosol, PGRS grievance, and RWSOne water-quality datasets alongside sovereign model inference.',
+    href: '#platform',
+  },
+  {
+    id: 'googlegemma',
+    name: 'Google Gemma 4 (31B)',
+    category: 'AP Sovereign Inference Gateway',
+    badge: '31B · Open Weights',
+    logoPath: '/brands/googlegemma.svg',
+    roleInRice:
+      'Powers sovereign agronomic planning, multilingual soil/patta extraction fallback, and low-latency reasoning inside AP AI Living Labs.',
+    href: '#platform',
+  },
+  {
+    id: 'sarvam',
+    name: 'Sarvam AI (Sarvam 30B)',
+    category: 'Indic Sovereign LLM',
+    badge: 'Indic & తెలుగు',
+    logoPath: '/brands/sarvam.svg',
+    wideLogo: true,
+    roleInRice:
+      'Delivers grounded Telugu, Hindi, Tamil, Kannada, and English farm advisories, crop-loss triage, and voice-ready action briefs.',
+    href: '#platform',
+  },
+  {
+    id: 'qwen',
+    name: 'Qwen 4 & Qwen3-ASR 1.7B',
+    category: 'Multimodal Reasoning & Voice ASR',
+    badge: 'ASR + VL Embed',
+    logoPath: '/brands/qwen.svg',
+    roleInRice:
+      'Drives field voice transcription (Qwen3-ASR-1.7B), vision-language matching, and sovereign synthesis for mandi and pest workflows.',
+    href: '#platform',
+  },
 ];
 
 export function EcosystemMarquee({ compact = false }: { compact?: boolean }) {
@@ -343,7 +384,7 @@ export function EcosystemMarquee({ compact = false }: { compact?: boolean }) {
           </div>
           <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-slate-600">
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
-            26 Official Brand &amp; Protocol Symbols
+            30 Official Brand &amp; Protocol Symbols
           </span>
         </div>
       </div>

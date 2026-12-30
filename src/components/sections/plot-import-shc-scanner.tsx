@@ -2,9 +2,11 @@
 
 import React, { useState } from 'react';
 import {
+  Camera,
   CheckCircle2,
   FileCode2,
   FlaskConical,
+  Loader2,
   MapPin,
   Sparkles,
   Upload,
@@ -43,6 +45,8 @@ export function PlotImportShcScanner() {
   const [parsedShc, setParsedShc] = useState<ParsedSoilHealthCard | null>(null);
   const [fertPlan, setFertPlan] = useState<string | null>(null);
   const [scanningShc, setScanningShc] = useState<boolean>(false);
+  const [ocrLoading, setOcrLoading] = useState<boolean>(false);
+  const [ocrStatus, setOcrStatus] = useState<string | null>(null);
 
   const handleBoundaryParse = (txt = boundaryText) => {
     setBoundaryError(null);
@@ -71,10 +75,10 @@ export function PlotImportShcScanner() {
     reader.readAsText(file);
   };
 
-  const handleScanShc = async () => {
+  const handleScanShc = async (overrideText?: string) => {
     setScanningShc(true);
     try {
-      const card = parseSoilHealthCard(shcText);
+      const card = parseSoilHealthCard(overrideText ?? shcText);
       setParsedShc(card);
       updatePlotFields({ soilPh: card.ph });
 
@@ -105,6 +109,45 @@ export function PlotImportShcScanner() {
       }
     } finally {
       setScanningShc(false);
+    }
+  };
+
+  const handleShcImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setOcrLoading(true);
+    setOcrStatus('Reading SHC photo with AP Indic-OCR / Gemma-4...');
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Unable to read image file'));
+        reader.readAsDataURL(file);
+      });
+
+      const res = await fetch('/api/ap-living-labs/inference', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'ocr',
+          docType: 'shc',
+          imageDataUrl: dataUrl,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok && data.answer) {
+        const extracted = String(data.answer).trim();
+        setShcText(extracted);
+        setOcrStatus(`Extracted via ${data.model} (${data.latencyMs} ms)`);
+        await handleScanShc(extracted);
+      } else {
+        setOcrStatus(data.error || 'OCR could not extract text; paste values below.');
+      }
+    } catch (err) {
+      setOcrStatus(err instanceof Error ? err.message : 'OCR upload failed');
+    } finally {
+      setOcrLoading(false);
+      e.target.value = '';
     }
   };
 
@@ -158,13 +201,29 @@ export function PlotImportShcScanner() {
 
       {/* Right: ICAR Soil Health Card (SHC) Parser + Fertilizer Calibration */}
       <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-900">
             <FlaskConical className="h-4 w-4" />
             <span>ICAR Soil Health Card (SHC) Scanner &amp; Calibration</span>
           </div>
-          <span className="font-mono text-[10px] text-slate-500">Syncs pH + MCP NPK Bags</span>
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-sky-300 bg-white px-2.5 py-1 text-[11px] font-bold text-sky-900 hover:bg-sky-50">
+            {ocrLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
+            <span>{ocrLoading ? 'Indic OCR...' : 'Upload SHC Photo (Indic OCR)'}</span>
+            <input
+              type="file"
+              accept="image/*"
+              disabled={ocrLoading}
+              onChange={(e) => void handleShcImageUpload(e)}
+              className="hidden"
+            />
+          </label>
         </div>
+
+        {ocrStatus && (
+          <div className="rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 font-mono text-[10px] text-sky-900">
+            {ocrStatus}
+          </div>
+        )}
 
         <textarea
           rows={4}

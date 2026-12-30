@@ -398,6 +398,72 @@ Reply ONLY as valid JSON with keys:
       }
     }
 
+    // 3.5 AP Sovereign AI Living Labs Gateway (google/gemma-4-31B-it / sarvam-30b fallback)
+    const apInfKey = getEnvKey('AP_LIVING_LABS_INFERENCE_KEY');
+    const apInfBase = (
+      getEnvKey('AP_LIVING_LABS_INFERENCE_URL') || 'https://inference-dashboard.ailivinglabs.ap.gov.in/v1'
+    ).replace(/\/+$/, '');
+    if (apInfKey) {
+      const langNote = getAiLanguageInstruction(isAppLang(lang) ? lang : 'en');
+      const sovereignPrompt = `You are RICE Agri-OS Indian Plant Pathologist (ICAR / CIBRC / PlantVillage).
+Crop: "${crop}"
+Symptom: "${queryDesc}"
+Weather: ${weather?.note || 'Normal morning spray check'}
+NEVER recommend banned CIBRC pesticides (${CIBRC_BANNED_MOLECULES.join(', ')}).
+${langNote}
+Reply ONLY as valid JSON with keys: pathogen, category ("Fungal" | "Bacterial" | "Viral / Vector" | "Insect Pest"), severity ("High" | "Moderate" | "Low"), biological, organic, threshold, chemicalFallback, phiDays (number), lookAlikeConfusion.`;
+
+      for (const sovModel of imageBase64 ? ['google/gemma-4-31B-it', 'sarvam-30b'] : ['sarvam-30b', 'google/gemma-4-31B-it']) {
+        try {
+          const userContent =
+            imageBase64 && sovModel === 'google/gemma-4-31B-it'
+              ? [
+                  { type: 'text', text: sovereignPrompt },
+                  { type: 'image_url', image_url: { url: imageBase64 } },
+                ]
+              : sovereignPrompt;
+
+          const sovRes = await fetch(`${apInfBase}/chat/completions`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${apInfKey}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model: sovModel,
+              temperature: 0.2,
+              max_tokens: 900,
+              messages: [{ role: 'user', content: userContent }],
+            }),
+            signal: AbortSignal.timeout(12000),
+          });
+          if (sovRes.ok) {
+            const sovData = await sovRes.json();
+            const raw = String(sovData?.choices?.[0]?.message?.content || '');
+            const jsonMatch = raw.match(/\{[\s\S]*\}/);
+            if (jsonMatch) {
+              const parsed = JSON.parse(jsonMatch[0]);
+              if (parsed?.pathogen && parsed?.biological) {
+                parsed.chemicalFallback = scrubCibrcBanned(String(parsed.chemicalFallback || ''));
+                return NextResponse.json({
+                  status: 'live-ap-sovereign',
+                  model: `AP Sovereign (${sovData?.model || sovModel})`,
+                  datasetTag: catalogMatch.datasetTag,
+                  differentials,
+                  visionHints: visionHints ?? null,
+                  weather,
+                  plotDoseSummary: buildScaledPlotDose(catalogMatch, safeAcres),
+                  diagnosis: parsed,
+                });
+              }
+            }
+          }
+        } catch {
+          // Fall through seamlessly to deterministic PlantVillage + IP102 Atlas
+        }
+      }
+    }
+
     // 4. Complete PlantVillage + IP102 + ICAR 28-Protocol Deterministic Atlas Fallback (Zero Failure)
     void logPathologyAuditAsync({
       id: `PATH-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,

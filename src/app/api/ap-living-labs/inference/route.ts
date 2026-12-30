@@ -25,14 +25,84 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = (await req.json()) as {
-      mode?: 'chat' | 'tts';
+      mode?: 'chat' | 'tts' | 'ocr';
       model?: string;
       prompt?: string;
       systemPrompt?: string;
       lang?: string;
+      imageDataUrl?: string;
+      docType?: 'shc' | 'patta';
     };
 
     const t0 = Date.now();
+
+    if (body.mode === 'ocr') {
+      const imageUrl = String(body.imageDataUrl || '').trim();
+      if (!imageUrl.startsWith('data:image/')) {
+        return NextResponse.json(
+          { ok: false, error: 'Valid base64 imageDataUrl (data:image/...) is required for Indic OCR.' },
+          { status: 400 }
+        );
+      }
+
+      const docHint =
+        body.docType === 'patta'
+          ? 'Extract Patta / 1B / ROR survey number, village/mandal, district, khata number, and extent in acres clearly.'
+          : 'Extract ICAR Soil Health Card text and return exact values on clean lines in this exact format where visible:\npH: <num> | EC (dS/m): <num> | Organic Carbon (OC): <num>%\nAvailable Nitrogen (N): <num> kg/ha | Phosphorus (P): <num> kg/ha | Potassium (K): <num> kg/ha\nZinc (Zn): <num> ppm | Boron (B): <num> ppm\nInclude only readable values plus any farmer/sample ID line.';
+
+      let ocrErr = '';
+      for (const ocrModel of ['indic-ocr', 'google/gemma-4-31B-it', 'Qwen4-35B-A3B']) {
+        try {
+          const ocrRes = await fetch(`${baseUrl}/chat/completions`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${infKey}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model: ocrModel,
+              temperature: 0.1,
+              max_tokens: 650,
+              messages: [
+                {
+                  role: 'user',
+                  content: [
+                    { type: 'text', text: docHint },
+                    { type: 'image_url', image_url: { url: imageUrl } },
+                  ],
+                },
+              ],
+            }),
+            signal: AbortSignal.timeout(22000),
+          });
+
+          if (ocrRes.ok) {
+            const data = await ocrRes.json();
+            const raw = String(data?.choices?.[0]?.message?.content || '');
+            const answer = stripThinkTags(raw) || raw.trim();
+            if (answer) {
+              return NextResponse.json({
+                ok: true,
+                mode: 'ocr',
+                provider: 'AP Sovereign Indic-OCR Gateway',
+                model: data?.model || ocrModel,
+                latencyMs: Date.now() - t0,
+                answer,
+              });
+            }
+          } else {
+            ocrErr = `${ocrModel} HTTP ${ocrRes.status}`;
+          }
+        } catch (err) {
+          ocrErr = err instanceof Error ? err.message : 'OCR timeout';
+        }
+      }
+
+      return NextResponse.json(
+        { ok: false, error: ocrErr || 'Sovereign OCR models unavailable for this image.' },
+        { status: 502 }
+      );
+    }
 
     if (body.mode === 'tts') {
       const ttsRes = await fetch(`${baseUrl}/audio/speech`, {
