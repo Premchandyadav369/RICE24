@@ -9,14 +9,14 @@ export default function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-slate-200 bg-white">
+    <footer className="border-t border-slate-200 bg-[#FBF9F4]">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="flex flex-col justify-between gap-8 sm:flex-row sm:items-start">
           <div className="max-w-xs">
             <Link href="/" aria-label="RICE Home">
               <RiceLogo className="h-12 w-auto" showTagline />
             </Link>
-            <p className="mt-3 text-xs leading-relaxed text-slate-600">
+            <p className="mt-3 text-xs leading-relaxed text-slate-700">
               Revolution In Cultivating Excellence. Precision agronomy, micro-warehousing, and direct mandi infrastructure for Indian smallholders.
             </p>
           </div>
@@ -24,7 +24,7 @@ export default function Footer() {
           <div className="grid grid-cols-2 gap-8 text-xs sm:grid-cols-3">
             <div>
               <div className="font-semibold text-slate-950">Product</div>
-              <ul className="mt-3 space-y-2 text-slate-600">
+              <ul className="mt-3 space-y-2 text-slate-700">
                 <li><Link href="/#platform" className="hover:text-[#0A3B1E] hover:underline">Live OS &amp; Customer Desk</Link></li>
                 <li><Link href="/app" className="hover:text-[#0A3B1E] hover:underline">Mobile SuperApp &amp; B2B Demo</Link></li>
                 <li><Link href="/investors" className="hover:text-[#0A3B1E] hover:underline">Investor Data Room</Link></li>
@@ -35,7 +35,7 @@ export default function Footer() {
             </div>
             <div>
               <div className="font-semibold text-slate-950">Company</div>
-              <ul className="mt-3 space-y-2 text-slate-600">
+              <ul className="mt-3 space-y-2 text-slate-700">
                 <li><Link href="/about" className="hover:text-[#0A3B1E] hover:underline">About RICE</Link></li>
                 <li><Link href="/#how-it-works" className="hover:text-[#0A3B1E] hover:underline">End-to-End Flow</Link></li>
                 <li><Link href="/investors#traction" className="hover:text-[#0A3B1E] hover:underline">Unit Economics</Link></li>
@@ -47,7 +47,7 @@ export default function Footer() {
             </div>
             <div className="col-span-2 sm:col-span-1">
               <div className="font-semibold text-slate-950">National Coverage</div>
-              <ul className="mt-3 space-y-2 text-slate-600">
+              <ul className="mt-3 space-y-2 text-slate-700">
                 <li className="flex items-center gap-1.5">
                   <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-600" aria-hidden="true" />
                   <span>Pan-India (15 ICAR Zones)</span>
@@ -65,9 +65,9 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-slate-200 pt-6 text-xs text-slate-600 sm:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-slate-200 pt-6 text-xs text-slate-700 sm:flex-row">
           <span>&copy; {year} RICE Bharat. All rights reserved.</span>
-          <span>Powered by data.gov.in AGMARKNET, Open-Meteo, Google Maps &amp; s4ag Agronomy · WCAG 2.1 AA Ready</span>
+          <span>Powered by AP AI Living Labs, AGMARKNET, Open-Meteo, Google Maps &amp; s4ag · WCAG 2.1 AA Ready</span>
         </div>
       </div>
     </footer>

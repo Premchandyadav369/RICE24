@@ -46,10 +46,10 @@ export default function DesignPhilosophySection() {
               ? 'పాలంటిర్ స్థాయి సాంకేతికత. భారతీయ మట్టిపై ఆధారితం.'
               : 'Engineered like Palantir. Grounded in Indian soil.'}
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+          <p className="mt-2 text-sm leading-relaxed text-slate-700">
             {isTe
-              ? '24 వ్యవసాయ వాతావరణ కేంద్రాలు, 21 OS విభాగాలు మరియు భారతదేశంలోని ఏ గ్రామంలోనైనా శాటిలైట్ ప్లాటింగ్ సౌకర్యంతో రూపొందించబడింది.'
-              : 'Every surface in RICE is built around three non-negotiable engineering principles and calibrated across 24 agro-climatic hubs, 21 OS workspaces, and unrestricted live satellite/PIN parcel plotting across India.'}
+              ? `${ALL_PLOT_HUBS.length} వ్యవసాయ కేంద్రాలు, 26 OS వర్క్‌స్పేస్‌లు మరియు భారతదేశంలోని ఏ గ్రామంలోనైనా శాటిలైట్ ప్లాటింగ్ సౌకర్యంతో రూపొందించబడింది.`
+              : `Every surface in RICE is engineered around three non-negotiable principles across ${ALL_PLOT_HUBS.length} agro-climatic hubs, 26 OS workspaces, and unrestricted live satellite/PIN parcel plotting across India.`}
           </p>
         </div>
 
@@ -60,16 +60,16 @@ export default function DesignPhilosophySection() {
             return (
               <div
                 key={p.tag}
-                className="rounded-xl border border-slate-200 bg-white p-6 shadow-2xs"
+                className="rice-card-elevated rounded-xl border border-slate-200 bg-white p-6 shadow-2xs"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
                     {p.tag}
                   </span>
-                  <Icon className="h-4 w-4 text-slate-400" />
+                  <Icon className="h-4 w-4 text-slate-600" />
                 </div>
                 <h3 className="mt-3 text-base font-semibold text-slate-950">{p.title}</h3>
-                <p className="mt-2 text-xs leading-relaxed text-slate-600">{p.desc}</p>
+                <p className="mt-2 text-xs leading-relaxed text-slate-700">{p.desc}</p>
               </div>
             );
           })}
@@ -80,9 +80,9 @@ export default function DesignPhilosophySection() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
             <div>
               <h3 className="text-sm font-semibold text-slate-950">
-                Click any Hub &amp; Crop to load it live across all 21 OS Workspaces
+                Click any Hub &amp; Crop to load it live across all 26 OS Workspaces
               </h3>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-700">
                 Deep South India (AP, TG, TN, KA, KL) + West, North, Central, East &amp; North-East India
               </p>
             </div>
@@ -105,7 +105,7 @@ export default function DesignPhilosophySection() {
                     <span className="font-medium text-emerald-800">{item.crop}</span> · {item.soilType}
                   </div>
                 </div>
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-colors group-hover:text-emerald-700" />
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-600 transition-colors group-hover:text-emerald-700" />
               </button>
             ))}
           </div>

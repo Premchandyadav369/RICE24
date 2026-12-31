@@ -160,8 +160,9 @@ export default function HeroSection() {
         decoding="sync"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-55"
       />
-      {/* High-contrast deep forest gradient scrim for crisp mobile & desktop legibility */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#04180F]/92 via-[#072417]/82 to-[#04120C]/95" />
+      {/* High-contrast deep forest gradient scrim + subtle startup engineering grid */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#04180F]/94 via-[#072417]/86 to-[#04120C]/97" />
+      <div className="rice-surface-grid pointer-events-none absolute inset-0 opacity-65" aria-hidden="true" />
 
       <div key={lang} className="rice-lang-fade relative z-10 mx-auto max-w-4xl px-4 text-center sm:px-6">
         <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-[#0A3B1E]/75 px-3.5 py-1 text-xs font-medium text-amber-100 backdrop-blur-md">
@@ -226,7 +227,7 @@ export default function HeroSection() {
             asChild
             size="lg"
             variant="outline"
-            className="h-11 rounded-lg border-emerald-300/45 bg-emerald-950/70 px-5 text-sm font-semibold text-emerald-200 backdrop-blur-md transition-colors hover:bg-emerald-900/90 hover:text-white"
+            className="h-11 rounded-lg border-emerald-300/60 bg-[#051B11]/85 px-5 text-sm font-semibold text-emerald-100 backdrop-blur-md transition-colors hover:bg-emerald-900 hover:text-white"
           >
             <Link href="/app">{heroCopy.superAppCta}</Link>
           </Button>
@@ -234,7 +235,7 @@ export default function HeroSection() {
             asChild
             size="lg"
             variant="outline"
-            className="h-11 rounded-lg border-amber-300/40 bg-emerald-950/60 px-5 text-sm font-semibold text-amber-200 backdrop-blur-md transition-colors hover:bg-emerald-900/80 hover:text-white"
+            className="h-11 rounded-lg border-amber-300/60 bg-[#051B11]/85 px-5 text-sm font-semibold text-amber-100 backdrop-blur-md transition-colors hover:bg-emerald-900 hover:text-white"
           >
             <Link href="/investors">{heroCopy.investorCta}</Link>
           </Button>
@@ -242,7 +243,7 @@ export default function HeroSection() {
             asChild
             size="lg"
             variant="outline"
-            className="h-11 rounded-lg border-white/25 bg-black/35 px-6 text-sm font-medium text-white backdrop-blur-md transition-colors hover:bg-white/15 hover:text-white"
+            className="h-11 rounded-lg border-white/40 bg-[#051B11]/80 px-6 text-sm font-medium text-white backdrop-blur-md transition-colors hover:bg-white/15 hover:text-white"
           >
             <Link href="/digital-twin">
               {heroCopy.twinCta}
@@ -252,30 +253,30 @@ export default function HeroSection() {
             asChild
             size="lg"
             variant="outline"
-            className="h-11 rounded-lg border-white/30 bg-black/45 px-6 text-sm font-medium text-white backdrop-blur-md transition-colors hover:bg-white/15 hover:text-white"
+            className="h-11 rounded-lg border-white/40 bg-[#051B11]/85 px-6 text-sm font-medium text-white backdrop-blur-md transition-colors hover:bg-white/15 hover:text-white"
           >
             <Link href="#pilot">{extraCopy.pilotCta}</Link>
           </Button>
         </div>
 
         {/* Mini 4-Step Physical & Rupee Loop Signpost */}
-        <div className="mx-auto mt-5 flex max-w-2xl flex-wrap items-center justify-center gap-1.5 text-[11px] font-medium text-emerald-100 sm:gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2.5 py-1 backdrop-blur-xs">
+        <div className="mx-auto mt-5 flex max-w-2xl flex-wrap items-center justify-center gap-1.5 text-[11px] font-semibold text-white sm:gap-2">
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-[#051B11]/85 px-2.5 py-1 backdrop-blur-xs">
             <Satellite className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
             <span>{extraCopy.step1}</span>
           </span>
-          <span className="text-amber-300" aria-hidden="true">→</span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2.5 py-1 backdrop-blur-xs">
+          <span className="text-[#FBBF24]" aria-hidden="true">→</span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-[#051B11]/85 px-2.5 py-1 backdrop-blur-xs">
             <Sun className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
             <span>{extraCopy.step2}</span>
           </span>
-          <span className="text-amber-300" aria-hidden="true">→</span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2.5 py-1 backdrop-blur-xs">
+          <span className="text-[#FBBF24]" aria-hidden="true">→</span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-[#051B11]/85 px-2.5 py-1 backdrop-blur-xs">
             <Snowflake className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
             <span>{extraCopy.step3}</span>
           </span>
-          <span className="text-amber-300" aria-hidden="true">→</span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2.5 py-1 backdrop-blur-xs">
+          <span className="text-[#FBBF24]" aria-hidden="true">→</span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-[#051B11]/85 px-2.5 py-1 backdrop-blur-xs">
             <IndianRupee className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
             <span>{extraCopy.step4}</span>
           </span>

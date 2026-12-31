@@ -59,18 +59,18 @@ export function HowItWorksSection() {
 
         <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
           {pillars.map((p, idx) => (
-            <div key={p.num} className="relative flex flex-col justify-between rounded-2xl border border-emerald-100 bg-white/95 p-6 shadow-sm">
+            <div key={p.num} className="rice-card-elevated relative flex flex-col justify-between rounded-2xl border border-emerald-200/80 border-t-2 border-t-[#0A3B1E] bg-white p-6 shadow-sm">
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-sky-50 px-2.5 py-0.5 font-mono text-[10.5px] font-bold text-sky-700">
+                  <span className="rounded-full bg-sky-100/80 px-2.5 py-0.5 font-mono text-[10.5px] font-bold text-sky-900">
                     {p.num} · {p.tag}
                   </span>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50">
-                    <p.icon className="h-5 w-5 text-[#0F5132]" />
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100/70">
+                    <p.icon className="h-5 w-5 text-[#0A3B1E]" />
                   </div>
                 </div>
-                <h3 className="mt-5 text-base font-bold text-slate-900">{p.title}</h3>
-                <p className="mt-2 text-xs leading-relaxed text-slate-600">{p.desc}</p>
+                <h3 className="mt-5 text-base font-bold text-slate-950">{p.title}</h3>
+                <p className="mt-2 text-xs leading-relaxed text-slate-700">{p.desc}</p>
               </div>
               {idx < pillars.length - 1 && (
                 <div className="pointer-events-none absolute -right-4 top-1/2 z-10 hidden -translate-y-1/2 lg:block" aria-hidden="true">

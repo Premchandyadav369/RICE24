@@ -743,7 +743,7 @@ export default function PlatformShowcase() {
           </div>
 
           {/* Live Telemetry & Provenance Status Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/90 px-4 py-2 font-mono text-[11px] text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-2.5 font-mono text-[11px] text-slate-700">
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
@@ -754,15 +754,15 @@ export default function PlatformShowcase() {
                 Google Maps, OSRM &amp; SoilGrids: Connected
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                data.gov.in AGMARKNET &amp; CACP MSP: Live
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />
+                AP Living Labs (28) &amp; AGMARKNET: Live
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-                Groq LPU &amp; Whisper: Active
+                Sarvam-30B, Gemma-4 &amp; Groq: Active
               </span>
             </div>
-            <div className="hidden text-slate-400 sm:block">Press keys 1–5 for domains or Cmd+K for all 25 workspaces</div>
+            <div className="hidden font-medium text-slate-600 sm:block">Press keys 1–5 for domains or Cmd+K for all 26 workspaces</div>
           </div>
         </div>
       </div>

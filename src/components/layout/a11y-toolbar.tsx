@@ -316,7 +316,7 @@ export function A11yToolbar() {
             <button
               type="button"
               onClick={handleReset}
-              className="flex w-full cursor-pointer items-center justify-center gap-1 rounded-md py-1 text-[10px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+              className="flex w-full cursor-pointer items-center justify-center gap-1 rounded-md py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-950"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               <span>{copy.reset}</span>
