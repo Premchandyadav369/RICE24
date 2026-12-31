@@ -463,6 +463,8 @@ export default function PlatformShowcase() {
       const paramTab = new URLSearchParams(window.location.search).get('tab') as TabKey | null;
       if (paramTab && tabs.some((t) => t.id === paramTab)) {
         setActiveTab(paramTab);
+      } else if (window.location.hash === '#ap-living-labs') {
+        setActiveTab('living-labs');
       }
     } catch {
       // ignore URL/sessionStorage parse errors
@@ -520,6 +522,7 @@ export default function PlatformShowcase() {
                 { id: 'inputs-plotter', label: isTe ? 'ప్లాటర్' : 'Plotter' },
                 { id: 'ops', label: isTe ? 'ఆకు AI' : 'Leaf AI' },
                 { id: 'mandi', label: isTe ? 'మండి' : 'Mandi' },
+                { id: 'living-labs', label: isTe ? 'AP లివింగ్ ల్యాబ్స్' : 'AP Living Labs' },
                 { id: 'planner', label: isTe ? 'వాయిస్ AI' : 'Voice AI' },
               ] as const
             ).map((shortcut) => (

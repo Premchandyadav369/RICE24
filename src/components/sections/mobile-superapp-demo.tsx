@@ -1654,6 +1654,16 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                             <div className="rounded-xl bg-slate-50 px-2.5 py-2 text-[10px] text-slate-700">
                               <strong>PMFBY + Rythu Cover:</strong> Active · Micro-weather trigger threshold armed
                             </div>
+                            <Link
+                              href="/mcp?tab=living-labs"
+                              className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/80 px-2.5 py-2 text-[10px] font-semibold text-amber-950 hover:bg-amber-100"
+                            >
+                              <span className="inline-flex items-center gap-1">
+                                <Landmark className="h-3.5 w-3.5 text-amber-700" />
+                                AP AI Living Labs (AWARE · RWSOne · Sarvam)
+                              </span>
+                              <ArrowUpRight className="h-3.5 w-3.5" />
+                            </Link>
                           </div>
 
                           <div className="space-y-2">
@@ -2197,6 +2207,13 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                 >
                   <Cpu className="h-3.5 w-3.5 text-indigo-700" />
                   <span>64-Tool RICE MCP</span>
+                </Link>
+                <Link
+                  href="/mcp?tab=living-labs"
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 font-bold text-amber-950 hover:bg-amber-100"
+                >
+                  <Landmark className="h-3.5 w-3.5 text-amber-700" />
+                  <span>AP Living Labs (28)</span>
                 </Link>
                 <Link
                   href="/digital-twin"

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
   Activity,
@@ -16,6 +17,7 @@ import {
   Globe2,
   GraduationCap,
   KeyRound,
+  Landmark,
   Layers,
   Play,
   Satellite,
@@ -38,7 +40,18 @@ import {
 } from '@/lib/rice-mcp-engine';
 import { McpVisualGallery } from '@/components/sections/mcp-visual-gallery';
 
-type StudioTabId = 'playground' | 'visuals' | 'catalog' | 'agribench' | 'connect';
+const ApLivingLabsSuite = dynamic(
+  () => import('@/components/sections/ap-living-labs-suite').then((m) => m.ApLivingLabsSuite),
+  {
+    loading: () => (
+      <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200 bg-white font-mono text-xs text-slate-500">
+        Loading AP AI Living Labs &amp; Sovereign Gateway...
+      </div>
+    ),
+  }
+);
+
+type StudioTabId = 'playground' | 'living-labs' | 'visuals' | 'catalog' | 'agribench' | 'connect';
 
 interface BenchCaseResult {
   id: string;
@@ -366,6 +379,22 @@ const PRESET_CALLS: Array<{
     subtitle: '12f groundwater stress + 87f water pH/TDS drip & spray tank safety',
     defaultArgs: { district: 'Chittoor', mandal: 'Palamaner', crop: 'Tomato', water_ph: 7.4, tds_ppm: 680, hardness_mg_l: 280, groundwater_depth_m: 28.5 },
   },
+  {
+    id: 'ap-pgrs',
+    tool: 'get_ap_pgrs_secretariat_signals',
+    title: 'RTGS AP · PGRS Secretariat Signals (13f)',
+    titleTe: 'AP RTGS · PGRS సచివాలయ ఫిర్యాదులు',
+    subtitle: 'SGSW Village Secretariat irrigation, power & PMFBY grievances',
+    defaultArgs: { district: 'Chittoor', mandal: 'Palamaner', secretariat_name: 'Palamaner SGSW-01' },
+  },
+  {
+    id: 'ap-clean-room',
+    tool: 'run_ap_clean_room_job',
+    title: 'RTGS AP · Data Clean Room (3 Restricted)',
+    titleTe: 'AP క్లీన్ రూమ్ · సురక్షిత భూగర్భ జల పరిమితి',
+    subtitle: 'Zero-egress mandal groundwater cap across 3 restricted RTGS tables',
+    defaultArgs: { district: 'Chittoor', mandal: 'Palamaner', crop: 'Tomato', requested_acres: 60, extraction_stress_index: 0.68 },
+  },
 ];
 
 const STEM_LAB_MISSIONS: Array<{
@@ -378,6 +407,7 @@ const STEM_LAB_MISSIONS: Array<{
   { id: 'm2', badge: 'Mission 2', title: 'Satellite NDVI & Soil Card', presetId: 'ndvi' },
   { id: 'm3', badge: 'Mission 3', title: 'VM0042 Carbon dMRV Audit', presetId: 'dmrv' },
   { id: 'm4', badge: 'Mission 4', title: 'AgriStack DCS + ONDC Export', presetId: 'agristack' },
+  { id: 'm5', badge: 'Mission 5', title: 'AP Living Labs (AWARE + Water)', presetId: 'ap-aware' },
 ];
 
 export default function RiceMcpStudio() {
@@ -387,6 +417,7 @@ export default function RiceMcpStudio() {
   const [activeTab, setActiveTab] = useState<StudioTabId>('playground');
   const tabRefs = useRef<Record<StudioTabId, HTMLButtonElement | null>>({
     playground: null,
+    'living-labs': null,
     visuals: null,
     catalog: null,
     agribench: null,
@@ -437,6 +468,13 @@ export default function RiceMcpStudio() {
 
   useEffect(() => {
     setSiteOrigin(window.location.origin);
+    const paramTab = new URLSearchParams(window.location.search).get('tab') as StudioTabId | null;
+    if (
+      paramTab &&
+      ['playground', 'living-labs', 'visuals', 'catalog', 'agribench', 'connect'].includes(paramTab)
+    ) {
+      setActiveTab(paramTab);
+    }
   }, []);
 
   const selectedPreset = useMemo(
@@ -660,6 +698,7 @@ export default function RiceMcpStudio() {
 
   const tabs: Array<{ id: StudioTabId; label: string; labelTe: string; icon: typeof Wrench }> = [
     { id: 'playground', label: 'Live Tool Playground', labelTe: 'లైవ్ టూల్ ప్లేగ్రౌండ్', icon: Terminal },
+    { id: 'living-labs', label: 'AP Living Labs (28 RTGS)', labelTe: 'AP లివింగ్ ల్యాబ్స్ (28)', icon: Landmark },
     { id: 'visuals', label: 'SVG & Visuals Lab', labelTe: 'విజువలైజేషన్స్ & SVG ల్యాబ్', icon: BarChart3 },
     { id: 'catalog', label: `${RICE_MCP_TOOLS.length} Tools & ${RICE_MCP_RESOURCES.length} Resources`, labelTe: `${RICE_MCP_TOOLS.length} టూల్స్ & ${RICE_MCP_RESOURCES.length} రిసోర్సులు`, icon: Layers },
     { id: 'agribench', label: 'AgriBench Verification', labelTe: 'AgriBench పరీక్షలు', icon: FlaskConical },
@@ -684,13 +723,15 @@ export default function RiceMcpStudio() {
   const filteredTools = useMemo(() => {
     const q = catalogSearch.trim().toLowerCase();
     return RICE_MCP_TOOLS.filter((t: McpToolDescriptor) => {
-      const catOk = selectedCategory === 'All' || t.category === selectedCategory;
+      const catOk =
+        selectedCategory === 'All' ||
+        (selectedCategory === 'AP Living Labs (RTGS)' ? t.name.includes('_ap_') : t.category === selectedCategory);
       const qOk = !q || t.name.toLowerCase().includes(q) || t.description.toLowerCase().includes(q);
       return catOk && qOk;
     });
   }, [catalogSearch, selectedCategory]);
 
-  const categories = ['All', ...Array.from(new Set(RICE_MCP_TOOLS.map((t) => t.category)))];
+  const categories = ['All', 'AP Living Labs (RTGS)', ...Array.from(new Set(RICE_MCP_TOOLS.map((t) => t.category)))];
 
   const jsonOutputString = useMemo(() => {
     return toolResult ? JSON.stringify(toolResult.envelope, null, 2) : '';
@@ -1140,7 +1181,16 @@ export default function RiceMcpStudio() {
         </div>
       </div>
 
-      {/* TAB 2: VISUALIZATIONS & INTERACTIVE SVG LAB */}
+      {/* TAB 2: AP AI LIVING LABS (28 RTGS APIs + SOVEREIGN GATEWAY) */}
+      <div role="tabpanel" aria-labelledby="tab-living-labs" hidden={activeTab !== 'living-labs'}>
+        {activeTab === 'living-labs' && (
+          <div className="overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-xs">
+            <ApLivingLabsSuite />
+          </div>
+        )}
+      </div>
+
+      {/* TAB 3: VISUALIZATIONS & INTERACTIVE SVG LAB */}
       <div role="tabpanel" aria-labelledby="tab-visuals" hidden={activeTab !== 'visuals'}>
         <McpVisualGallery
           onOpenTool={(toolName, args) => {
