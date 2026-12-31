@@ -9,6 +9,16 @@ import {
   buildMandalMicroclimateAssessment,
   buildWaterAndGroundwaterAssessment,
 } from '@/lib/ap-living-labs';
+import {
+  LARGE_AWARE_GEO_EXPORT_ROUTES,
+  exchangeDataLakeRefreshToken,
+  getDataLakeAuthStatus,
+  getDataLakeBaseUrl,
+  normalizeDataLakePurpose,
+  resolveDataLakeAccessToken,
+  revokeDataLakeSession,
+  sanitizeDataLakeFilters,
+} from '@/lib/ap-datalake-auth';
 import { callUpstreamOrServerless } from '@/lib/rice-mcp-engine';
 
 export const dynamic = 'force-dynamic';
@@ -94,6 +104,7 @@ export async function GET(req: NextRequest) {
       sovereignModels: AP_SOVEREIGN_CHAT_MODELS.map((m) => m.id),
       mode: infKey || (apiKey && baseUrl) ? 'live_ap_sovereign_ready' : 'hybrid_catalogue_and_open_meteo',
       weatherBackingSource: weatherSource,
+      datalakeAuth: getDataLakeAuthStatus(),
     },
     summary: LIVING_LABS_SUMMARY,
     catalogue: AP_LIVING_LABS_CATALOGUE,
@@ -120,6 +131,11 @@ export async function POST(req: NextRequest) {
       extractionStressIndex?: number;
       tableKey?: string;
       dlToken?: string;
+      refreshToken?: string;
+      purpose?: string;
+      filters?: Record<string, unknown>;
+      pageToken?: string;
+      format?: 'json' | 'xlsx';
     };
 
     const tool = body.tool || 'aware_microclimate';
@@ -127,6 +143,46 @@ export async function POST(req: NextRequest) {
     const mandal = body.mandal || 'Palamaner';
     const crop = body.crop || 'Tomato';
     const acres = Math.max(0.5, Number(body.acres) || 30);
+
+    if (tool === 'datalake_token_refresh') {
+      const rt = (body.refreshToken || getEnvKey('AP_LIVING_LABS_REFRESH_TOKEN')).trim();
+      if (!rt) {
+        return NextResponse.json({
+          ok: false,
+          error: 'No refresh_token supplied and AP_LIVING_LABS_REFRESH_TOKEN is unset on server.',
+          authStatus: getDataLakeAuthStatus(),
+        }, { status: 400 });
+      }
+      try {
+        const minted = await exchangeDataLakeRefreshToken(rt);
+        return NextResponse.json({
+          ok: true,
+          tool,
+          expiresInSec: minted.expiresInSec,
+          refreshExpiresInSec: minted.refreshExpiresInSec,
+          hasRefreshToken: minted.hasRefreshToken,
+          authStatus: getDataLakeAuthStatus(),
+          note: 'New short-lived Data Lake access token cached securely in server memory only.',
+        });
+      } catch (err) {
+        return NextResponse.json({
+          ok: false,
+          tool,
+          authExpired: true,
+          error: err instanceof Error ? err.message : 'Refresh grant failed',
+          authStatus: getDataLakeAuthStatus(),
+        }, { status: 401 });
+      }
+    }
+
+    if (tool === 'datalake_token_revoke') {
+      const revoked = await revokeDataLakeSession(body.refreshToken);
+      return NextResponse.json({
+        ...revoked,
+        tool,
+        authStatus: getDataLakeAuthStatus(),
+      });
+    }
 
     if (tool === 'water_rwsone') {
       return NextResponse.json({
@@ -160,31 +216,46 @@ export async function POST(req: NextRequest) {
     }
 
     if (tool === 'datalake_list') {
-      const token = (body.dlToken || getEnvKey('AP_LIVING_LABS_API_KEY')).trim();
-      const base = (getEnvKey('AP_LIVING_LABS_BASE_URL') || 'https://datalakes.ailivinglabs.ap.gov.in').replace(/\/+$/, '');
-      if (!token) {
+      const base = getDataLakeBaseUrl();
+      let resolved = await resolveDataLakeAccessToken({ overrideBearerToken: body.dlToken });
+      if (!resolved.token) {
         return NextResponse.json({
           ok: false,
           authExpired: true,
-          nextStep: 'Paste a fresh portal session JWT above or upgrade via RTGS Startup Verification on ailivinglabs.ap.gov.in.',
-          mappedPreview: AP_DATALAKE_TABLES,
+          authStatus: getDataLakeAuthStatus(),
+          nextStep:
+            'Paste a fresh Bearer access token or Keycloak refresh_token above, configure AP_LIVING_LABS_USERNAME/PASSWORD in server .env, or request an organizational key at ailivinglabs.ap.gov.in.',
+          mappedPreview: { tablesCount: AP_DATALAKE_TABLES.length, tables: AP_DATALAKE_TABLES },
         }, { status: 400 });
       }
-      const upstream = await fetch(`${base}/api/v1/datasets`, {
+      let upstream = await fetch(`${base}/api/v1/datasets`, {
         method: 'GET',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${resolved.token}` },
         signal: AbortSignal.timeout(12000),
       });
+      if ((upstream.status === 401 || upstream.status === 403) && !body.dlToken) {
+        const retried = await resolveDataLakeAccessToken({ forceRefresh: true });
+        if (retried.token && retried.token !== resolved.token) {
+          resolved = retried;
+          upstream = await fetch(`${base}/api/v1/datasets`, {
+            method: 'GET',
+            headers: { Authorization: `Bearer ${resolved.token}` },
+            signal: AbortSignal.timeout(12000),
+          });
+        }
+      }
       const text = await upstream.text();
       if (upstream.status === 401 || upstream.status === 403) {
         return NextResponse.json({
           ok: false,
           status: upstream.status,
           authExpired: true,
+          tokenOrigin: resolved.tokenOrigin,
+          refreshAttemptError: resolved.refreshAttemptError,
           nextStep:
-            '5-minute portal session JWT expired. Paste a fresh JWT from datalakes.ailivinglabs.ap.gov.in or obtain an organizational key via RTGS Startup Verification.',
+            '5-minute Keycloak access_token expired. Refresh via OAuth2 refresh_token (data-lake-cli, 30-min TTL), configure AP_LIVING_LABS_USERNAME/PASSWORD in server .env, or complete RTGS Startup Verification at ailivinglabs.ap.gov.in.',
           mappedPreview: {
-            note: 'Verified production table schemas already mapped in RICE24:',
+            note: 'All 22 published production Data Lake routes are mapped below in RICE24:',
             tablesCount: AP_DATALAKE_TABLES.length,
             tables: AP_DATALAKE_TABLES,
           },
@@ -193,6 +264,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         ok: upstream.ok,
         status: upstream.status,
+        tokenOrigin: resolved.tokenOrigin,
         endpoint: '/api/v1/datasets',
         body: (() => {
           try {
@@ -204,42 +276,84 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    if (tool === 'datalake_query') {
-      const token = (body.dlToken || getEnvKey('AP_LIVING_LABS_API_KEY')).trim();
-      const base = (getEnvKey('AP_LIVING_LABS_BASE_URL') || 'https://datalakes.ailivinglabs.ap.gov.in').replace(/\/+$/, '');
-      const tableKey = String(body.tableKey || 'rainfall_weatherforecast_mandal_wise_aware_01_8d84f51e').trim();
+    if (tool === 'datalake_query' || tool === 'datalake_export') {
+      const base = getDataLakeBaseUrl();
+      const tableKey = String(body.tableKey || AP_DATALAKE_TABLES[0].tableKey).trim();
       const tableSchema = AP_DATALAKE_TABLES.find((t) => t.tableKey === tableKey) || AP_DATALAKE_TABLES[0];
-      if (!token) {
+      const purpose = normalizeDataLakePurpose(body.purpose);
+      const cleanFilters = sanitizeDataLakeFilters(tableKey, body.filters || {});
+      const isExport = tool === 'datalake_export';
+      const exportFormat = body.format === 'xlsx' ? 'xlsx' : 'json';
+
+      if (isExport && LARGE_AWARE_GEO_EXPORT_ROUTES.has(tableKey) && Object.keys(cleanFilters).length === 0) {
+        return NextResponse.json({
+          ok: false,
+          status: 400,
+          error: 'export_filter_required',
+          message: 'Apply at least one dataset filter before exporting this large AWARE geographic dataset.',
+        }, { status: 400 });
+      }
+
+      let resolved = await resolveDataLakeAccessToken({ overrideBearerToken: body.dlToken });
+      if (!resolved.token) {
         return NextResponse.json({
           ok: false,
           authExpired: true,
-          nextStep: 'Provide a valid Data Lake Bearer token.',
+          nextStep: 'Provide a valid Data Lake Bearer token or OAuth2 refresh_token.',
           mappedPreview: tableSchema,
         }, { status: 400 });
       }
-      const upstream = await fetch(`${base}/api/v1/datasets/${encodeURIComponent(tableKey)}/query`, {
+
+      // Per official AP Data Lake API docs: do NOT send departmentId or requestId (both are server-managed).
+      const payload: Record<string, unknown> = {
+        purpose,
+        filters: cleanFilters,
+      };
+      if (!isExport && body.pageToken) {
+        payload.pageToken = String(body.pageToken).trim();
+      }
+
+      const targetUrl = isExport
+        ? `${base}/api/v1/datasets/${encodeURIComponent(tableKey)}/export?format=${exportFormat}`
+        : `${base}/api/v1/datasets/${encodeURIComponent(tableKey)}/query`;
+
+      let upstream = await fetch(targetUrl, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${resolved.token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          departmentId: 'sasa',
-          requestId: `rice-${Date.now()}`,
-          purpose: 'Benefit disbursement',
-          filters: {},
-        }),
-        signal: AbortSignal.timeout(12000),
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(20000),
       });
-      const text = await upstream.text();
+
+      if ((upstream.status === 401 || upstream.status === 403) && !body.dlToken) {
+        const retried = await resolveDataLakeAccessToken({ forceRefresh: true });
+        if (retried.token && retried.token !== resolved.token) {
+          resolved = retried;
+          upstream = await fetch(targetUrl, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${resolved.token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(20000),
+          });
+        }
+      }
+
       if (upstream.status === 401 || upstream.status === 403) {
         return NextResponse.json({
           ok: false,
           status: upstream.status,
           authExpired: true,
+          tokenOrigin: resolved.tokenOrigin,
+          refreshAttemptError: resolved.refreshAttemptError,
           tableKey,
+          purposeSent: purpose,
           nextStep:
-            '5-minute portal session JWT expired. Paste a fresh session token from datalakes.ailivinglabs.ap.gov.in or apply for organizational RTGS Startup API key.',
+            '5-minute Keycloak access_token expired. Refresh via OAuth2 refresh_token (data-lake-cli), configure AP_LIVING_LABS_USERNAME/PASSWORD in server .env, or complete RTGS Startup Verification at ailivinglabs.ap.gov.in.',
           mappedPreview: {
             tableSchema,
             hybridFallback: buildMandalMicroclimateAssessment({
@@ -253,10 +367,25 @@ export async function POST(req: NextRequest) {
           },
         });
       }
+
+      if (isExport && upstream.ok && exportFormat === 'xlsx') {
+        const buf = await upstream.arrayBuffer();
+        return new NextResponse(buf, {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition': `attachment; filename="${tableKey.replace(/[^a-zA-Z0-9_-]/g, '_')}.xlsx"`,
+          },
+        });
+      }
+
+      const text = await upstream.text();
       return NextResponse.json({
         ok: upstream.ok,
         status: upstream.status,
+        tokenOrigin: resolved.tokenOrigin,
         tableKey,
+        purposeSent: purpose,
         body: (() => {
           try {
             return JSON.parse(text);

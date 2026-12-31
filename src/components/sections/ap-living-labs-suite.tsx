@@ -27,6 +27,7 @@ import {
   LIVING_LABS_SUMMARY,
   type LivingLabsApiSpec,
 } from '@/lib/ap-living-labs';
+import { AP_DATALAKE_PURPOSES } from '@/lib/ap-datalake-auth';
 import { FormattedAiMarkdown } from '@/components/ui/formatted-ai-markdown';
 
 interface LivingLabsPayload {
@@ -38,6 +39,12 @@ interface LivingLabsPayload {
     sovereignModels?: string[];
     mode: string;
     weatherBackingSource: string;
+    datalakeAuth?: {
+      autoRefreshConfigured?: boolean;
+      cachedAccessValid?: boolean;
+      cachedRefreshValid?: boolean;
+      accessExpiresAtIso?: string | null;
+    };
   };
   snapshot: {
     microclimate: {
@@ -118,7 +125,11 @@ export function ApLivingLabsSuite() {
   const [sovAnswer, setSovAnswer] = useState<{ model: string; latencyMs: number; answer: string } | null>(null);
   const [sovError, setSovError] = useState<string | null>(null);
   const [selectedTableKey, setSelectedTableKey] = useState<string>(AP_DATALAKE_TABLES[0].tableKey);
+  const [dlPurpose, setDlPurpose] = useState<string>('RESEARCH_ANONYMISED');
+  const [dlPageToken, setDlPageToken] = useState<string>('');
+  const [dlNextPageToken, setDlNextPageToken] = useState<string | null>(null);
   const [customDlToken, setCustomDlToken] = useState<string>('');
+  const [dlRefreshTokenInput, setDlRefreshTokenInput] = useState<string>('');
   const [dlQueryOut, setDlQueryOut] = useState<string | null>(null);
   const [dlAuthExpiredMsg, setDlAuthExpiredMsg] = useState<string | null>(null);
 
@@ -250,9 +261,10 @@ export function ApLivingLabsSuite() {
     }
   };
 
-  const runDataLakeProbe = async () => {
+  const runDataLakeProbe = async (explicitPageToken?: string) => {
     setDlAuthExpiredMsg(null);
-    setDlQueryOut('Querying Data Lake...');
+    setDlNextPageToken(null);
+    setDlQueryOut(`Querying Data Lake (${selectedTableKey} · purpose=${dlPurpose})...`);
     try {
       const res = await fetch('/api/ap-living-labs', {
         method: 'POST',
@@ -260,6 +272,9 @@ export function ApLivingLabsSuite() {
         body: JSON.stringify({
           tool: 'datalake_query',
           tableKey: selectedTableKey,
+          purpose: dlPurpose,
+          filters: {},
+          pageToken: (explicitPageToken ?? dlPageToken).trim() || undefined,
           dlToken: customDlToken.trim() || undefined,
         }),
       });
@@ -267,6 +282,97 @@ export function ApLivingLabsSuite() {
       if (j.authExpired) {
         setDlAuthExpiredMsg(String(j.nextStep || '5-minute portal JWT expired.'));
       }
+      const nextTok = j?.body?.responseMetadata?.nextPageToken;
+      if (typeof nextTok === 'string' && nextTok) {
+        setDlNextPageToken(nextTok);
+      }
+      setDlQueryOut(JSON.stringify(j, null, 2));
+    } catch (err) {
+      setDlQueryOut(String(err));
+    }
+  };
+
+  const runDataLakeExport = async (format: 'json' | 'xlsx') => {
+    setDlAuthExpiredMsg(null);
+    setDlQueryOut(`Exporting ${selectedTableKey} as ${format.toUpperCase()}...`);
+    try {
+      const res = await fetch('/api/ap-living-labs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tool: 'datalake_export',
+          tableKey: selectedTableKey,
+          purpose: dlPurpose,
+          filters: {},
+          format,
+          dlToken: customDlToken.trim() || undefined,
+        }),
+      });
+      if (format === 'xlsx' && res.ok && res.headers.get('content-type')?.includes('spreadsheetml')) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${selectedTableKey}.xlsx`;
+        a.click();
+        URL.revokeObjectURL(url);
+        setDlQueryOut(`Downloaded ${selectedTableKey}.xlsx (${blob.size} bytes)`);
+        return;
+      }
+      const j = await res.json();
+      if (j.authExpired) {
+        setDlAuthExpiredMsg(String(j.nextStep || '5-minute portal JWT expired.'));
+      }
+      if (res.ok && format === 'json' && j.body) {
+        const blob = new Blob([JSON.stringify(j.body, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${selectedTableKey}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+      setDlQueryOut(JSON.stringify(j, null, 2));
+    } catch (err) {
+      setDlQueryOut(String(err));
+    }
+  };
+
+  const runDataLakeTokenRefresh = async () => {
+    setDlAuthExpiredMsg(null);
+    setDlQueryOut('Exchanging refresh_token via Keycloak data-lake-cli (server-side only)...');
+    try {
+      const res = await fetch('/api/ap-living-labs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tool: 'datalake_token_refresh',
+          refreshToken: dlRefreshTokenInput.trim() || undefined,
+        }),
+      });
+      const j = await res.json();
+      if (j.ok) {
+        setDlRefreshTokenInput('');
+      }
+      setDlQueryOut(JSON.stringify(j, null, 2));
+    } catch (err) {
+      setDlQueryOut(String(err));
+    }
+  };
+
+  const runDataLakeTokenRevoke = async () => {
+    setDlQueryOut('Revoking Keycloak refresh session (/logout)...');
+    try {
+      const res = await fetch('/api/ap-living-labs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tool: 'datalake_token_revoke',
+          refreshToken: dlRefreshTokenInput.trim() || undefined,
+        }),
+      });
+      const j = await res.json();
+      setDlRefreshTokenInput('');
       setDlQueryOut(JSON.stringify(j, null, 2));
     } catch (err) {
       setDlQueryOut(String(err));
@@ -579,7 +685,7 @@ export function ApLivingLabsSuite() {
       {/* PANEL 3: Clean Room (3 Restricted) & PGRS Village Secretariat Radar */}
       {subTab === 'clean_room' && activeCleanRoom && (
         <div className="grid gap-5 lg:grid-cols-12">
-          <div className="rounded-2xl border border-amber-200 bg-[#FAF8F2] p-5 lg:col-span-7 space-y-4">
+          <div className="min-w-0 rounded-2xl border border-amber-200 bg-[#FAF8F2] p-5 lg:col-span-7 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-amber-900">
                 <Lock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -647,13 +753,13 @@ export function ApLivingLabsSuite() {
                   </div>
                 </div>
               </div>
-              <pre className="mt-3 overflow-auto rounded-lg bg-slate-950 p-3 font-mono text-[10.5px] text-emerald-100">
+              <pre className="mt-3 w-full max-w-full overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-slate-950 p-3 font-mono text-[10.5px] text-emerald-100">
                 {activeCleanRoom.cleanRoomPythonSnippet}
               </pre>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5 space-y-3">
+          <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-5 space-y-3">
             <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-indigo-800">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               <span>PGRS · AP SGSW Village Secretariat Signals (13 Fields)</span>
@@ -683,7 +789,7 @@ export function ApLivingLabsSuite() {
         <div className="grid gap-5 lg:grid-cols-12">
           <form
             onSubmit={runSovereignInference}
-            className="space-y-3 rounded-2xl border border-emerald-200 bg-white p-5 lg:col-span-6"
+            className="min-w-0 space-y-3 rounded-2xl border border-emerald-200 bg-white p-5 lg:col-span-6"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="font-mono text-[10px] font-bold uppercase text-[#0A3B1E]">
@@ -764,16 +870,28 @@ export function ApLivingLabsSuite() {
             </div>
           </form>
 
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-[#FAF8F2] p-5 lg:col-span-6">
-            <div className="font-mono text-[10px] font-bold uppercase text-sky-900">
-              Verified Production Table Keys · <code className="lowercase">datalakes.ailivinglabs.ap.gov.in</code>
+          <div className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-[#FAF8F2] p-5 lg:col-span-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-mono text-[10px] font-bold uppercase text-sky-900">
+                22 Published Data Lake Routes · <code className="lowercase">datalakes.ailivinglabs.ap.gov.in</code>
+              </div>
+              <span
+                className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                  data?.connector?.datalakeAuth?.autoRefreshConfigured
+                    ? 'bg-emerald-100 text-[#0A3B1E]'
+                    : 'bg-amber-100 text-amber-900'
+                }`}
+              >
+                {data?.connector?.datalakeAuth?.autoRefreshConfigured ? 'OAuth2 Auto-Refresh Ready' : '5-Min Session JWT Mode'}
+              </span>
             </div>
-            <label className="block text-xs">
-              <span className="font-semibold text-slate-700">Published Dataset Table Key (Provider: sasa)</span>
+
+            <label className="block min-w-0 text-xs">
+              <span className="font-semibold text-slate-700">Published Dataset Route ({AP_DATALAKE_TABLES.length} Logical Routes · Provider: sasa)</span>
               <select
                 value={selectedTableKey}
                 onChange={(e) => setSelectedTableKey(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-[11px] font-semibold text-slate-900"
+                className="mt-1 w-full min-w-0 max-w-full truncate rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-[11px] font-semibold text-slate-900"
               >
                 {AP_DATALAKE_TABLES.map((t) => (
                   <option key={t.tableKey} value={t.tableKey}>
@@ -783,39 +901,130 @@ export function ApLivingLabsSuite() {
               </select>
             </label>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-3 text-[11px]">
-              <div className="font-mono text-[10px] font-bold uppercase text-slate-500">Documented Fields</div>
-              <div className="mt-1 font-mono text-slate-800">
-                {AP_DATALAKE_TABLES.find((x) => x.tableKey === selectedTableKey)?.sampleFields.join(', ')}
-              </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs">
+              <label className="block min-w-0">
+                <span className="font-semibold text-slate-700">Purpose Enum (v1 API Contract)</span>
+                <select
+                  value={dlPurpose}
+                  onChange={(e) => setDlPurpose(e.target.value)}
+                  className="mt-1 w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-[11px] font-semibold text-slate-900"
+                >
+                  {AP_DATALAKE_PURPOSES.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block min-w-0">
+                <span className="font-semibold text-slate-700">Optional Pagination Token</span>
+                <input
+                  type="text"
+                  value={dlPageToken}
+                  onChange={(e) => setDlPageToken(e.target.value)}
+                  placeholder="responseMetadata.nextPageToken"
+                  className="mt-1 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-[11px] text-slate-900"
+                />
+              </label>
             </div>
 
-            <label className="block text-xs">
-              <span className="font-semibold text-slate-700">Optional Fresh Portal Bearer Token (Overrides 5-min session JWT)</span>
-              <input
-                type="password"
-                value={customDlToken}
-                onChange={(e) => setCustomDlToken(e.target.value)}
-                placeholder="Paste current datalakes Bearer token if 5-min session expired"
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-[11px] text-slate-900"
-              />
-            </label>
+            {(() => {
+              const activeTbl = AP_DATALAKE_TABLES.find((x) => x.tableKey === selectedTableKey);
+              if (!activeTbl) return null;
+              return (
+                <div className="rounded-xl border border-slate-200 bg-white p-3 text-[11px] space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="break-all font-mono text-[10px] font-bold uppercase text-slate-500">
+                      Upstream: {activeTbl.upstreamTableKey}
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-500">{activeTbl.programme}</span>
+                  </div>
+                  <div className="break-words font-mono text-slate-800">{activeTbl.sampleFields.join(', ')}</div>
+                </div>
+              );
+            })()}
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs">
+              <label className="block min-w-0">
+                <span className="font-semibold text-slate-700">Portal Access JWT (5-min override)</span>
+                <input
+                  type="password"
+                  value={customDlToken}
+                  onChange={(e) => setCustomDlToken(e.target.value)}
+                  placeholder="Bearer access_token"
+                  className="mt-1 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-[11px] text-slate-900"
+                />
+              </label>
+              <label className="block min-w-0">
+                <span className="font-semibold text-slate-700">Keycloak OAuth2 Refresh Token (30-min)</span>
+                <input
+                  type="password"
+                  value={dlRefreshTokenInput}
+                  onChange={(e) => setDlRefreshTokenInput(e.target.value)}
+                  placeholder="data-lake-cli refresh_token"
+                  className="mt-1 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-[11px] text-slate-900"
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <button
                 type="button"
-                onClick={runDataLakeProbe}
-                className="w-full cursor-pointer rounded-xl border border-sky-700 bg-sky-700 px-3 py-2 text-xs font-bold text-white hover:bg-sky-800"
+                onClick={() => runDataLakeProbe()}
+                className="w-full cursor-pointer rounded-xl border border-sky-700 bg-sky-700 px-2.5 py-2 text-[11px] font-bold text-white hover:bg-sky-800"
               >
-                Query Table (<code className="font-mono text-[10px]">POST /query</code>)
+                Query (<code className="font-mono text-[10px]">POST /query</code>)
               </button>
               <button
                 type="button"
                 onClick={runDataLakeList}
-                className="w-full cursor-pointer rounded-xl border border-emerald-700 bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800"
+                className="w-full cursor-pointer rounded-xl border border-emerald-700 bg-emerald-700 px-2.5 py-2 text-[11px] font-bold text-white hover:bg-emerald-800"
               >
-                List Authorized Datasets (<code className="font-mono text-[10px]">GET /datasets</code>)
+                List (<code className="font-mono text-[10px]">GET /datasets</code>)
               </button>
+              <button
+                type="button"
+                onClick={() => runDataLakeExport('json')}
+                className="w-full cursor-pointer rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-2 text-[11px] font-bold text-white hover:bg-slate-900"
+              >
+                Export JSON
+              </button>
+              <button
+                type="button"
+                onClick={() => runDataLakeExport('xlsx')}
+                className="w-full cursor-pointer rounded-xl border border-indigo-700 bg-indigo-700 px-2.5 py-2 text-[11px] font-bold text-white hover:bg-indigo-800"
+              >
+                Export Excel (.xlsx)
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={runDataLakeTokenRefresh}
+                className="cursor-pointer rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 font-mono text-[10px] font-bold text-amber-950 hover:bg-amber-100"
+              >
+                Refresh Token (data-lake-cli)
+              </button>
+              <button
+                type="button"
+                onClick={runDataLakeTokenRevoke}
+                className="cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-mono text-[10px] font-bold text-slate-700 hover:bg-slate-100"
+              >
+                Revoke Session (/logout)
+              </button>
+              {dlNextPageToken && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDlPageToken(dlNextPageToken);
+                    runDataLakeProbe(dlNextPageToken);
+                  }}
+                  className="cursor-pointer rounded-lg border border-sky-300 bg-sky-50 px-2.5 py-1 font-mono text-[10px] font-bold text-sky-900 hover:bg-sky-100"
+                >
+                  Fetch Next Page →
+                </button>
+              )}
             </div>
 
             {dlAuthExpiredMsg && (
@@ -834,7 +1043,7 @@ export function ApLivingLabsSuite() {
             )}
 
             {dlQueryOut && (
-              <pre className="max-h-48 overflow-auto rounded-xl bg-slate-950 p-3 font-mono text-[10.5px] text-emerald-100">
+              <pre className="max-h-48 w-full max-w-full overflow-x-auto whitespace-pre-wrap break-all rounded-xl bg-slate-950 p-3 font-mono text-[10.5px] text-emerald-100">
                 {dlQueryOut}
               </pre>
             )}

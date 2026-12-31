@@ -144,3 +144,26 @@ test('Morning WhatsApp Brief API & Data Lake authExpired handling exist', () => 
   const showcaseSrc = fs.readFileSync(path.join(ROOT, 'src/components/sections/platform-showcase.tsx'), 'utf8');
   assert.match(showcaseSrc, /Farmer Simple \(4\)/);
 });
+
+test('AP Data Lake v1 OAuth2 lifecycle, 22 logical routes & export contract', () => {
+  const authPath = path.join(ROOT, 'src/lib/ap-datalake-auth.ts');
+  assert.equal(fs.existsSync(authPath), true, 'Missing ap-datalake-auth.ts');
+  const authSrc = fs.readFileSync(authPath, 'utf8');
+  assert.match(authSrc, /client_id.*data-lake-cli|AP_DATALAKE_CLIENT_ID\s*=\s*'data-lake-cli'/);
+  assert.match(authSrc, /ap-soverign-stack/);
+  assert.match(authSrc, /grant_type.*refresh_token/);
+
+  const libsSrc = fs.readFileSync(path.join(ROOT, 'src/lib/ap-living-labs.ts'), 'utf8');
+  const tableKeyMatches = [...libsSrc.matchAll(/tableKey:\s*'([a-z0-9_]+)'/g)];
+  assert.equal(tableKeyMatches.length, 22, `Expected all 22 published Data Lake logical routes, got ${tableKeyMatches.length}`);
+
+  const labsApi = fs.readFileSync(path.join(ROOT, 'src/app/api/ap-living-labs/route.ts'), 'utf8');
+  assert.match(labsApi, /datalake_export/);
+  assert.match(labsApi, /datalake_token_refresh/);
+  assert.match(labsApi, /export\?format=\$\{exportFormat\}/);
+  // Ensure prohibited server-managed keys are NOT sent in v1 /query payload
+  const queryPayloadMatch = labsApi.match(/const payload:\s*Record<string, unknown>\s*=\s*\{[\s\S]*?\};/);
+  assert.ok(queryPayloadMatch, 'Missing v1 query payload builder');
+  assert.equal(queryPayloadMatch[0].includes('departmentId'), false, 'Do not send server-managed departmentId');
+  assert.equal(queryPayloadMatch[0].includes('requestId'), false, 'Do not send server-generated requestId');
+});
