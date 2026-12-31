@@ -167,3 +167,32 @@ test('AP Data Lake v1 OAuth2 lifecycle, 22 logical routes & export contract', ()
   assert.equal(queryPayloadMatch[0].includes('departmentId'), false, 'Do not send server-managed departmentId');
   assert.equal(queryPayloadMatch[0].includes('requestId'), false, 'Do not send server-generated requestId');
 });
+
+test('Business loophole guards & metric truth consistency across app', () => {
+  const fintechSrc = fs.readFileSync(path.join(ROOT, 'src/app/api/fintech/underwrite/route.ts'), 'utf8');
+  assert.match(fintechSrc, /COLD_CRATE_TREDS_70/);
+  assert.match(fintechSrc, /nonCreditLockMechanisms/);
+
+  const opsSrc = fs.readFileSync(path.join(ROOT, 'src/app/api/operations/execute/route.ts'), 'utf8');
+  assert.match(opsSrc, /originSealTempC/);
+  assert.match(opsSrc, /maxAllowedTransitShrinkagePct/);
+
+  const roomSrc = fs.readFileSync(path.join(ROOT, 'src/components/sections/investor-data-room.tsx'), 'utf8');
+  assert.match(roomSrc, /Bear Stress/);
+
+  const checkDirs = ['src/app', 'src/components', 'src/lib'];
+  for (const rel of checkDirs) {
+    const walk = (dir) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.(ts|tsx)$/.test(entry.name)) {
+          const txt = fs.readFileSync(full, 'utf8');
+          assert.equal(txt.includes('35/35 AgriBench'), false, `Stale 35/35 AgriBench string in ${full}`);
+          assert.equal(txt.includes('57 open-core'), false, `Stale 57 open-core string in ${full}`);
+        }
+      }
+    };
+    walk(path.join(ROOT, rel));
+  }
+});

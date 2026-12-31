@@ -690,7 +690,7 @@ export function InvestorAntiglutSlide() {
       </div>
 
       {/* Live Crop-by-Crop Allocation & W0/W1/W2 Stagger Table */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+      <div className="min-w-0 w-full max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">

@@ -103,6 +103,7 @@ export function HowItWorksSection() {
 
 export function MissionAndImprovementsSection() {
   const { activePlot, telemetry } = useRiceOs();
+  const isWdraGrainOrSpice = /paddy|rice|wheat|maize|groundnut|soy|chilli|turmeric|gram|pulse/i.test(activePlot.crop);
 
   const improvements = [
     {
@@ -120,7 +121,9 @@ export function MissionAndImprovementsSection() {
     {
       dimension: 'Post-Harvest Cold Hold',
       before: `${telemetry.temperatureC.toFixed(1)}°C ambient plot heat`,
-      after: '10 km solar cold room + e-NWR receipt',
+      after: isWdraGrainOrSpice
+        ? '10 km warehouse/cold + WDRA e-NWR receipt'
+        : '10 km solar pre-cooler + Cold-Crate TReDS PO bridge',
       impact: 'Target ≤4% loss',
     },
     {
@@ -132,8 +135,8 @@ export function MissionAndImprovementsSection() {
     {
       dimension: 'Working Capital Access',
       before: '36% informal crop loans',
-      after: `70% WHR LTV (~₹${Math.round(activePlot.acres * 25 * activePlot.modalPricePerQ * 0.7).toLocaleString('en-IN')})`,
-      impact: '7%–11.5% e-NWR',
+      after: `70% LTV (~₹${Math.round(activePlot.acres * 25 * activePlot.modalPricePerQ * 0.7).toLocaleString('en-IN')})`,
+      impact: isWdraGrainOrSpice ? '10.5%–11.5% e-NWR' : '12.5% Cold PO Bridge',
     },
   ];
 

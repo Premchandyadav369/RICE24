@@ -104,7 +104,7 @@ export async function GET(req: NextRequest) {
       verifiedAssetsToday: [
         'AP AI Living Labs 28-API Integration (AWARE + RWSOne 87f Water Lab + PGRS)',
         `AP Sovereign AI Inference (${AP_SOVEREIGN_CHAT_MODELS.length} Chat + ASR/OCR/VL Models)`,
-        '64 Open-Core + Commercial RICE MCP Tools (30 Free + 34 Pro) & 35/35 AgriBench',
+        '64 Open-Core + Commercial RICE MCP Tools (30 Free + 34 Pro) & 15/15 AgriBench',
         'Supabase ap-south-1 Postgres + AES-256-GCM OTP Auth + 12-Qubit IBM Quantum QAOA Benchmark (ibm_kingston)',
       ],
       prePilotHonestPrerequisites: [

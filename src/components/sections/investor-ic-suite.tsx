@@ -30,29 +30,34 @@ interface ReturnModel {
 
 const KILL_RISKS = [
   {
-    risk: '1. Asset-Heavy Capex Burn',
-    trap: 'Buying cold-storage & solar on venture equity collapses ROIC and delays scale.',
-    mitigation: 'Community Trusts, FPO SPVs & 60% PM-KUSUM / AIF subsidies co-fund hardware; RICE owns high-margin software, IoT telemetry & escrow rails (>72% GM).',
+    risk: '1. Asset-Heavy Capex & 9–18 Mo Subsidy Lag',
+    trap: 'Buying hardware on venture equity ruins ROIC, and PM-KUSUM/AIF subsidy reimbursements take 9–18 months.',
+    mitigation: 'FPO SPVs use NABARD AIF 3%-subvented term loans + ESCo cold-as-a-service leases; govt subsidy repays bridge debt directly while RICE stays >72% GM software/escrow.',
   },
   {
-    risk: '2. Buyer–Farmer Side-Selling',
-    trap: 'Farmers meet buyers on an app once, then settle offline in cash next season.',
-    mitigation: '20% discounted Input BNPL + Day-1 70% e-NWR credit lien automatically reconcile via T+0 B2B UPI split escrow—leaving the rail forfeits day-1 cash.',
+    risk: '2. Cash-Rich & Credit-Free Side-Selling',
+    trap: 'Lien locks only hold borrowers—debt-free growers take advisory/buyers on RICE, then sell offline in cash.',
+    mitigation: '1.5% Seasonal Patronage Holdback (matched 2x via FPO cold/carbon pool at >=75% delivery) + 65% Spot-Spike Upside Collar + CHC drone priority lock in debt-free growers too.',
   },
   {
-    risk: '3. Off-Season Cold Vacancy',
-    trap: 'Single-crop cold rooms sit idle 4–5 months per year, ruining unit payback.',
-    mitigation: 'Staggered multi-use chambers handle Rabi Onion/Potato, Summer Mango/Tomato, daily Dairy pre-chilling & solar spice dehydration year-round.',
+    risk: '3. Buyer Cargo-Rejection Extortion & Weighbridge Shaving',
+    trap: 'Distant buyers falsely claim 20% transit bruising to force distress haircuts or shave manual weighbridge weights.',
+    mitigation: 'Origin-locked IoT cold seal (12.5°C±1.8°C) + Brix/defect QC slip + 3% transit shrinkage cap block post-dispatch haircuts when telemetry stays unbroken.',
   },
   {
-    risk: '4. Balance-Sheet Credit NPAs',
-    trap: 'Unsecured agri lending triggers double-digit defaults when monsoons fail.',
-    mitigation: 'Zero principal balance-sheet risk: partner NBFCs & KCC banks underwrite physical e-NWR crates + Sentinel-2 NDVI tracking while RICE clips risk-free origination bps.',
+    risk: '4. Perishable vs WDRA e-NWR Legal Mismatch',
+    trap: 'Fresh Tomato/Mango do NOT legally qualify for 9-month WDRA statutory e-NWR bank receipts.',
+    mitigation: 'Dual-track credit rail: Dry grains/spices use WDRA e-NWR (11.5%, up to 180d); perishables use 7–21d Buyer-PO / TReDS Cold-Crate Bridge Advances (12.5%).',
   },
   {
-    risk: '5. Smallholder Onboarding CAC',
-    trap: 'Direct field reps chasing 1-acre farmers individually blow up CAC > ₹12,000.',
-    mitigation: 'FPO Trust pooling enrolls 250–300 growers in one collective block (<₹3,400/farm CAC) using zero-typing WhatsApp/Whisper voice onboarding.',
+    risk: '5. Off-Season Cold Vacancy & Insurance Basis Risk',
+    trap: 'Single-crop cold rooms sit idle 5 months/yr, and distant IMD rain gauges cause unfair parametric claim misses.',
+    mitigation: '330-day multi-use rotation (Mango/Tomato -> Dairy daily pre-chilling -> Rabi Onion -> Solar spice drying) + Mandal AWARE AWS + Sentinel-2 NDVI dual-trigger payouts.',
+  },
+  {
+    risk: '6. Balance-Sheet NPAs & Individual CAC Blowup',
+    trap: 'Unsecured agri loans trigger defaults and door-to-door onboarding costs >₹12,000/farm.',
+    mitigation: 'Partner NBFCs hold loan principal (zero NPA contagion for RICE) while FPO Trust collective pooling drops onboarding CAC to ₹3,400 via voice WhatsApp.',
   },
 ];
 
@@ -126,8 +131,8 @@ export function InvestorIcSuite() {
             Verified Asset Status Today (Pre-Cheque De-Risked)
           </div>
           <ul className="mt-3 space-y-2 text-xs text-slate-700">
-            <li>• <strong>Production Software Stack Live:</strong> 25 integrated workspaces, Google Maps + 760-district India GeoJSON, Offline PWA Service Worker &amp; IndexedDB sync.</li>
-            <li>• <strong>64 MCP Engines &amp; 35/35 AgriBench:</strong> Deterministic FAO-56, ICAR Soil Card NPK, IoT VPD/VRA, EUDR Polygon Gate, Parametric Claims, Vector SVG Plotters, 28 PlantVillage+IP102 classes &amp; WHR underwriting APIs.</li>
+            <li>• <strong>Production Software Stack Live:</strong> 26 integrated workspaces (plus 4-step Farmer Simple Mode), Google Maps + 760-district India GeoJSON, Offline PWA Service Worker &amp; IndexedDB sync.</li>
+            <li>• <strong>64 MCP Engines &amp; 15/15 AgriBench:</strong> Deterministic FAO-56, ICAR Soil Card NPK, IoT VPD/VRA, EUDR Polygon Gate, Parametric Claims, Vector SVG Plotters, 28 PlantVillage+IP102 classes &amp; WHR underwriting APIs.</li>
             <li>• <strong>Field-Ready Flows Built:</strong> OTP role auth, WhatsApp Webhook + Whisper Voice, KML boundary parser, Cold crate ledger &amp; GST E-Way slips.</li>
           </ul>
         </div>
@@ -238,9 +243,9 @@ export function InvestorIcSuite() {
         )}
       </div>
 
-      {/* 3. Cohort Cash-Conversion Table + Top 5 Kill Risks */}
+      {/* 3. Cohort Cash-Conversion Table + Top 6 Kill Risks */}
       <div className="grid gap-5 lg:grid-cols-12">
-        <div className="lg:col-span-6 rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="min-w-0 lg:col-span-6 rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0A3B1E]">
             <TrendingUp className="h-4 w-4" />
             Single 600-Acre Cluster 12-Month Cash-Conversion Cohort
@@ -277,10 +282,10 @@ export function InvestorIcSuite() {
           </div>
         </div>
 
-        <div className="lg:col-span-6 rounded-2xl border border-slate-200 bg-white p-5 space-y-2.5">
+        <div className="min-w-0 lg:col-span-6 rounded-2xl border border-slate-200 bg-white p-5 space-y-2.5">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-rose-800">
             <ShieldAlert className="h-4 w-4" />
-            Top 5 Agritech Kill-Risks &amp; How RICE Engineered Them Out
+            Top 6 Agritech Kill-Risks &amp; How RICE Engineered Them Out
           </div>
           {KILL_RISKS.map((item) => (
             <div key={item.risk} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs">

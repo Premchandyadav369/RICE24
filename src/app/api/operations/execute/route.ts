@@ -397,12 +397,17 @@ export async function POST(req: NextRequest) {
         collarBonusPerQ,
         assayedPricePerQ,
         dispatchQcSeal,
-        preDispatchQcRule: 'Pre-dispatch Brix/Moisture QC Seal verified at hub gate; post-transit quality deduction blocked.',
+        originSealTempC: spec.targetTempC,
+        maxAllowedTransitShrinkagePct: 3.0,
+        destinationRejectionBlocked: true,
+        preDispatchQcRule:
+          'Origin-locked weighbridge & IoT cold seal verified at hub gate; destination buyer quality haircuts blocked while transit logger stays within ±1.8°C.',
         grossInvoiceInr,
         apmcCessInr,
         fpoPatronageRetentionInr,
+        patronageRebateMatchInr: Math.round(fpoPatronageRetentionInr * 2),
         netFarmerUpiPayoutInr,
-        settlementRail: 'T+0 Instant UPI Escrow + Digital Assay Certificate',
+        settlementRail: 'T+0 Instant UPI Escrow + Digital Assay Certificate + Non-Credit Patronage Lock',
       });
     }
 

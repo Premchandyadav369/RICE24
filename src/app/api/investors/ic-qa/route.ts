@@ -46,10 +46,18 @@ function deterministicIcAnswer(q: string): { topic: string; verdict: string; evi
   }
   if (/side.?sell|disintermediat|bypass|cash|loyalt/.test(lower)) {
     return {
-      topic: 'Anti-Disintermediation & Closed-Loop Escrow Lock-In',
-      verdict: 'Working capital + 20% cheaper inputs + Day-1 WHR cash physically bind both harvest & buyer legs.',
+      topic: 'Anti-Disintermediation (Credit Liens + Non-Credit Patronage)',
+      verdict: 'Credit liens bind borrowers; 1.5% escrowed patronage match + 65% spot-spike collar bind debt-free growers too.',
       evidence:
-        'Farmers receive zero-upfront discounted input BNPL and Day-1 70% e-NWR credit @ 11.5% p.a. (vs 36% informal rates). Because BNPL & WHR liens clear automatically when B2B buyers pay T+0 UPI into escrow, bypassing RICE forfeits Day-1 liquidity and off-peak price upside.',
+        'Borrowers get 20% discounted inputs and Day-1 70% collateral advances cleared via T+0 B2B UPI split escrow. Debt-free growers stay locked in via a 1.5% seasonal patronage holdback (matched 2x at >=75% delivery), 65% spot-upside sharing, and priority FPO drone/reefer slots.',
+    };
+  }
+  if (/perishable|tomato|mango|wdra|cargo|reject|subsidy|kusum|lag/.test(lower)) {
+    return {
+      topic: 'Statutory e-NWR Split, Cargo-Rejection Seal & AIF Subsidy Bridge',
+      verdict: 'Zero WDRA legal mismatch, origin IoT transit lock, and NABARD AIF bridge prevent reimbursement stalls.',
+      evidence:
+        'Fresh perishables (7–21d) run on Buyer-PO / TReDS Cold-Crate Bridge Advances (never mislabeled as 9-month WDRA grain e-NWR). Origin-locked 12.5°C±1.8°C cold seals + Brix QC block destination rejection haircuts, while NABARD AIF 3%-subvented loans bridge PM-KUSUM subsidy lags.',
     };
   }
   if (/credit|npa|default|nbfc|license|rbi/.test(lower)) {
@@ -72,7 +80,7 @@ function deterministicIcAnswer(q: string): { topic: string; verdict: string; evi
     topic: 'Seed-to-Series-A Execution & Cohort Economics',
     verdict: 'Software + AI rails are TRL-8 verified today; capital deploys strictly into 5 -> 18 profitable FPO clusters.',
     evidence:
-      '64 deterministic MCP tools (30 Free Community + 34 Pro), 35/35 AgriBench, IoT VPD/VRA, EUDR Polygon Gate, Parametric Index Claims, SVG/Vega-Lite Visual Plotters, offline PWA sync, KML/Indic-OCR Soil Health Card upload, and customer ops rails are production-live today. Each 600-acre cluster (280 farms) targets ₹10.1 Cr facilitated GMV and ~₹51L annual RICE take-rate revenue with <6 mo CAC payback.',
+      '64 deterministic MCP tools (30 Free Community + 34 Pro), 15/15 AgriBench, IoT VPD/VRA, EUDR Polygon Gate, Parametric Index Claims, SVG/Vega-Lite Visual Plotters, offline PWA sync, KML/Indic-OCR Soil Health Card upload, and customer ops rails are production-live today. Each 600-acre cluster (280 farms) targets ₹10.1 Cr facilitated GMV and ~₹51L annual RICE take-rate revenue with <6 mo CAC payback.',
   };
 }
 
@@ -144,7 +152,7 @@ export async function POST(req: NextRequest) {
             messages: [
               {
                 role: 'user',
-                content: `You are answering a skeptical Seed/Series-A Venture Investment Committee partner evaluating RICE Bharat (Indian Agri-OS: 64 MCP tools, 35/35 AgriBench, IoT VPD/VRA, EUDR Polygon Gate, Parametric Index Payouts, SVG/Vega-Lite Plotters, 600-acre pooled blocks preserving title, PM-KUSUM agrivoltaics, 10 km solar cold rooms, 70% e-NWR WHR loans @ 11.5% vs 36%, 3.6% net fintech+energy take-rate). Question: "${question}". Anchor concisely in 2 crisp honest sentences—distinguish software/infra readiness today from post-funding cluster rollout metrics.`,
+                content: `You are answering a skeptical Seed/Series-A Venture Investment Committee partner evaluating RICE Bharat (Indian Agri-OS: 64 MCP tools, 15/15 AgriBench, IoT VPD/VRA, EUDR Polygon Gate, Parametric Index Payouts, SVG/Vega-Lite Plotters, 600-acre pooled blocks preserving title, PM-KUSUM agrivoltaics via NABARD AIF bridge, 10 km solar cold rooms, dual credit tracks [WDRA e-NWR for grains vs Cold-Crate PO bridge for perishables], 3.6% net fintech+energy take-rate). Question: "${question}". Anchor concisely in 2 crisp honest sentences—distinguish software/infra readiness today from post-funding cluster rollout metrics.`,
               },
             ],
           }),

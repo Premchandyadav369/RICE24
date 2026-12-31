@@ -24,13 +24,13 @@ const GROQ_NAV_MODELS = [
 const PLATFORM_MAP_SUMMARY = `
 RICE Bharat Platform Navigation Map:
 ROUTES:
-- "/" : Farmer & FPO OS Home (25 workspaces in #platform, 15 ICAR Zone Atlas #india-revolution, Live Weather #weather-dashboard, Profit Calculators, P&L Audit & FPO Pilot #pilot, FAQ & Helpline #faq, Team #team).
+- "/" : Farmer & FPO OS Home (26 workspaces in #platform + 4-Step Farmer Simple Mode, 15 ICAR Zone Atlas #india-revolution, Live Weather #weather-dashboard, Profit Calculators, P&L Audit & FPO Pilot #pilot, FAQ & Helpline #faq, Team #team).
 - "/app" : Interactive Dual/Triple-Mode iPhone 16 Pro SuperApp Simulator with personas:
   * appPersona="farmer" tabs: "home" (4-Cashflow Wallet, Weather, Crop/Mandi), "scan" (Leaf AI Doctor photo scan), "khata" (Plot Khata & Tank-Mix), "finance" (70% WHR & Solar Cold + PM-KUSUM), "services" (CHC Drone/Tractor & B2B Lot Commit + Govt Schemes)
   * appPersona="fpo" tabs: "sowing" (Anti-Glut Cluster Lock), "pool" (Bulk Urea/DAP/Bio-Kit Indent), "fleet" (Solar Cold Grid & Shared EV Reefer), "dividend" (NPCI DBT Audit & Carbon MRV), "members" (Farmer Onboarding & QR Passports)
   * appPersona="b2b" tabs: "rfq" (Corporate Buyer RFQ & E-Way Assay T+0 UPI), "trace" (APEDA Farm-to-Port QR & QC Seal), "logistics" (Reefer Tracking), "esg" (Scope 3 Carbon & Solar Audit), "settlement" (Vertical SaaS + Embedded Fintech Take-Rate 3.4x-4x)
 - "/digital-twin" : 6-Reality Farm Land Digital Twin simulator.
-- "/mcp" : Open-Core RICE MCP Studio (64 tools, 35/35 AgriBench, uvx rice-mcp, 34 Pro tools).
+- "/mcp" : Open-Core RICE MCP Studio (64 tools, 15/15 AgriBench, uvx rice-mcp, 30 Free Community + 34 Pro tools).
 - "/investors" : Institutional Investor Data Room, TAM/SAM/SOM, ARR modeler, Moats & Architecture.
 - "/investors#game-theory" : Interactive Multi-Variable Anti-Glut Game Theory & QUBO Simulator.
 
@@ -124,11 +124,11 @@ function buildDeterministicFallback(query: string, lang: AppLang): {
   if (/(mcp|agent|tool|claude|cursor|open.?source|github|agribench)/.test(q)) {
     return {
       answer: isTe
-        ? '57 అగ్రి-టూల్స్ మరియు 35/35 AgriBench కలిగి ఉన్న RICE MCP స్టూడియోలో నేరుగా JSON-RPC టూల్స్ పరీక్షించవచ్చు.'
-        : 'Inspect and run all 57 open-core agricultural tools (`uvx rice-mcp`, 35/35 AgriBench) live inside RICE MCP Studio.',
+        ? '64 అగ్రి-టూల్స్ మరియు 15/15 AgriBench కలిగి ఉన్న RICE MCP స్టూడియోలో నేరుగా JSON-RPC టూల్స్ పరీక్షించవచ్చు.'
+        : 'Inspect and run all 64 agricultural tools (`uvx rice-mcp`, 30 Free + 34 Pro, 15/15 AgriBench) live inside RICE MCP Studio.',
       actions: [
-        { label: 'Open RICE MCP Studio (57)', labelTe: 'MCP స్టూడియో తెరవండి', href: '/mcp' },
-        { label: '6-Reality Digital Twin', labelTe: 'డిజిటల్ ట్విన్', href: '/digital-twin' },
+        { label: 'Open RICE MCP Studio (64)', labelTe: 'MCP స్టూడియో తెరవండి', href: '/mcp' },
+        { label: 'AP Living Labs (22 Data Lake Routes)', labelTe: 'AP లివింగ్ ల్యాబ్స్', href: '/#platform', workspaceTab: 'ap-living-labs' },
       ],
     };
   }

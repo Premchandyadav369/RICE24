@@ -197,8 +197,8 @@ export default function TeamSection() {
             </div>
             <p className="mt-1 text-xs leading-relaxed text-slate-600">
               {isTe
-                ? '214 ఆఫ్‌లైన్ పైథాన్ పరీక్షలు, 35/35 AgriBench, మరియు నిజమైన IBM Heron r2 QPU (ibm_kingston 156q) 2,048-షాట్ పంట ఆప్టిమైజేషన్ పూర్తి.'
-                : '214/214 offline pytest checks, 35/35 AgriBench accuracy, live ap-south-1 Supabase AES-256-GCM auth, and verified 12-qubit QAOA run on IBM Heron r2 (ibm_kingston).'}
+                ? '214 ఆఫ్‌లైన్ పైథాన్ పరీక్షలు, 15/15 AgriBench, మరియు నిజమైన IBM Heron r2 QPU (ibm_kingston 156q) 2,048-షాట్ పంట ఆప్టిమైజేషన్ పూర్తి.'
+                : '214/214 offline pytest checks, 15/15 AgriBench accuracy, live ap-south-1 Supabase AES-256-GCM auth, and verified 12-qubit QAOA run on IBM Heron r2 (ibm_kingston).'}
             </p>
           </div>
           <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">

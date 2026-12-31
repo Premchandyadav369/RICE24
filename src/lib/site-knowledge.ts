@@ -16,7 +16,7 @@ export const SITE_ROUTES_INDEX: SiteRouteDoc[] = [
     title: 'RICE Bharat Home & Farmer Decision OS',
     category: 'Page',
     summary:
-      'Farmer-first operating system homepage uniting 25 agronomy, GIS, mandi, weather, schemes, fintech, and soil workspaces in English and Telugu.',
+      'Farmer-first operating system homepage uniting 26 agronomy, GIS, mandi, weather, schemes, fintech, and soil workspaces (plus 4-step Farmer Simple Mode) in 5 languages (EN, TE, HI, TA, KN).',
     highlights: [
       'Persona switcher in Hero (Farmer & FPO, B2B & Export Buyer, NBFC & Insurer, Investor & Partner)',
       'Live 25-workspace Operating Desk (#platform), 15 ICAR Zone Atlas (#india-revolution), Live OpenWeather & ET0 station (#weather-dashboard)',
@@ -118,8 +118,22 @@ export const SITE_ROUTES_INDEX: SiteRouteDoc[] = [
     category: 'Page',
     summary:
       'Capture real 12-month farmer pumping, fertilizer, and spoilage spend and submit FPO/buyer/partner pilot requests via /api/pilot.',
-    highlights: ['Direct helpline +91 90308 22369 and rice140624@gmail.com', 'Synced to Supabase pilot store'],
+    highlights: [
+      '12-Month Farm P&L Audit & Live Field Discovery Gate tracker synced to Supabase',
+      'Direct helpline +91 90308 22369 and rice140624@gmail.com',
+    ],
     keywords: ['pilot', 'contact', 'fpo', 'loI', 'onboarding', 'pnl', 'helpline', 'phone', 'whatsapp'],
+  },
+  {
+    slug: '/#platform?tab=ap-living-labs',
+    title: 'AP AI Living Labs — 28 APIs, 22 Data Lake Routes & Sovereign AI',
+    category: 'Workspace Tab',
+    summary:
+      'Connects AP RTGS AWARE microclimate, RWSOne 87-field water chemistry, Data Clean Room, Sarvam-30B / Gemma-4-31B inference, and 22 Data Lake v1 query/export routes with Keycloak OAuth2 auto-refresh.',
+    highlights: [
+      'Supports OAuth2 data-lake-cli refresh_token flow, JSON/XLSX exports, and 06:00 IST Morning WhatsApp Brief dispatch (/api/whatsapp/morning-brief)',
+    ],
+    keywords: ['living labs', 'ap', 'andhra', 'aware', 'rwsone', 'datalake', 'sarvam', 'gemma', 'whatsapp', 'morning brief', 'xlsx'],
   },
 ];
 

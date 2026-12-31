@@ -594,7 +594,7 @@ export function InvestorHardwareRoboticsSlide() {
             {
               icon: ShieldCheck,
               title: '64-Tool MCP & Game Theory',
-              desc: '35/35 AgriBench deterministic telemetry + Stackelberg anti-glut allocation preventing price crashes.',
+              desc: '15/15 AgriBench deterministic telemetry + Stackelberg anti-glut allocation preventing price crashes.',
             },
           ].map((card) => (
             <div key={card.title} className="rounded-xl border border-slate-200 bg-white p-3.5">

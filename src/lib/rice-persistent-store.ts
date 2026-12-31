@@ -434,7 +434,7 @@ export async function logDpiArtifactAsync(input: {
 export async function logFintechUnderwriteAsync(input: {
   id: string;
   farmOrHubRef: string;
-  instrumentType: 'ENWR_WHR_70' | 'PARAMETRIC_CLAIM' | 'UPI_SPLIT_ESCROW' | 'KCC_SCORE';
+  instrumentType: 'ENWR_WHR_70' | 'COLD_CRATE_TREDS_70' | 'PARAMETRIC_CLAIM' | 'UPI_SPLIT_ESCROW' | 'KCC_SCORE';
   amountInr: number;
   collateralRatio?: number;
   status?: string;

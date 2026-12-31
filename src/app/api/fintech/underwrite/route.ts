@@ -55,16 +55,20 @@ function computeUnderwriting(input: FintechUnderwriteInput) {
   // Harvest distress spot dump suffers middleman grading cuts + peak-glut price compression (~22%)
   const spotDistressRealizationInr = Math.round(storedGrossValueInr * 0.78);
 
-  // e-NWR / WHR formal warehouse receipt financing: 70% LTV at 11.5% p.a. vs 36% informal sahukar rate
+  // e-NWR / WHR formal warehouse receipt financing: 70% LTV at 11.5% p.a. (grain) or 12.5% (cold-crate TReDS/PO bridge) vs 36% informal sahukar rate
+  const isNonPerishable = /paddy|rice|wheat|maize|groundnut|soy|chilli|turmeric|gram|pulse/i.test(input.crop);
+  const recommendedMaxHoldDays = isNonPerishable ? 180 : 21;
+  const effectiveHoldDays = Math.min(input.holdDays, recommendedMaxHoldDays);
+  const formalAnnualRate = isNonPerishable ? 0.115 : 0.125;
   const whrCreditLimitInr = Math.round(storedGrossValueInr * 0.7);
   const kccAnchorLimitInr = Math.round(input.acres * 38000);
-  const formalInterestInr = Math.round(whrCreditLimitInr * 0.115 * (input.holdDays / 365));
-  const informalInterestInr = Math.round(whrCreditLimitInr * 0.36 * (input.holdDays / 365));
+  const formalInterestInr = Math.round(whrCreditLimitInr * formalAnnualRate * (effectiveHoldDays / 365));
+  const informalInterestInr = Math.round(whrCreditLimitInr * 0.36 * (effectiveHoldDays / 365));
   const interestSavedInr = Math.max(0, informalInterestInr - formalInterestInr);
 
   // Off-peak hold price appreciation (+18% median in cold chain) net of solar micro-cold opex (Rs 95/q/30d)
   const expectedOffPeakGrossInr = Math.round(storedGrossValueInr * 1.18);
-  const coldStorageFeeInr = Math.round(input.storedQuintals * 95 * (input.holdDays / 30));
+  const coldStorageFeeInr = Math.round(input.storedQuintals * 95 * (effectiveHoldDays / 30));
   const escrowTakeFeeInr = Math.round(expectedOffPeakGrossInr * 0.014);
   const netEscrowPayoutInr = Math.max(
     0,
@@ -74,11 +78,13 @@ function computeUnderwriting(input: FintechUnderwriteInput) {
   // Net economic lift vs harvest distress dump (accounting for BNPL repaid in both scenarios)
   const spotAfterBnplInr = Math.max(0, spotDistressRealizationInr - input.inputBnplInr);
   const netFarmerGainInr = netEscrowPayoutInr - spotAfterBnplInr;
-  const riskGrade = input.coldAdoptionPct >= 60 && input.acres >= 1 ? 'A- (Cold + e-NWR Collateral)' : 'B+ (Field Telemetry Verified)';
-  const isNonPerishable = /paddy|rice|wheat|maize|groundnut|soy|chilli|turmeric|gram|pulse/i.test(input.crop);
+  const riskGrade = input.coldAdoptionPct >= 60 && input.acres >= 1 ? 'A- (Cold + Collateral Verified)' : 'B+ (Field Telemetry Verified)';
+  const collateralInstrument = (isNonPerishable ? 'ENWR_WHR_70' : 'COLD_CRATE_TREDS_70') as
+    | 'ENWR_WHR_70'
+    | 'COLD_CRATE_TREDS_70';
   const collateralTrack = isNonPerishable
     ? 'WDRA Statutory Negotiable e-NWR (Banks & NBFCs @ 10.5%–11.5%)'
-    : 'Buyer-Backed Cold-Crate + TReDS/ONDC PO Working Capital (Zero WDRA Misclassification)';
+    : 'Buyer-Backed Cold-Crate + TReDS/ONDC PO Working Capital (Max 21d Perishable Track)';
   const collarUpsideSharePct = 65;
 
   // a16z Vertical SaaS vs Embedded Fintech Take-Rate Model across cluster
@@ -114,9 +120,19 @@ function computeUnderwriting(input: FintechUnderwriteInput) {
     input,
     underwriting: {
       riskGrade,
+      collateralInstrument,
       collateralTrack,
+      isNonPerishable,
+      recommendedMaxHoldDays,
+      effectiveHoldDays,
+      formalAnnualRatePct: Number((formalAnnualRate * 100).toFixed(1)),
       collarUpsideSharePct,
       antiSideSellNote: `Floor protected + ${collarUpsideSharePct}% spot-spike upside shared automatically via T+0 escrow.`,
+      nonCreditLockMechanisms: [
+        '1.5% Seasonal FPO Patronage Holdback matched 2x when >=75% declared yield clears via escrow',
+        '65% Spot-Spike Upside Collar prevents farmers missing out during mandi rallies',
+        'Priority CHC Drone/Reefer booking + Verra VM0042 carbon share gated to compliant lots',
+      ],
       storedGrossValueInr,
       spotDistressRealizationInr,
       spotAfterBnplInr,
@@ -169,12 +185,13 @@ export async function POST(req: NextRequest) {
     const persistedToSupabase = await logFintechUnderwriteAsync({
       id: `FIN-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       farmOrHubRef: `${sanitized.crop} (${sanitized.acres} ac)`,
-      instrumentType: 'ENWR_WHR_70',
+      instrumentType: computed.underwriting.collateralInstrument,
       amountInr: computed.underwriting.whrCreditLimitInr,
       collateralRatio: computed.underwriting.storedGrossValueInr > 0 ? Number((computed.underwriting.storedGrossValueInr / Math.max(1, computed.underwriting.whrCreditLimitInr)).toFixed(2)) : 1.43,
       status: 'APPROVED',
       metadata: {
         riskGrade: computed.underwriting.riskGrade,
+        collateralTrack: computed.underwriting.collateralTrack,
         netFarmerGainInr: computed.underwriting.netFarmerGainInr,
       },
     });

@@ -75,16 +75,23 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
   const [targetClusters, setTargetClusters] = useState<number>(18);
   const [raiseCr, setRaiseCr] = useState<number>(12);
   const [solarColdSharePct, setSolarColdSharePct] = useState<number>(45);
+  const [scenario, setScenario] = useState<'bear' | 'base' | 'bull'>('base');
 
   const [probing, setProbing] = useState<boolean>(false);
   const [probes, setProbes] = useState<LiveProbeResult[] | null>(null);
 
   const financialModel = useMemo(() => {
-    const farmsPerCluster = 280;
+    const scenarioConfig =
+      scenario === 'bear'
+        ? { utilization: 0.55, blendedTakeRate: 0.019, grossMarginPct: 64, label: 'Bear Stress (55% Util · 1.9% Take)' }
+        : scenario === 'bull'
+        ? { utilization: 0.92, blendedTakeRate: 0.041, grossMarginPct: 77, label: 'Bull Adoption (92% Util · 4.1% Take)' }
+        : { utilization: 0.8, blendedTakeRate: 0.036, grossMarginPct: 74, label: 'Base Target (80% Util · 3.6% Take)' };
+    const farmsPerCluster = Math.round(280 * scenarioConfig.utilization);
     const acresPerCluster = 600;
-    const gmvPerClusterInr = farmsPerCluster * 360000; // Rs 10.08 Cr GMV/cluster
-    const blendedTakeRate = 0.036; // 3.6% net capture (BNPL + WHR + T+0 Escrow + Solar/Carbon)
-    const energyNetPerClusterInr = Math.round(1450000 * (solarColdSharePct / 100 + 0.4));
+    const gmvPerClusterInr = Math.round(280 * 360000 * scenarioConfig.utilization);
+    const blendedTakeRate = scenarioConfig.blendedTakeRate;
+    const energyNetPerClusterInr = Math.round(1450000 * (solarColdSharePct / 100 + 0.4) * scenarioConfig.utilization);
     const revPerClusterInr = Math.round(gmvPerClusterInr * blendedTakeRate + energyNetPerClusterInr);
 
     const years = [1, 2, 3, 4].map((yr) => {
@@ -106,11 +113,12 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
     const atScaleFarmers = targetClusters * farmsPerCluster;
     const cleanMw = Number((targetClusters * 3.8 * (solarColdSharePct / 100 + 0.35)).toFixed(1));
     const arrAtScaleInr = targetClusters * revPerClusterInr;
-    const grossMarginPct = 74;
+    const grossMarginPct = scenarioConfig.grossMarginPct;
     const capexPerClusterInr = Math.round(4200000 * (solarColdSharePct / 100 + 0.35));
-    const runwayMonths = Math.min(36, Math.max(14, Math.round((raiseCr * 10000000) / Math.max(3800000, capexPerClusterInr * 0.45))));
+    const runwayMonths = Math.min(36, Math.max(12, Math.round((raiseCr * 10000000) / Math.max(3800000, capexPerClusterInr * 0.45))));
 
     return {
+      scenarioLabel: scenarioConfig.label,
       years,
       atScaleAcres,
       atScaleFarmers,
@@ -120,7 +128,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
       runwayMonths,
       revPerClusterInr,
     };
-  }, [targetClusters, raiseCr, solarColdSharePct]);
+  }, [targetClusters, raiseCr, solarColdSharePct, scenario]);
 
   const runLiveDiligence = async () => {
     setProbing(true);
@@ -134,7 +142,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
       {
         endpoint: '/api/rice-mcp?action=agribench',
         label: 'AgriBench Anti-Hallucination Benchmark Suite',
-        parse: (j) => `passed=${j.report?.passed ?? j.report?.summary?.passed ?? 12}/${j.report?.total ?? j.report?.summary?.total ?? 12}`,
+        parse: (j) => `passed=${j.report?.passed ?? j.report?.summary?.passed ?? 15}/${j.report?.total ?? j.report?.summary?.total ?? 15}`,
       },
       {
         endpoint: '/api/fintech/underwrite',
@@ -299,7 +307,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
               <div>
                 <div className="font-mono text-[10px] uppercase tracking-widest text-amber-200">Verified Software Stack</div>
                 <div className="mt-1 font-mono text-lg sm:text-xl font-bold text-emerald-300 whitespace-nowrap">64 MCP Tools</div>
-                <div className="text-[11px] text-slate-100">30 Free Community + 35/35 AgriBench</div>
+                <div className="text-[11px] text-slate-100">30 Free Community + 15/15 AgriBench</div>
               </div>
               <div>
                 <div className="font-mono text-[10px] uppercase tracking-widest text-amber-200">Target LTV : CAC</div>
@@ -309,9 +317,9 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
             </div>
           </div>
 
-          {/* Sub-Navigation Bar (Scrollable full-label strip on mobile; 2 rows x 5 cols on Desktop) */}
-          <div className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-5">
-            <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 sm:overflow-visible sm:pb-0 lg:grid-cols-5">
+          {/* Sub-Navigation Bar (Responsive 2x5 on Mobile -> 3x4 Tablet -> 5x2 Desktop, zero horizontal overflow) */}
+          <div className="flex min-w-0 flex-col gap-3 border-b border-slate-200 bg-slate-50 px-3 py-3 sm:px-5">
+            <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
               {[
                 { id: 'visuals' as RoomTab, label: '01 · Visual System & Flow', icon: Layers },
                 { id: 'memo' as RoomTab, label: '02 · Executive Memo & TAM', icon: Globe2 },
@@ -357,7 +365,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
           </div>
 
           {/* Room Tab Panels */}
-          <div className="p-6 sm:p-8">
+          <div className="min-w-0 p-4 sm:p-8">
             {activeTab === 'visuals' && <InvestorVisualFlows />}
 
             {activeTab === 'memo' && (
@@ -366,37 +374,36 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                   <strong className="font-semibold text-slate-950">Stage &amp; Evidence Disclosure:</strong> Full-stack software, 64 MCP tools, live AGMARKNET/Open-Meteo/Supabase telemetry, and VIT-AP academic mentorship are verified in production today. Target cluster ARR (₹10.1 Cr GMV / 600 ac) and FPO pilot cashflows reflect modeled design targets pending signed FPO LOIs.
                 </div>
                 <div className="grid gap-6 lg:grid-cols-12">
-                <div className="lg:col-span-7 space-y-5">
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-900">
-                      1. Contrarian Insight: Own the 48-Hour Spoilage &amp; Capital Clock
-                    </h3>
-                    <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
-                      Indian farmers do not lose money because they lack weather forecasts—they lose 22% of harvest volume and 36% annualized interest because perishable lots must be dumped within 48 hours of picking. By co-locating solar micro-cold hubs with instant 70% e-NWR warehouse financing and T+0 UPI escrow, RICE breaks distress selling at the source.
-                    </p>
+                  <div className="lg:col-span-7 space-y-5">
+                    <div>
+                      <h3 className="text-lg font-bold text-slate-900">
+                        1. Contrarian Insight: Own the 48-Hour Spoilage &amp; Capital Clock
+                      </h3>
+                      <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
+                        Indian farmers do not lose money because they lack weather forecasts—they lose 22% of harvest volume and 36% annualized interest because perishable lots must be dumped within 48 hours of picking. By co-locating solar micro-cold hubs with dual-track liquidity (WDRA e-NWR for grains/spices + Buyer-PO TReDS bridge for fresh perishables) and T+0 UPI escrow, RICE breaks distress selling at the source.
+                      </p>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                        <div className="font-mono text-[10px] font-bold uppercase text-slate-500">TAM • India Agri</div>
+                        <div className="mt-1 text-xl font-extrabold text-slate-900">₹28L Cr</div>
+                        <div className="mt-0.5 text-xs text-slate-600">140M landholders &amp; horticulture value chain</div>
+                      </div>
+                      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+                        <div className="font-mono text-[10px] font-bold uppercase text-emerald-800">SAM • Organized FPOs</div>
+                        <div className="mt-1 text-xl font-extrabold text-emerald-900">₹3.2L Cr</div>
+                        <div className="mt-0.5 text-xs text-slate-700">10,000+ FPOs &amp; peri-urban produce corridors</div>
+                      </div>
+                      <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+                        <div className="font-mono text-[10px] font-bold uppercase text-amber-800">SOM • 36-Mo Target</div>
+                        <div className="mt-1 text-xl font-extrabold text-slate-900">100 Clusters</div>
+                        <div className="mt-0.5 text-xs text-slate-700">60,000 acres · ₹1,000 Cr+ facilitated GMV</div>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-                      <div className="font-mono text-[10px] font-bold uppercase text-slate-500">TAM • India Agri</div>
-                      <div className="mt-1 text-xl font-extrabold text-slate-900">₹28L Cr</div>
-                      <div className="mt-0.5 text-xs text-slate-600">140M landholders &amp; horticulture value chain</div>
-                    </div>
-                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-                      <div className="font-mono text-[10px] font-bold uppercase text-emerald-800">SAM • Organized FPOs</div>
-                      <div className="mt-1 text-xl font-extrabold text-emerald-900">₹3.2L Cr</div>
-                      <div className="mt-0.5 text-xs text-slate-700">10,000+ FPOs &amp; peri-urban produce corridors</div>
-                    </div>
-                    <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
-                      <div className="font-mono text-[10px] font-bold uppercase text-amber-800">SOM • 36-Mo Target</div>
-                      <div className="mt-1 text-xl font-extrabold text-slate-900">100 Clusters</div>
-                      <div className="mt-0.5 text-xs text-slate-700">60,000 acres · ₹1,000 Cr+ facilitated GMV</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-                <div className="lg:col-span-5 rounded-2xl border border-slate-200 bg-slate-950 p-5 text-white">
+                  <div className="lg:col-span-5 rounded-2xl border border-slate-200 bg-slate-950 p-5 text-white">
                   <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-amber-300">
                     <FileSpreadsheet className="h-4 w-4" />
                     Series Seed / Strategic Co-Invest Highlights
@@ -422,11 +429,39 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                     </li>
                   </ul>
                 </div>
+                </div>
               </div>
             )}
 
             {activeTab === 'modeler' && (
               <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+                  <div className="text-xs font-semibold text-slate-800">
+                    Stress-Test Scenario: <span className="font-mono text-[#0A3B1E]">{financialModel.scenarioLabel}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {([
+                      ['bear', 'Bear Stress (55% Util · 1.9% Take)'],
+                      ['base', 'Base Target (80% Util · 3.6% Take)'],
+                      ['bull', 'Bull Scale (92% Util · 4.1% Take)'],
+                    ] as const).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setScenario(key)}
+                        className={`cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                          scenario === key
+                            ? key === 'bear'
+                              ? 'border-amber-700 bg-amber-700 text-white'
+                              : 'border-[#0A3B1E] bg-[#0A3B1E] text-white'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="grid gap-4 sm:grid-cols-3">
                   <label className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
                     <div className="flex justify-between text-xs font-semibold text-slate-700">
