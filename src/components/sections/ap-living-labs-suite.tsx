@@ -227,6 +227,24 @@ export function ApLivingLabsSuite() {
     }
   };
 
+  const runDataLakeList = async () => {
+    setDlQueryOut('Fetching authorized Data Lake datasets (GET /api/v1/datasets)...');
+    try {
+      const res = await fetch('/api/ap-living-labs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tool: 'datalake_list',
+          dlToken: customDlToken.trim() || undefined,
+        }),
+      });
+      const j = await res.json();
+      setDlQueryOut(JSON.stringify(j, null, 2));
+    } catch (err) {
+      setDlQueryOut(String(err));
+    }
+  };
+
   const runDataLakeProbe = async () => {
     setDlQueryOut('Querying Data Lake...');
     try {
@@ -774,13 +792,22 @@ export function ApLivingLabsSuite() {
               />
             </label>
 
-            <button
-              type="button"
-              onClick={runDataLakeProbe}
-              className="w-full cursor-pointer rounded-xl border border-sky-700 bg-sky-700 px-4 py-2 text-xs font-bold text-white hover:bg-sky-800"
-            >
-              Query Selected Table via <code className="rounded bg-white/15 px-1 py-0.5 font-mono text-[11px]">/api/v1/datasets/&#123;tableKey&#125;/query</code>
-            </button>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={runDataLakeProbe}
+                className="w-full cursor-pointer rounded-xl border border-sky-700 bg-sky-700 px-3 py-2 text-xs font-bold text-white hover:bg-sky-800"
+              >
+                Query Table (<code className="font-mono text-[10px]">POST /query</code>)
+              </button>
+              <button
+                type="button"
+                onClick={runDataLakeList}
+                className="w-full cursor-pointer rounded-xl border border-emerald-700 bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800"
+              >
+                List Authorized Datasets (<code className="font-mono text-[10px]">GET /datasets</code>)
+              </button>
+            </div>
 
             {dlQueryOut && (
               <pre className="max-h-48 overflow-auto rounded-xl bg-slate-950 p-3 font-mono text-[10.5px] text-emerald-100">

@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Volume2, MessageSquare, FileText, Download, Send, Languages, Loader2 } from 'lucide-react';
 import type { SharedPlotContext } from '@/types/rice-context';
 import { useRiceOs } from '@/context/rice-os-context';
+import { PlotQrBadge } from '@/components/ui/plot-qr-badge';
 
 type LangCode = 'en' | 'te' | 'hi' | 'ta' | 'kn';
 
@@ -336,11 +337,24 @@ export default function VernacularPassportSuite({ sharedPlot }: { sharedPlot?: S
             </div>
 
             <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50/50 p-3.5 font-mono text-[11px] text-slate-700 space-y-1">
-              <div><strong>Hub:</strong> {activeHubName} · {activeAcres} ac ({sharedPlot?.crop ?? 'Tomato'})</div>
+              <div><strong>Hub:</strong> {activeHubName} · {activeAcres} ac ({activeCrop})</div>
               <div><strong>Soil:</strong> {activeSoil} · pH {activePh} · OC 0.62%</div>
-              <div><strong>Water:</strong> {sharedPlot ? (sharedPlot.et0MmDay * 7).toFixed(0) : 34} mm/wk ET₀ · {sharedPlot?.rain5dMm ?? 19} mm 5d rain</div>
-              <div><strong>Market:</strong> {activeMandi} · Modal ₹{activePrice}/q</div>
-              <div><strong>Credit Status:</strong> Eligible for 70% Warehouse Receipt LTV</div>
+              <div><strong>Water:</strong> {(plot.et0MmDay * 7).toFixed(0)} mm/wk ET₀ · {plot.rain5dMm} mm 5d rain</div>
+              <div><strong>Market:</strong> {activeMandi} · Modal ₹{activePrice.toLocaleString('en-IN')}/q</div>
+              <div><strong>Credit Status:</strong> Eligible for 70% Warehouse Receipt LTV · 100% Patta Retained</div>
+            </div>
+
+            <div className="mt-3">
+              <PlotQrBadge
+                farmerName={passportFarmer}
+                hubName={activeHubName}
+                crop={activeCrop}
+                acres={activeAcres}
+                soilPh={activePh}
+                mandiName={activeMandi}
+                modalPricePerQ={activePrice}
+                hubId={plot.hubId}
+              />
             </div>
           </div>
 

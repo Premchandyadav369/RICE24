@@ -158,6 +158,32 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    if (tool === 'datalake_list') {
+      const token = (body.dlToken || getEnvKey('AP_LIVING_LABS_API_KEY')).trim();
+      const base = (getEnvKey('AP_LIVING_LABS_BASE_URL') || 'https://datalakes.ailivinglabs.ap.gov.in').replace(/\/+$/, '');
+      if (!token) {
+        return NextResponse.json({ ok: false, error: 'Provide a Data Lake Bearer token.' }, { status: 400 });
+      }
+      const upstream = await fetch(`${base}/api/v1/datasets`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(12000),
+      });
+      const text = await upstream.text();
+      return NextResponse.json({
+        ok: upstream.ok,
+        status: upstream.status,
+        endpoint: '/api/v1/datasets',
+        body: (() => {
+          try {
+            return JSON.parse(text);
+          } catch {
+            return text.slice(0, 600);
+          }
+        })(),
+      });
+    }
+
     if (tool === 'datalake_query') {
       const token = (body.dlToken || getEnvKey('AP_LIVING_LABS_API_KEY')).trim();
       const base = (getEnvKey('AP_LIVING_LABS_BASE_URL') || 'https://datalakes.ailivinglabs.ap.gov.in').replace(/\/+$/, '');

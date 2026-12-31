@@ -83,3 +83,55 @@ test('Core production API routes & Investor Data Room exist cleanly', () => {
     assert.equal(fs.existsSync(path.join(ROOT, rel)), true, `Missing required file: ${rel}`);
   }
 });
+
+test('AP AI Living Labs, Sovereign AI, and MCP endpoint routes exist', () => {
+  const apRoutes = [
+    'src/lib/ap-living-labs.ts',
+    'src/app/api/ap-living-labs/route.ts',
+    'src/app/api/ap-living-labs/inference/route.ts',
+    'src/app/api/ap-living-labs/dossier/route.ts',
+    'src/app/api/ai/transcribe/route.ts',
+    'src/app/api/chat/route.ts',
+    'src/hooks/use-sovereign-voice.ts',
+    'src/components/ui/plot-qr-badge.tsx',
+  ];
+  for (const rel of apRoutes) {
+    assert.equal(fs.existsSync(path.join(ROOT, rel)), true, `Missing AP Sovereign file: ${rel}`);
+  }
+  const labsSrc = fs.readFileSync(path.join(ROOT, 'src/lib/ap-living-labs.ts'), 'utf8');
+  const idCount = (labsSrc.match(/^\s+id:\s*'[^']+'/gm) || []).length;
+  assert.equal(idCount, 28, `Expected 28 AP Living Labs APIs, got ${idCount}`);
+});
+
+test('All 30 marquee brand assets exist and no dead href="#" links remain', () => {
+  const marqueeSrc = fs.readFileSync(path.join(ROOT, 'src/components/sections/ecosystem-marquee.tsx'), 'utf8');
+  const logoPaths = [...marqueeSrc.matchAll(/logoPath:\s*'([^']+)'/g)].map((m) => m[1]);
+  assert.equal(logoPaths.length, 30, `Expected 30 brand logos in marquee, got ${logoPaths.length}`);
+  for (const relPath of logoPaths) {
+    const clean = relPath.replace(/^\/+/, '');
+    const full = path.join(ROOT, 'public', clean);
+    assert.equal(fs.existsSync(full), true, `Missing marquee brand asset: public/${clean}`);
+    assert.ok(fs.statSync(full).size > 100, `Marquee brand asset looks empty: public/${clean}`);
+  }
+
+  const sectionsDir = path.join(ROOT, 'src/components/sections');
+  for (const file of fs.readdirSync(sectionsDir)) {
+    if (!file.endsWith('.tsx')) continue;
+    const text = fs.readFileSync(path.join(sectionsDir, file), 'utf8');
+    assert.equal(text.includes('href="#"'), false, `Dead href="#" link found in ${file}`);
+  }
+});
+
+test('MCP 64-tool tier consistency & llms.txt alignment', () => {
+  const engineSrc = fs.readFileSync(path.join(ROOT, 'src/lib/rice-mcp-engine.ts'), 'utf8');
+  const tiersSrc = fs.readFileSync(path.join(ROOT, 'src/lib/mcp-tiers.ts'), 'utf8');
+  const freeTools = [...tiersSrc.matchAll(/^\s+'([a-z0-9_]+)'/gm)].map((m) => m[1]);
+  assert.equal(freeTools.length, 30, `Expected 30 Free Community MCP tools, got ${freeTools.length}`);
+  for (const toolName of freeTools) {
+    assert.ok(engineSrc.includes(`name: '${toolName}'`), `Free tier tool ${toolName} missing from RICE_MCP_TOOLS`);
+  }
+  const llmsTxt = fs.readFileSync(path.join(ROOT, 'public/llms.txt'), 'utf8');
+  assert.match(llmsTxt, /30 Free Community MCP Tools/);
+  assert.match(llmsTxt, /34 Commercial Pro Tools/);
+  assert.match(llmsTxt, /64 Tools/);
+});

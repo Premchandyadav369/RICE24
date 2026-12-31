@@ -75,6 +75,38 @@ export default function DigitalTwinMultiverse() {
   const [autoCycle, setAutoCycle] = useState<boolean>(false);
   const [syncedRlRegime, setSyncedRlRegime] = useState<WeatherRegime>('stochastic');
   const [speaking, setSpeaking] = useState<boolean>(false);
+  const [apTwinSummary, setApTwinSummary] = useState<{
+    sprayWindow: string;
+    gwStage: string;
+    dripRisk: string;
+    safeCeilingAc: number;
+  } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(
+      `/api/ap-living-labs?lat=${encodeURIComponent(plot.lat)}&lon=${encodeURIComponent(plot.lon)}&hub=${encodeURIComponent(plot.hubName)}&crop=${encodeURIComponent(plot.crop)}&acres=${encodeURIComponent(acres)}`
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (cancelled || !j?.ok) return;
+        const m = j.snapshot?.microclimate?.decisions;
+        const w = j.snapshot?.waterAndGw;
+        const c = j.snapshot?.cleanRoom?.aggregatedOutput;
+        if (m && w && c) {
+          setApTwinSummary({
+            sprayWindow: String(m.sprayWindowStatus),
+            gwStage: String(w.openGroundwaterSummary?.stressCategory || 'SEMI_CRITICAL'),
+            dripRisk: String(w.rwsOneChemicalSummary?.dripScalingRisk || 'LOW'),
+            safeCeilingAc: Number(c.approvedWaterSafeCeilingAcres || Math.round(acres * 0.7)),
+          });
+        }
+      })
+      .catch(() => null);
+    return () => {
+      cancelled = true;
+    };
+  }, [plot.hubId, plot.lat, plot.lon, plot.hubName, plot.crop, acres]);
 
   const handleHubChange = (id: string) => {
     selectHubById(id);
@@ -890,6 +922,22 @@ export default function DigitalTwinMultiverse() {
 
       {/* Live RL-Based OpenEnv Policy Training & Interactive Stepper Arena */}
       <RlOpenEnvArena externalRegime={syncedRlRegime} />
+
+      {apTwinSummary && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-amber-950">
+            <span className="rounded bg-amber-200/80 px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
+              AP AI Living Labs Twin Guardrail
+            </span>
+            <span>
+              AWARE Spray: <strong>{apTwinSummary.sprayWindow}</strong> · Groundwater: <strong>{apTwinSummary.gwStage}</strong> · RWSOne Drip Risk: <strong>{apTwinSummary.dripRisk}</strong> · Clean-Room Safe Cap: <strong>{apTwinSummary.safeCeilingAc} ac</strong>
+            </span>
+          </div>
+          <Link href="/mcp?tab=living-labs" className="font-mono text-[11px] font-bold text-[#0A3B1E] hover:underline">
+            Inspect Live 28 RTGS APIs →
+          </Link>
+        </div>
+      )}
 
       {/* Provenance Footer */}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
