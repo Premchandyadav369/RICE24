@@ -182,6 +182,14 @@ export function getStoreSnapshot() {
     })),
     recentOperations: s.operations.slice(0, 12),
     recentPilotsCount: s.pilots.length,
+    recentDiscoveryAudits: s.pilots.slice(0, 12).map((p) => ({
+      referenceId: p.referenceId,
+      type: p.type,
+      organization: p.organization || p.name,
+      district: p.district || 'India',
+      receivedAt: p.receivedAt,
+      details: p.details ? String(p.details).slice(0, 140) : undefined,
+    })),
   };
 }
 

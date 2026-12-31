@@ -135,3 +135,12 @@ test('MCP 64-tool tier consistency & llms.txt alignment', () => {
   assert.match(llmsTxt, /34 Commercial Pro Tools/);
   assert.match(llmsTxt, /64 Tools/);
 });
+
+test('Morning WhatsApp Brief API & Data Lake authExpired handling exist', () => {
+  const briefPath = path.join(ROOT, 'src/app/api/whatsapp/morning-brief/route.ts');
+  assert.equal(fs.existsSync(briefPath), true, 'Missing morning-brief API route');
+  const labsApi = fs.readFileSync(path.join(ROOT, 'src/app/api/ap-living-labs/route.ts'), 'utf8');
+  assert.match(labsApi, /authExpired:\s*true/);
+  const showcaseSrc = fs.readFileSync(path.join(ROOT, 'src/components/sections/platform-showcase.tsx'), 'utf8');
+  assert.match(showcaseSrc, /Farmer Simple \(4\)/);
+});

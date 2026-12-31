@@ -129,6 +129,58 @@ export function FarmerPnlPilotAudit() {
     mcpFertMrpInr: 11200,
   });
   const [copiedLoi, setCopiedLoi] = useState(false);
+  const [auditPhone, setAuditPhone] = useState('');
+  const [savingAudit, setSavingAudit] = useState(false);
+  const [savedAuditRef, setSavedAuditRef] = useState<string | null>(null);
+  const [discoveryStats, setDiscoveryStats] = useState<{
+    count: number;
+    persistenceMode: string;
+  }>({ count: 0, persistenceMode: 'Checking Supabase...' });
+
+  useEffect(() => {
+    fetch('/api/pilot')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j?.ok) {
+          setDiscoveryStats({
+            count: Number(j.discoveryAuditsCount ?? j.loggedInquiries ?? 0),
+            persistenceMode: String(j.persistenceMode || 'Supabase'),
+          });
+        }
+      })
+      .catch(() => null);
+  }, []);
+
+  const handleLogDiscoveryAudit = async () => {
+    const cleanPhone = auditPhone.trim();
+    if (cleanPhone.length < 8) return;
+    setSavingAudit(true);
+    try {
+      const res = await fetch('/api/pilot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'pilot',
+          name: farmerOrFpo,
+          organization: farmerOrFpo,
+          phone: cleanPhone,
+          district,
+          details: `12-Mo P&L Discovery | ${crop} ${acres} ac | Baseline ₹${audit.baselinePerAcre}/ac -> Projected ₹${audit.projectedPerAcre}/ac (+₹${audit.upliftPerAcre}/ac)`,
+        }),
+      });
+      const j = await res.json();
+      if (res.ok && j.ok) {
+        setSavedAuditRef(j.referenceId);
+        setAuditPhone('');
+        setDiscoveryStats((prev) => ({
+          ...prev,
+          count: prev.count + 1,
+        }));
+      }
+    } finally {
+      setSavingAudit(false);
+    }
+  };
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -723,6 +775,37 @@ export function FarmerPnlPilotAudit() {
           </div>
 
           <div className="mt-4 space-y-2.5">
+            <div className="rounded-xl border border-white/15 bg-black/35 p-3 text-[11px] space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-[10px]">
+                <span className="font-bold uppercase tracking-wider text-amber-300">
+                  Live Field Discovery Gate: {Math.min(10, discoveryStats.count)} / 10 Logged
+                </span>
+                <span className="text-emerald-200">{discoveryStats.persistenceMode}</span>
+              </div>
+              <div className="flex gap-1.5">
+                <input
+                  type="tel"
+                  value={auditPhone}
+                  onChange={(e) => setAuditPhone(e.target.value)}
+                  placeholder="Farmer / FPO WhatsApp (+91...)"
+                  aria-label="Farmer or FPO phone for discovery log"
+                  className="min-w-0 flex-1 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 font-mono text-[11px] text-white placeholder:text-slate-300 focus:border-amber-400 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  disabled={savingAudit || auditPhone.trim().length < 8}
+                  onClick={() => void handleLogDiscoveryAudit()}
+                  className="shrink-0 cursor-pointer rounded-lg bg-[#DF9F26] px-2.5 py-1.5 text-[11px] font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-50"
+                >
+                  {savingAudit ? 'Saving...' : 'Log Interview'}
+                </button>
+              </div>
+              {savedAuditRef && (
+                <div className="font-mono text-[10px] text-emerald-300">
+                  Saved to Supabase Pilot Ledger · Ref {savedAuditRef}
+                </div>
+              )}
+            </div>
             <div className="flex flex-wrap gap-1.5">
               <ColdThermometerBadge ambientC={38} coldC={12.5} />
               <CibrcSafetyStamp safe />

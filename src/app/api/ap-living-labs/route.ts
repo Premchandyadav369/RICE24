@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getEnvKey } from '@/lib/env';
 import {
+  AP_DATALAKE_TABLES,
   AP_LIVING_LABS_CATALOGUE,
   AP_SOVEREIGN_CHAT_MODELS,
   LIVING_LABS_SUMMARY,
@@ -162,7 +163,12 @@ export async function POST(req: NextRequest) {
       const token = (body.dlToken || getEnvKey('AP_LIVING_LABS_API_KEY')).trim();
       const base = (getEnvKey('AP_LIVING_LABS_BASE_URL') || 'https://datalakes.ailivinglabs.ap.gov.in').replace(/\/+$/, '');
       if (!token) {
-        return NextResponse.json({ ok: false, error: 'Provide a Data Lake Bearer token.' }, { status: 400 });
+        return NextResponse.json({
+          ok: false,
+          authExpired: true,
+          nextStep: 'Paste a fresh portal session JWT above or upgrade via RTGS Startup Verification on ailivinglabs.ap.gov.in.',
+          mappedPreview: AP_DATALAKE_TABLES,
+        }, { status: 400 });
       }
       const upstream = await fetch(`${base}/api/v1/datasets`, {
         method: 'GET',
@@ -170,6 +176,20 @@ export async function POST(req: NextRequest) {
         signal: AbortSignal.timeout(12000),
       });
       const text = await upstream.text();
+      if (upstream.status === 401 || upstream.status === 403) {
+        return NextResponse.json({
+          ok: false,
+          status: upstream.status,
+          authExpired: true,
+          nextStep:
+            '5-minute portal session JWT expired. Paste a fresh JWT from datalakes.ailivinglabs.ap.gov.in or obtain an organizational key via RTGS Startup Verification.',
+          mappedPreview: {
+            note: 'Verified production table schemas already mapped in RICE24:',
+            tablesCount: AP_DATALAKE_TABLES.length,
+            tables: AP_DATALAKE_TABLES,
+          },
+        });
+      }
       return NextResponse.json({
         ok: upstream.ok,
         status: upstream.status,
@@ -188,8 +208,14 @@ export async function POST(req: NextRequest) {
       const token = (body.dlToken || getEnvKey('AP_LIVING_LABS_API_KEY')).trim();
       const base = (getEnvKey('AP_LIVING_LABS_BASE_URL') || 'https://datalakes.ailivinglabs.ap.gov.in').replace(/\/+$/, '');
       const tableKey = String(body.tableKey || 'rainfall_weatherforecast_mandal_wise_aware_01_8d84f51e').trim();
+      const tableSchema = AP_DATALAKE_TABLES.find((t) => t.tableKey === tableKey) || AP_DATALAKE_TABLES[0];
       if (!token) {
-        return NextResponse.json({ ok: false, error: 'Provide a Data Lake Bearer token.' }, { status: 400 });
+        return NextResponse.json({
+          ok: false,
+          authExpired: true,
+          nextStep: 'Provide a valid Data Lake Bearer token.',
+          mappedPreview: tableSchema,
+        }, { status: 400 });
       }
       const upstream = await fetch(`${base}/api/v1/datasets/${encodeURIComponent(tableKey)}/query`, {
         method: 'POST',
@@ -206,6 +232,27 @@ export async function POST(req: NextRequest) {
         signal: AbortSignal.timeout(12000),
       });
       const text = await upstream.text();
+      if (upstream.status === 401 || upstream.status === 403) {
+        return NextResponse.json({
+          ok: false,
+          status: upstream.status,
+          authExpired: true,
+          tableKey,
+          nextStep:
+            '5-minute portal session JWT expired. Paste a fresh session token from datalakes.ailivinglabs.ap.gov.in or apply for organizational RTGS Startup API key.',
+          mappedPreview: {
+            tableSchema,
+            hybridFallback: buildMandalMicroclimateAssessment({
+              district,
+              mandal,
+              tempC: 26.5,
+              humidityPct: 64,
+              windKmh: 8.8,
+              rain24hMm: 0,
+            }),
+          },
+        });
+      }
       return NextResponse.json({
         ok: upstream.ok,
         status: upstream.status,

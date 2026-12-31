@@ -19,10 +19,13 @@ const PilotRequestSchema = z.object({
 export async function GET() {
   await hydrateStoreFromSupabase();
   const snap = getStoreSnapshot();
+  const discoveryAudits = snap.recentDiscoveryAudits || [];
   return NextResponse.json({
     ok: true,
     service: 'rice-contact-pilot-desk',
     loggedInquiries: snap.recentPilotsCount,
+    discoveryAuditsCount: discoveryAudits.filter((a) => a.type === 'pilot').length,
+    recentDiscoveryAudits: discoveryAudits,
     persistenceMode: snap.persistenceMode,
     directChannels: {
       phone: '+919030822369',

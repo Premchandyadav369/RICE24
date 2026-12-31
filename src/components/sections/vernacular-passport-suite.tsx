@@ -184,6 +184,38 @@ export default function VernacularPassportSuite({ sharedPlot }: { sharedPlot?: S
     setWaThread((prev) => [...prev, { from: 'rice', text: reply }]);
   };
 
+  const generateMorningDispatch = async () => {
+    if (waSending) return;
+    setWaSending(true);
+    try {
+      const res = await fetch('/api/whatsapp/morning-brief', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          hubName: activeHubName,
+          crop: activeCrop,
+          acres: activeAcres,
+          lat: plot.lat,
+          lon: plot.lon,
+          lang,
+          useSovereignAi: true,
+        }),
+      });
+      if (res.ok) {
+        const j = await res.json();
+        if (j?.message) {
+          setWaThread((prev) => [
+            ...prev,
+            { from: 'farmer', text: 'Generate 06:00 IST Morning Advisory Push' },
+            { from: 'rice', text: `${j.message}\n\n[${j.modelUsed} · ${j.latencyMs}ms]` },
+          ]);
+        }
+      }
+    } finally {
+      setWaSending(false);
+    }
+  };
+
   const downloadPassport = () => {
     const content = [
       'RICE — DIGITAL FARM PASSPORT',
@@ -255,10 +287,20 @@ export default function VernacularPassportSuite({ sharedPlot }: { sharedPlot?: S
         {/* WhatsApp Simulator */}
         <div className="flex flex-col justify-between rounded-xl border border-slate-200 p-5">
           <div>
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#0F5132]">
               <MessageSquare className="h-4 w-4" />
               <span>WhatsApp Field Bot Simulator</span>
             </div>
+            <button
+              type="button"
+              disabled={waSending}
+              onClick={() => void generateMorningDispatch()}
+              className="cursor-pointer rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 font-mono text-[10px] font-bold text-[#0A3B1E] hover:bg-emerald-100 disabled:opacity-50"
+            >
+              {waSending ? 'Generating...' : '06:00 Morning Push'}
+            </button>
+          </div>
             <div className="mt-3 max-h-56 space-y-2.5 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
               {waThread.map((m, i) => (
                 <div key={i} className={`flex ${m.from === 'farmer' ? 'justify-end' : 'justify-start'}`}>

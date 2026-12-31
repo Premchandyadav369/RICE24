@@ -358,6 +358,7 @@ const WORKSPACE_EXPLAINERS: Record<TabKey, ModuleExplainStripProps> = {
 
 export default function PlatformShowcase() {
   const [activeTab, setActiveTab] = useState<TabKey>('decision');
+  const [workspaceMode, setWorkspaceMode] = useState<'full' | 'simple'>('full');
   const { lang, activePlot: sharedPlot, setActivePlot: setSharedPlot, selectHubById } = useRiceOs();
   const isTe = lang === 'te';
   const [demoStep, setDemoStep] = useState<number | null>(null);
@@ -454,24 +455,29 @@ export default function PlatformShowcase() {
 
   // Listen to Command Palette / AI Navigator quick-jump tab event & ?tab= query param
   useEffect(() => {
+    const simpleSet = new Set<TabKey>(['decision', 'inputs-plotter', 'ops', 'mandi']);
+    const activateTargetTab = (target: TabKey) => {
+      setActiveTab(target);
+      if (!simpleSet.has(target)) setWorkspaceMode('full');
+    };
     try {
       const pendingTab = sessionStorage.getItem('rice_pending_workspace_tab') as TabKey | null;
       if (pendingTab && tabs.some((t) => t.id === pendingTab)) {
         sessionStorage.removeItem('rice_pending_workspace_tab');
-        setActiveTab(pendingTab);
+        activateTargetTab(pendingTab);
       }
       const paramTab = new URLSearchParams(window.location.search).get('tab') as TabKey | null;
       if (paramTab && tabs.some((t) => t.id === paramTab)) {
-        setActiveTab(paramTab);
+        activateTargetTab(paramTab);
       } else if (window.location.hash === '#ap-living-labs') {
-        setActiveTab('living-labs');
+        activateTargetTab('living-labs');
       }
     } catch {
       // ignore URL/sessionStorage parse errors
     }
     const onSwitchTab = (e: Event) => {
       const tabId = (e as CustomEvent<TabKey>).detail;
-      if (tabId) setActiveTab(tabId);
+      if (tabId) activateTargetTab(tabId);
     };
     window.addEventListener('rice:switch-tab', onSwitchTab);
     return () => window.removeEventListener('rice:switch-tab', onSwitchTab);
@@ -514,8 +520,37 @@ export default function PlatformShowcase() {
             </h2>
           </div>
 
-          {/* Flagship Shortcuts + Guided Demo Trigger */}
+          {/* Flagship Shortcuts + Simple/Full Mode + Guided Demo Trigger */}
           <div className="flex flex-wrap items-center gap-1.5">
+            <div
+              role="group"
+              aria-label="Workspace Complexity Mode"
+              className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setWorkspaceMode('simple');
+                  if (!['decision', 'inputs-plotter', 'ops', 'mandi'].includes(activeTab)) {
+                    setActiveTab('decision');
+                  }
+                }}
+                className={`cursor-pointer whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                  workspaceMode === 'simple' ? 'bg-[#0A3B1E] text-white' : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                {isTe ? 'రైతు 4 దశలు' : 'Farmer Simple (4)'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setWorkspaceMode('full')}
+                className={`cursor-pointer whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                  workspaceMode === 'full' ? 'bg-[#0A3B1E] text-white' : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                {isTe ? 'పూర్తి OS (26)' : 'Full Agri-OS (26)'}
+              </button>
+            </div>
             {(
               [
                 { id: 'decision', label: isTe ? 'నిర్ణయం' : 'Decision' },
@@ -530,7 +565,12 @@ export default function PlatformShowcase() {
                 key={shortcut.id}
                 type="button"
                 aria-pressed={activeTab === shortcut.id}
-                onClick={() => setActiveTab(shortcut.id)}
+                onClick={() => {
+                  setActiveTab(shortcut.id);
+                  if (!['decision', 'inputs-plotter', 'ops', 'mandi'].includes(shortcut.id)) {
+                    setWorkspaceMode('full');
+                  }
+                }}
                 className={`cursor-pointer whitespace-nowrap rounded-lg border px-2.5 py-2 font-mono text-[11px] font-medium transition-colors ${
                   activeTab === shortcut.id
                     ? 'border-emerald-600 bg-emerald-50 text-[#0A3B1E]'
@@ -585,70 +625,116 @@ export default function PlatformShowcase() {
           </div>
         )}
 
-        {/* Uncrowded 5-Domain Navigation Bar */}
-        <div
-          role="tablist"
-          aria-label="RICE Platform Domains"
-          className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-5"
-        >
-          {domains.map((dom) => {
-            const Icon = dom.icon;
-            const isDomainActive = activeDomain === dom.id;
-            return (
-              <button
-                key={dom.id}
-                type="button"
-                role="tab"
-                aria-selected={isDomainActive}
-                aria-controls="rice-workspace-panel"
-                onClick={() => setActiveTab(dom.items[0])}
-                className={`flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
-                  isDomainActive
-                    ? 'border-[#0A3B1E] bg-[#0A3B1E] text-white shadow-sm'
-                    : 'border-slate-200 bg-white text-slate-800 hover:border-emerald-300 hover:bg-emerald-50/40'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <Icon className={`h-4 w-4 shrink-0 ${isDomainActive ? 'text-amber-300' : 'text-[#0A3B1E]'}`} />
-                  <span className={`truncate text-xs font-semibold ${isDomainActive ? 'text-white' : 'text-slate-800'}`}>
-                    {dom.label}
-                  </span>
-                </div>
-                <span
-                  className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
-                    isDomainActive ? 'bg-white/15 text-amber-200' : 'bg-slate-100 text-slate-500'
+        {workspaceMode === 'simple' ? (
+          <div
+            role="tablist"
+            aria-label="Farmer Essentials 4-Step Flow"
+            className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            {(
+              [
+                { id: 'decision' as TabKey, step: 'STEP 01', title: isTe ? 'నేటి సాగు నిర్ణయం' : "Today's Farm Plan", icon: CompassIcon },
+                { id: 'inputs-plotter' as TabKey, step: 'STEP 02', title: isTe ? 'భూమి & మట్టి కార్డు OCR' : 'Plot & Soil Card OCR', icon: Beaker },
+                { id: 'ops' as TabKey, step: 'STEP 03', title: isTe ? 'స్ప్రే & ఆకు వైద్యం' : 'Spray Window & Leaf AI', icon: CloudRain },
+                { id: 'mandi' as TabKey, step: 'STEP 04', title: isTe ? 'కోల్డ్ & మండి ధర' : 'Cold Hub & Mandi Price', icon: TrendingUp },
+              ] as const
+            ).map((s) => {
+              const Icon = s.icon;
+              const active = activeTab === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(s.id)}
+                  className={`flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-3 text-left transition ${
+                    active
+                      ? 'border-[#0A3B1E] bg-[#0A3B1E] text-white shadow-sm'
+                      : 'border-slate-200 bg-white text-slate-900 hover:border-emerald-400 hover:bg-emerald-50/40'
                   }`}
                 >
-                  {dom.items.length}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                  <div className="flex items-center gap-2.5">
+                    <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-amber-300' : 'text-[#0A3B1E]'}`} />
+                    <div>
+                      <div className={`font-mono text-[9.5px] font-bold ${active ? 'text-amber-200' : 'text-emerald-800'}`}>
+                        {s.step}
+                      </div>
+                      <div className="text-xs font-bold">{s.title}</div>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <>
+            {/* Uncrowded 5-Domain Navigation Bar */}
+            <div
+              role="tablist"
+              aria-label="RICE Platform Domains"
+              className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-5"
+            >
+              {domains.map((dom) => {
+                const Icon = dom.icon;
+                const isDomainActive = activeDomain === dom.id;
+                return (
+                  <button
+                    key={dom.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isDomainActive}
+                    aria-controls="rice-workspace-panel"
+                    onClick={() => setActiveTab(dom.items[0])}
+                    className={`flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                      isDomainActive
+                        ? 'border-[#0A3B1E] bg-[#0A3B1E] text-white shadow-sm'
+                        : 'border-slate-200 bg-white text-slate-800 hover:border-emerald-300 hover:bg-emerald-50/40'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Icon className={`h-4 w-4 shrink-0 ${isDomainActive ? 'text-amber-300' : 'text-[#0A3B1E]'}`} />
+                      <span className={`truncate text-xs font-semibold ${isDomainActive ? 'text-white' : 'text-slate-800'}`}>
+                        {dom.label}
+                      </span>
+                    </div>
+                    <span
+                      className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                        isDomainActive ? 'bg-white/15 text-amber-200' : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {dom.items.length}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
 
-        {/* Clean Contextual Sub-Module Bar (Only 3-5 Tools Shown at Once) */}
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs">
-          {domainSubTabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
-                  isActive
-                    ? 'bg-emerald-100 text-[#0A3B1E] font-semibold ring-1 ring-emerald-300'
-                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+            {/* Clean Contextual Sub-Module Bar (Only 3-5 Tools Shown at Once) */}
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs">
+              {domainSubTabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+                      isActive
+                        ? 'bg-emerald-100 text-[#0A3B1E] font-semibold ring-1 ring-emerald-300'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
 
         {/* Unified Cross-Module Live Data Mesh */}
         <InterconnectCommandBar />

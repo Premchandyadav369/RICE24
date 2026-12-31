@@ -120,6 +120,7 @@ export function ApLivingLabsSuite() {
   const [selectedTableKey, setSelectedTableKey] = useState<string>(AP_DATALAKE_TABLES[0].tableKey);
   const [customDlToken, setCustomDlToken] = useState<string>('');
   const [dlQueryOut, setDlQueryOut] = useState<string | null>(null);
+  const [dlAuthExpiredMsg, setDlAuthExpiredMsg] = useState<string | null>(null);
 
   // Interactive RWSOne Water Lab inputs
   const [waterPh, setWaterPh] = useState(7.4);
@@ -228,6 +229,7 @@ export function ApLivingLabsSuite() {
   };
 
   const runDataLakeList = async () => {
+    setDlAuthExpiredMsg(null);
     setDlQueryOut('Fetching authorized Data Lake datasets (GET /api/v1/datasets)...');
     try {
       const res = await fetch('/api/ap-living-labs', {
@@ -239,6 +241,9 @@ export function ApLivingLabsSuite() {
         }),
       });
       const j = await res.json();
+      if (j.authExpired) {
+        setDlAuthExpiredMsg(String(j.nextStep || '5-minute portal JWT expired.'));
+      }
       setDlQueryOut(JSON.stringify(j, null, 2));
     } catch (err) {
       setDlQueryOut(String(err));
@@ -246,6 +251,7 @@ export function ApLivingLabsSuite() {
   };
 
   const runDataLakeProbe = async () => {
+    setDlAuthExpiredMsg(null);
     setDlQueryOut('Querying Data Lake...');
     try {
       const res = await fetch('/api/ap-living-labs', {
@@ -258,6 +264,9 @@ export function ApLivingLabsSuite() {
         }),
       });
       const j = await res.json();
+      if (j.authExpired) {
+        setDlAuthExpiredMsg(String(j.nextStep || '5-minute portal JWT expired.'));
+      }
       setDlQueryOut(JSON.stringify(j, null, 2));
     } catch (err) {
       setDlQueryOut(String(err));
@@ -808,6 +817,21 @@ export function ApLivingLabsSuite() {
                 List Authorized Datasets (<code className="font-mono text-[10px]">GET /datasets</code>)
               </button>
             </div>
+
+            {dlAuthExpiredMsg && (
+              <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-[11px] text-amber-950">
+                <div className="font-bold">Portal Session JWT Expired (Showing Verified Schema Preview)</div>
+                <p className="mt-0.5 leading-snug">{dlAuthExpiredMsg}</p>
+                <a
+                  href="https://ailivinglabs.ap.gov.in"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 inline-block font-mono font-bold text-[#0A3B1E] underline"
+                >
+                  Open ailivinglabs.ap.gov.in Startup Verification →
+                </a>
+              </div>
+            )}
 
             {dlQueryOut && (
               <pre className="max-h-48 overflow-auto rounded-xl bg-slate-950 p-3 font-mono text-[10.5px] text-emerald-100">
