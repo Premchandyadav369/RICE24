@@ -468,7 +468,7 @@ GUIDELINES:
                   'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                  model: 'google/gemma-4-31B-it',
+                  model: lang === 'en' ? 'google/gemma-4-31B-it' : 'sarvam-30b',
                   temperature: 0.25,
                   max_tokens: 900,
                   messages: [

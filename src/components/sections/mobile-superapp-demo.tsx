@@ -222,6 +222,11 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
   const [b2bForwardPct, setB2bForwardPct] = useState(35);
   const [coldChambersActive, setColdChambersActive] = useState(2);
   const [sowingLockReceipt, setSowingLockReceipt] = useState<string | null>(null);
+  const [fpoCleanRoomCap, setFpoCleanRoomCap] = useState<{
+    ceilingAc: number;
+    stress: number;
+    altCrop: string;
+  } | null>(null);
   const [poolFarmsCount, setPoolFarmsCount] = useState(145);
   const [poolReceipt, setPoolReceipt] = useState<{
     indentId: string;
@@ -1747,6 +1752,55 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                             >
                               {busyAction === 'sow' ? 'Locking Sowing Window...' : 'Lock 45 ac W2_Late Cluster Slot'}
                             </button>
+                            <button
+                              type="button"
+                              disabled={busyAction === 'cleanroom'}
+                              onClick={async () => {
+                                setBusyAction('cleanroom');
+                                const t0 = performance.now();
+                                try {
+                                  const res = await fetch('/api/ap-living-labs', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({
+                                      tool: 'clean_room_job',
+                                      district: sharedPlot.state,
+                                      mandal: sharedPlot.hubName.split(',')[0],
+                                      crop: sharedPlot.crop,
+                                      acres: 600,
+                                    }),
+                                  });
+                                  const j = await res.json();
+                                  const out = j?.result?.aggregatedOutput;
+                                  if (res.ok && out?.approvedWaterSafeCeilingAcres) {
+                                    setFpoCleanRoomCap({
+                                      ceilingAc: out.approvedWaterSafeCeilingAcres,
+                                      stress: out.waterStressIndex,
+                                      altCrop: out.recommendedOverflowAlternative,
+                                    });
+                                    pushTelemetry({
+                                      persona: 'fpo',
+                                      endpoint: 'POST /api/ap-living-labs',
+                                      action: 'RTGS Clean Room Cap',
+                                      ok: true,
+                                      latencyMs: Math.round(performance.now() - t0),
+                                      receiptId: 'AP-CLEAN-ROOM',
+                                      summary: `Ceiling ${out.approvedWaterSafeCeilingAcres} ac (overflow → ${out.recommendedOverflowAlternative})`,
+                                    });
+                                  }
+                                } finally {
+                                  setBusyAction(null);
+                                }
+                              }}
+                              className="w-full cursor-pointer rounded-xl border border-sky-400/40 bg-sky-500/20 py-1.5 text-[10px] font-semibold text-sky-100 hover:bg-sky-500/35"
+                            >
+                              {busyAction === 'cleanroom' ? 'Querying RTGS Clean Room...' : 'Check AP RTGS Clean-Room Water Cap'}
+                            </button>
+                            {fpoCleanRoomCap && (
+                              <div className="rounded-xl border border-sky-400/30 bg-sky-950/60 p-2 font-mono text-[10px] text-sky-100">
+                                Safe Cap: <strong>{fpoCleanRoomCap.ceilingAc} ac</strong> (Stress {fpoCleanRoomCap.stress}) · Divert excess → {fpoCleanRoomCap.altCrop}
+                              </div>
+                            )}
                             {sowingLockReceipt && (
                               <div className="rounded-xl bg-emerald-950/70 p-2 font-mono text-[10px] text-emerald-200">
                                 {sowingLockReceipt}

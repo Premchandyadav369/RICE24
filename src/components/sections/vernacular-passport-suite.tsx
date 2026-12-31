@@ -1,88 +1,124 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Volume2, MessageSquare, FileText, Download, Send, Languages } from 'lucide-react';
+import { Volume2, MessageSquare, FileText, Download, Send, Languages, Loader2 } from 'lucide-react';
 import type { SharedPlotContext } from '@/types/rice-context';
 import { useRiceOs } from '@/context/rice-os-context';
 
 type LangCode = 'en' | 'te' | 'hi' | 'ta' | 'kn';
 
-const VERNACULAR_ADVISORIES: Record<
-  LangCode,
-  { label: string; speechLang: string; title: string; advisory: string; mandiSummary: string }
-> = {
-  en: {
-    label: 'English',
-    speechLang: 'en-IN',
-    title: 'Today’s Field & Market Advisory — Madanapalle',
-    advisory:
-      'Skip drip irrigation today. 19 mm rainfall is forecast within 24 hours across Chittoor, covering tomato root-zone ET0 demand.',
-    mandiSummary:
-      'Madanapalle APMC Tomato modal price is ₹3,200 per quintal (+8.4% this week). Net realization after ₹45 haulage is ₹3,155 per quintal.',
-  },
-  te: {
-    label: 'తెలుగు',
-    speechLang: 'te-IN',
-    title: 'ఈ రోజు పొలం మరియు మార్కెట్ సూచన — మదనపల్లె',
-    advisory:
-      'ఈ రోజు టమాట పంటకు డ్రిప్ నీరు పెట్టవద్దు. రాగల 24 గంటల్లో చిత్తూరు జిల్లాలో 19 మి.మీ వర్షం కురిసే అవకాశం ఉంది.',
-    mandiSummary:
-      'మదనపల్లె మార్కెట్లో టమాట ధర క్వింటాలుకు ₹3,200 పలుకుతోంది. రవాణా ఖర్చు పోను నికర ఆదాయం ₹3,155.',
-  },
-  hi: {
-    label: 'हिन्दी',
-    speechLang: 'hi-IN',
-    title: 'आज की खेत और मंडी सलाह — मदनपल्ले',
-    advisory:
-      'आज टमाटर की फसल में सिंचाई न करें। अगले 24 घंटों में 19 मिमी बारिश की संभावना है, जो फसल की पानी की जरूरत पूरी करेगी।',
-    mandiSummary:
-      'मदनपल्ले मंडी में टमाटर का मॉडल भाव ₹3,200 प्रति क्विंटल है। भाड़ा काटकर शुद्ध आय ₹3,155 प्रति क्विंटल रहेगी।',
-  },
-  ta: {
-    label: 'தமிழ்',
-    speechLang: 'ta-IN',
-    title: 'இன்றைய வயல் மற்றும் சந்தை ஆலோசனை',
-    advisory:
-      'இன்று தக்காளி பயிருக்கு சொட்டு நீர் பாசனம் தேவையில்லை. அடுத்த 24 மணி நேரத்தில் 19 மி.மீ மழை பெய்ய வாய்ப்புள்ளது.',
-    mandiSummary:
-      'மதனப்பள்ளி சந்தையில் தக்காளி விலை குவிண்டாலுக்கு ₹3,200 ஆக உள்ளது. போக்குவரத்து செலவு போக நிகர வருமானம் ₹3,155.',
-  },
-  kn: {
-    label: 'ಕನ್ನಡ',
-    speechLang: 'kn-IN',
-    title: 'ಇಂದಿನ ಕೃಷಿ ಮತ್ತು ಮಾರುಕಟ್ಟೆ ಸಲಹೆ',
-    advisory:
-      'ಇಂದು ಟೊಮೆಟೊ ಬೆಳೆಗೆ ಹನಿ ನೀರಾವರಿ ಬೇಡ. ಮುಂದಿನ 24 ಗಂಟೆಗಳಲ್ಲಿ 19 ಮಿ.ಮೀ ಮಳೆಯಾಗುವ ಸಾಧ್ಯತೆ ಇದೆ.',
-    mandiSummary:
-      'ಮದನಪಲ್ಲೆ ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ಟೊಮೆಟೊ ದರ ಕ್ವಿಂಟಾಲ್‌ಗೆ ₹3,200 ಇದೆ. ಸಾಗಣೆ ವೆಚ್ಚ ಕಳೆದು ನಿವ್ವಳ ಆದಾಯ ₹3,155.',
-  },
+const LANG_LABELS: Record<LangCode, { label: string; speechLang: string }> = {
+  en: { label: 'English', speechLang: 'en-IN' },
+  te: { label: 'తెలుగు', speechLang: 'te-IN' },
+  hi: { label: 'हिन्दी', speechLang: 'hi-IN' },
+  ta: { label: 'தமிழ்', speechLang: 'ta-IN' },
+  kn: { label: 'ಕನ್ನಡ', speechLang: 'kn-IN' },
 };
 
+function buildDynamicAdvisory(plot: {
+  hubName: string;
+  crop: string;
+  mandiName: string;
+  modalPricePerQ: number;
+  rain5dMm: number;
+  et0MmDay: number;
+  acres: number;
+}): Record<LangCode, { label: string; speechLang: string; title: string; advisory: string; mandiSummary: string }> {
+  const skipPump = plot.rain5dMm >= 14;
+  const netRealization = Math.max(0, Math.round(plot.modalPricePerQ - 45));
+  const dailyLiters = Math.round(((Math.max(0.5, plot.et0MmDay * 0.95 - (plot.rain5dMm / 5) * 0.75) * 4046.86) / 0.9) * plot.acres);
+
+  return {
+    en: {
+      ...LANG_LABELS.en,
+      title: `Today's Field & Market Advisory — ${plot.hubName}`,
+      advisory: skipPump
+        ? `Pause full irrigation today for ${plot.crop}. ${plot.rain5dMm} mm 5-day rain in ${plot.hubName} offsets ET₀ (${plot.et0MmDay} mm/d); schedule micro-pulse only if topsoil dries.`
+        : `Schedule ${dailyLiters.toLocaleString('en-IN')} L drip pulse across ${plot.acres} ac of ${plot.crop} (ET₀ ${plot.et0MmDay} mm/d, 5d rain ${plot.rain5dMm} mm).`,
+      mandiSummary: `${plot.mandiName} ${plot.crop} modal price is ₹${plot.modalPricePerQ.toLocaleString('en-IN')}/q. Net realization after ~₹45/q local haulage is ₹${netRealization.toLocaleString('en-IN')}/q.`,
+    },
+    te: {
+      ...LANG_LABELS.te,
+      title: `ఈ రోజు పొలం & మండి సూచన — ${plot.hubName}`,
+      advisory: skipPump
+        ? `${plot.crop} పంటకు ఈ రోజు పూర్తి నీరు అవసరం లేదు (${plot.rain5dMm} మి.మీ వర్ష సూచన). నేల తేమను బట్టి మాత్రమే డ్రిప్ ఇవ్వండి.`
+        : `${plot.acres} ఎకరాల ${plot.crop} పంటకు ఈ రోజు ${dailyLiters.toLocaleString('en-IN')} లీటర్ల డ్రిప్ నీరు ఇవ్వండి (ET₀ ${plot.et0MmDay} mm/d).`,
+      mandiSummary: `${plot.mandiName} లో ${plot.crop} క్వింటాల్ ధర ₹${plot.modalPricePerQ.toLocaleString('en-IN')}. రవాణా పోను నికర ఆదాయం ₹${netRealization.toLocaleString('en-IN')}/q.`,
+    },
+    hi: {
+      ...LANG_LABELS.hi,
+      title: `आज की खेत और मंडी सलाह — ${plot.hubName}`,
+      advisory: skipPump
+        ? `${plot.crop} में आज सिंचाई रोकें (${plot.rain5dMm} मिमी बारिश अनुमान)। नमी की जांच के बाद ही सूक्ष्म सिंचाई करें।`
+        : `${plot.acres} एकड़ ${plot.crop} के लिए आज ${dailyLiters.toLocaleString('en-IN')} लीटर ड्रिप सिंचाई चलाएं (ET₀ ${plot.et0MmDay} mm/d)।`,
+      mandiSummary: `${plot.mandiName} में ${plot.crop} का मॉडल भाव ₹${plot.modalPricePerQ.toLocaleString('en-IN')}/क्विंटल है; भाड़ा घटाकर शुद्ध आय ₹${netRealization.toLocaleString('en-IN')}/q।`,
+    },
+    ta: {
+      ...LANG_LABELS.ta,
+      title: `இன்றைய வயல் & சந்தை ஆலோசனை — ${plot.hubName}`,
+      advisory: skipPump
+        ? `${plot.crop} பயிருக்கு இன்று முழு பாசனம் தேவையில்லை (${plot.rain5dMm} மி.மீ மழை). ஈரப்பதத்தை சரிபார்த்து சொட்டுநீர் வழங்கவும்.`
+        : `${plot.acres} ஏக்கர் ${plot.crop} பயிருக்கு ${dailyLiters.toLocaleString('en-IN')} லிட்டர் சொட்டுநீர் அளிக்கவும் (ET₀ ${plot.et0MmDay} mm/d).`,
+      mandiSummary: `${plot.mandiName} ${plot.crop} விலை குவிண்டாலுக்கு ₹${plot.modalPricePerQ.toLocaleString('en-IN')}. போக்குவரத்து செலவு போக நிகரம் ₹${netRealization.toLocaleString('en-IN')}/q.`,
+    },
+    kn: {
+      ...LANG_LABELS.kn,
+      title: `ಇಂದಿನ ಕೃಷಿ ಮತ್ತು ಮಾರುಕಟ್ಟೆ ಸಲಹೆ — ${plot.hubName}`,
+      advisory: skipPump
+        ? `${plot.crop} ಬೆಳೆಗೆ ಇಂದು ಪೂರ್ಣ ನೀರಾವರಿ ಬೇಡ (${plot.rain5dMm} ಮಿ.ಮೀ ಮಳೆ ಮುನ್ಸೂಚನೆ). ತೇವಾಂಶ ನೋಡಿ ಹನಿ ನೀರಾವರಿ ನೀಡಿ.`
+        : `${plot.acres} ಎಕರೆ ${plot.crop} ಬೆಳೆಗೆ ಇಂದು ${dailyLiters.toLocaleString('en-IN')} ಲೀಟರ್ ಹನಿ ನೀರಾವರಿ ನೀಡಿ (ET₀ ${plot.et0MmDay} mm/d).`,
+      mandiSummary: `${plot.mandiName} ನಲ್ಲಿ ${plot.crop} ದರ ಕ್ವಿಂಟಾಲ್‌ಗೆ ₹${plot.modalPricePerQ.toLocaleString('en-IN')}. ಸಾಗಣೆ ವೆಚ್ಚ ಕಳೆದು ನಿವ್ವಳ ₹${netRealization.toLocaleString('en-IN')}/q.`,
+    },
+  };
+}
+
 export default function VernacularPassportSuite({ sharedPlot }: { sharedPlot?: SharedPlotContext }) {
-  const { lang: globalLang, setLang: setGlobalLang } = useRiceOs();
+  const { lang: globalLang, setLang: setGlobalLang, activePlot } = useRiceOs();
+  const plot = sharedPlot ?? activePlot;
   const lang: LangCode = globalLang;
   const setLang = (code: LangCode) => setGlobalLang(code);
   const [waInput, setWaInput] = useState('');
+  const [waSending, setWaSending] = useState(false);
+
+  const [passportFarmer, setPassportFarmer] = useState('Venkata Ramana');
+  const activeHubName = plot.hubName;
+  const activeCrop = plot.crop;
+  const activeAcres = plot.acres;
+  const activeSoil = plot.soilType;
+  const activePh = plot.soilPh;
+  const activeMandi = plot.mandiName;
+  const activePrice = plot.modalPricePerQ;
+  const [passportPlot, setPassportPlot] = useState(`${activeHubName} (${activeAcres} ac)`);
+
+  useEffect(() => {
+    setPassportPlot(`${activeHubName} (${activeAcres} ac)`);
+  }, [activeHubName, activeAcres]);
+
+  const advisoriesByLang = useMemo(
+    () =>
+      buildDynamicAdvisory({
+        hubName: activeHubName,
+        crop: activeCrop,
+        mandiName: activeMandi,
+        modalPricePerQ: activePrice,
+        rain5dMm: plot.rain5dMm,
+        et0MmDay: plot.et0MmDay,
+        acres: activeAcres,
+      }),
+    [activeHubName, activeCrop, activeMandi, activePrice, plot.rain5dMm, plot.et0MmDay, activeAcres]
+  );
+
   const [waThread, setWaThread] = useState<{ from: 'farmer' | 'rice'; text: string }[]>([
-    { from: 'farmer', text: 'Rain tomorrow? Should I irrigate Plot #CHT-0281?' },
+    { from: 'farmer', text: `Rain & market outlook for ${activeCrop} at ${activeHubName}?` },
     {
       from: 'rice',
-      text: 'Open-Meteo forecasts 19 mm rain in Madanapalle over 24h. Skip irrigation today to save ₹420 pump power.',
+      text: advisoriesByLang.en.advisory,
     },
   ]);
 
-  const [passportFarmer, setPassportFarmer] = useState('Venkata Ramana');
-  const activeHubName = sharedPlot?.hubName ?? 'Madanapalle';
-  const activeAcres = sharedPlot?.acres ?? 2.4;
-  const activeSoil = sharedPlot?.soilType ?? 'Red Sandy Loam';
-  const activePh = sharedPlot?.soilPh ?? 6.8;
-  const activeMandi = sharedPlot?.mandiName ?? 'Madanapalle APMC';
-  const activePrice = sharedPlot?.modalPricePerQ ?? 3200;
-  const [passportPlot, setPassportPlot] = useState(`${activeHubName} (${activeAcres} ac)`);
-
-  const activeCopy = VERNACULAR_ADVISORIES[lang];
+  const activeCopy = advisoriesByLang[lang];
 
   const speakAdvisory = () => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -94,14 +130,15 @@ export default function VernacularPassportSuite({ sharedPlot }: { sharedPlot?: S
 
   const sendWhatsappQuery = async (preset?: string) => {
     const q = (preset ?? waInput).trim();
-    if (!q) return;
+    if (!q || waSending) return;
     setWaThread((prev) => [...prev, { from: 'farmer', text: q }]);
     if (!preset) setWaInput('');
+    setWaSending(true);
 
     const lower = q.toLowerCase();
     let reply = `${activeCopy.advisory} ${activeCopy.mandiSummary}`;
-    if (lower.includes('price') || lower.includes('mandi') || lower.includes('rate')) {
-      try {
+    try {
+      if (lower.includes('price') || lower.includes('mandi') || lower.includes('rate')) {
         const res = await fetch('/api/india-mandi');
         const data = await res.json();
         const items = Array.isArray(data.mandis)
@@ -109,7 +146,7 @@ export default function VernacularPassportSuite({ sharedPlot }: { sharedPlot?: S
           : Array.isArray(data.items)
           ? data.items
           : [];
-        const cropWord = (sharedPlot?.crop || '').toLowerCase().split('(')[0].trim();
+        const cropWord = (activeCrop || '').toLowerCase().split('(')[0].trim();
         const matched = items.find((m: { commodity?: string }) =>
           (m.commodity || '').toLowerCase().includes(cropWord)
         );
@@ -117,11 +154,30 @@ export default function VernacularPassportSuite({ sharedPlot }: { sharedPlot?: S
         if (top) {
           reply = `${top.market} (${top.commodity}): Modal ₹${top.modalPerQ}/q · Net after haulage ₹${top.netInHandPerQ}/q. Signal: ${top.signal}.`;
         }
-      } catch {
-        reply = activeCopy.mandiSummary;
+      } else {
+        const sovModel = lang === 'en' ? 'google/gemma-4-31B-it' : 'sarvam-30b';
+        const infRes = await fetch('/api/ap-living-labs/inference', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: sovModel,
+            systemPrompt: `You are RICE WhatsApp Agronomist. Answer strictly in 2 crisp SMS-friendly sentences (${LANG_LABELS[lang].label}) grounded in plot metrics.`,
+            prompt: `Plot: ${activeHubName}, Crop: ${activeCrop}, Acres: ${activeAcres}, pH: ${activePh}, ET0: ${plot.et0MmDay} mm/d, 5d Rain: ${plot.rain5dMm} mm, Mandi: ${activeMandi} ₹${activePrice}/q.\nFarmer WhatsApp message: "${q}"`,
+          }),
+        });
+        if (infRes.ok) {
+          const infJson = await infRes.json();
+          if (infJson?.ok && infJson?.answer) {
+            reply = String(infJson.answer).trim();
+          }
+        }
       }
-    } else if (lower.includes('rain') || lower.includes('weather') || lower.includes('నీళ్లు')) {
-      reply = activeCopy.advisory;
+    } catch {
+      if (lower.includes('rain') || lower.includes('weather') || lower.includes('నీళ్లు')) {
+        reply = activeCopy.advisory;
+      }
+    } finally {
+      setWaSending(false);
     }
 
     setWaThread((prev) => [...prev, { from: 'rice', text: reply }]);
@@ -160,7 +216,7 @@ export default function VernacularPassportSuite({ sharedPlot }: { sharedPlot?: S
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            {(Object.keys(VERNACULAR_ADVISORIES) as LangCode[]).map((code) => (
+            {(Object.keys(LANG_LABELS) as LangCode[]).map((code) => (
               <button
                 key={code}
                 type="button"
@@ -171,7 +227,7 @@ export default function VernacularPassportSuite({ sharedPlot }: { sharedPlot?: S
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                {VERNACULAR_ADVISORIES[code].label}
+                {LANG_LABELS[code].label}
               </button>
             ))}
             <Button size="sm" variant="outline" onClick={speakAdvisory} className="ml-1 h-7 gap-1.5 text-xs">
@@ -221,7 +277,11 @@ export default function VernacularPassportSuite({ sharedPlot }: { sharedPlot?: S
 
           <div className="mt-3 space-y-2">
             <div className="flex flex-wrap gap-1.5 text-[11px]">
-              {['Madanapalle tomato rate?', 'Rain tomorrow?', 'నా టమాట పంటకు నీళ్లు ఎప్పుడు పెట్టాలి?'].map((q) => (
+              {[
+                `${activeHubName} ${activeCrop} rate?`,
+                'Rain tomorrow?',
+                `నా ${activeCrop} పంటకు నీళ్లు ఎప్పుడు పెట్టాలి?`,
+              ].map((q) => (
                 <button
                   key={q}
                   type="button"
@@ -237,11 +297,11 @@ export default function VernacularPassportSuite({ sharedPlot }: { sharedPlot?: S
                 value={waInput}
                 onChange={(e) => setWaInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && sendWhatsappQuery()}
-                placeholder="Ask WhatsApp bot..."
+                placeholder="Ask WhatsApp bot (Sarvam / Gemma / Mandi)..."
                 className="text-xs"
               />
-              <Button size="sm" onClick={() => sendWhatsappQuery()} className="bg-[#0F5132] text-white">
-                <Send className="h-3.5 w-3.5" />
+              <Button size="sm" disabled={waSending} onClick={() => sendWhatsappQuery()} className="bg-[#0F5132] text-white">
+                {waSending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
               </Button>
             </div>
           </div>
