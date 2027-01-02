@@ -41,7 +41,8 @@ flowchart LR
 
 | Route | Purpose | Highlights |
 | :--- | :--- | :--- |
-| **`/`** | Main Flagship Platform | Interactive OS workspace (`27` workflow modules, `#platform`), Pan-India 24-hub Live Telemetry Hero, **Organic & Regional Analytics** (`ALL_PLOT_HUBS`), **Multi-Physics Lab**, and Compliance/Standards exports |
+| **`/`** | Main Flagship Platform | Interactive OS workspace (`27` workflow modules, `#platform`), **What RICE Offers** (`#offers`), **Our Services** (`#services`), Pan-India 24-hub Live Telemetry Hero, **Organic & Regional Analytics** (`ALL_PLOT_HUBS`), **Multi-Physics Lab**, and Compliance exports |
+| **`/services`** | **Our Services Directory** | Interactive hub-aware directory across Cold Storage (`10 km`), WDRA Silos, Drones/CHC Fleet, `70%` WHR, Shared Reefers, FCO Input Pooling & MCP APIs wired live to `POST /api/operations/execute` |
 | **`/app`** | **Real-World Mobile SuperApp & Field PWA** | Dual mode (**`Full Field App Mode`** standalone PWA & **`3-App Showcase`**) with synced **Farmer OS ↔ FPO Cluster OS ↔ B2B Enterprise Terminal**, **Pocket `Sim Lab`**, live GPS lock, IndexedDB offline outbox, QR Digital Passport, and mounted `#app-full-simulators` |
 | **`/mcp`** | **RICE MCP Studio (70 Tools)** | Interactive explorer & live runner for all `70` deterministic MCP tools, Python library snippets, `/.well-known/mcp.json` discovery, `llms.txt`, and **AP AI Living Labs (28 APIs)** inspector (`?tab=living-labs`) |
 | **`/digital-twin`** | 6-Reality & OpenEnv RL Sandbox | Interactive 12-tick farm RL environment (`reset` / `step` / `ai_step`), 3D canopy observation viewer, weather/price shock regimes, and AP RTGS guardrail telemetry |

@@ -25,6 +25,18 @@ export const SITE_ROUTES_INDEX: SiteRouteDoc[] = [
     keywords: ['home', 'farmer', 'decision desk', 'landing', 'weather', 'states', 'icar', 'pilot', 'faq', 'team'],
   },
   {
+    slug: '/services',
+    title: 'Our Services — Field Infrastructure, Solar Cold, Drones, WHR & B2B Trade',
+    category: 'Page',
+    summary:
+      'Interactive hub-aware services catalog covering 10 km solar cold rooms, WDRA silos, 10L bio-drones, 45HP tractors, 70% e-NWR working capital, shared reefers, FCO bulk inputs, and 70-tool MCP APIs.',
+    highlights: [
+      'Instant dispatch slip reservations via POST /api/operations/execute (Cold, Drone, Tractor, Reefer, Input Pool)',
+      'Also mounted on /#services right alongside What RICE Offers (/#offers)',
+    ],
+    keywords: ['services', 'our services', 'what we offer', 'cold storage', 'drone', 'tractor', 'whr', 'reefer', 'chc'],
+  },
+  {
     slug: '/app',
     title: 'RICE Mobile SuperApp & B2B Enterprise Terminal (iPhone Pro Demo)',
     category: 'Mobile App',
