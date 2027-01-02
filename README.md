@@ -4,6 +4,19 @@
 
 ---
 
+## What RICE Offers as a Startup
+
+RICE operates as a four-sided agritech infrastructure and intelligence stack where **core smallholder software stays free (`₹0`)** and revenue compounds through FPO cluster efficiency, cold-chain liquidity, B2B procurement spreads, and institutional APIs (`4.05x` SaaS + Fintech take-rate multiplier):
+
+| Stakeholder | Offer & Core Deliverables | Commercial Model |
+| :--- | :--- | :--- |
+| **Farmers & Smallholders** | 5-language (`EN · ते · हि · த · ಕ`) FAO-56 ET₀ alerts, 06:00 AM WhatsApp briefs, offline Field PWA (`/app`), Rear-Camera Leaf AI Doctor, Voice Khata + Bank KCC CSV export, `15L/200L` Tank-Mix doser, CHC drone/tractor booking, 10 km solar cold crates, & 70% LTV e-NWR credit replacing `36%` informal loans | **`₹0` Core App Forever** · 100% Patta land title untouched · Pay only on cold storage / post-harvest value realization |
+| **FPOs & Producer Collectives** | Stackelberg anti-glut nursery staggering (`W0/W1/W2`), RTGS Data Clean Room safe-water acreage checks, bulk FCO fertilizer/bio-input indent pooling (`12%–18%` rebates), shared solar reefers (`22% → ≤4%` spoilage reduction), & automated NPCI DBT member dividend audits | **`₹499–₹999 / acre` Co-Managed SaaS** · Zero upfront capex on `30–50 acre` anchor pilot blocks |
+| **B2B Buyers, Processors & Exporters** | Direct farm-to-fork RFQ desk synced to farmer phones, CIB&RC Zero-MRL spray compliance logs, EU EUDR Dec-2020 geo-polygon exports, origin-sealed cold reefer E-Way clearance, QR traceability seals, & `65%` upside-collar T+0 UPI settlement | **`1.5%–2.5%` Verified Direct Spread** · Shrinkage-insured pre-assayed Grade-A supply |
+| **Banks, NBFCs & Enterprise Agri-AI** | Live cold-crate custody + NDVI underwriting risk feeds (`/api/fintech/underwrite`), **`70`-tool `rice-mcp`** JSON-RPC 2.0 server (`/.well-known/mcp.json`), `6` Multi-Physics Simulators (`/api/simulations/run`), & OpenEnv 12-tick RL Farm MDP (`/api/openenv/farm`) | **`30` Free Open-Core + `40` Pro Metered MCP Tools** & institutional risk APIs |
+
+---
+
 ## System Architecture
 
 ```mermaid

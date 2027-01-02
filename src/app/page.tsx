@@ -18,6 +18,7 @@ import AnimatedWeatherDashboard from '@/components/sections/animated-weather-das
 import TeamSection from '@/components/sections/team-section';
 import { IndiaAgriRevolutionAtlas } from '@/components/sections/india-agri-revolution-atlas';
 import { FaqAndContactSuite } from '@/components/sections/faq-contact-suite';
+import { StartupOffersSection } from '@/components/sections/startup-offers-section';
 import {
   HowItWorksSection,
   MissionAndImprovementsSection,
@@ -46,6 +47,9 @@ export default function HomePage() {
             <a href="#how-it-works" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">
               <Sprout className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
               <span>How RICE Works</span>
+            </a>
+            <a href="#offers" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 font-semibold text-[#0A3B1E] hover:bg-emerald-50">
+              <span>What RICE Offers</span>
             </a>
             <a href="#india-revolution" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">
               <MapPin className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
@@ -95,6 +99,9 @@ export default function HomePage() {
 
       {/* 3. Simple 4-Step End-to-End Rural Flow */}
       <HowItWorksSection />
+
+      {/* 3.5 Clear Startup Offerings Across Farmers, FPOs, Buyers & Lenders */}
+      <StartupOffersSection />
 
       {/* 4. Interactive State & 15 Agro-Climatic Crop Selector */}
       <IndiaAgriRevolutionAtlas />
