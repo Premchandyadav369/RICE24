@@ -196,3 +196,14 @@ test('Business loophole guards & metric truth consistency across app', () => {
     walk(path.join(ROOT, rel));
   }
 });
+
+test('OpenEnv RL MDP reward shaping, bounded yield & valid Groq model IDs', () => {
+  const openEnvSrc = fs.readFileSync(path.join(ROOT, 'src/lib/openenv-farm.ts'), 'utf8');
+  assert.match(openEnvSrc, /maxBiologicalQ/);
+  assert.match(openEnvSrc, /replayBuffer/);
+  assert.match(openEnvSrc, /getValidMacroIndices/);
+
+  const openEnvRoute = fs.readFileSync(path.join(ROOT, 'src/app/api/openenv/farm/route.ts'), 'utf8');
+  assert.equal(openEnvRoute.includes('qwen/qwen3.8-27b'), false, 'Invalid Groq model ID qwen/qwen3.8-27b must not be called');
+  assert.match(openEnvRoute, /llama-3\.3-70b-versatile/);
+});

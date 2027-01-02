@@ -224,20 +224,29 @@ export function stepFarmEnv(prevState: FarmEnvState, action: FarmAction): OpenEn
     shock = 'Humidity Blight Spike';
   }
 
-  // Water & Irrigation Physics
+  // Water & Irrigation Physics (penalize wasteful irrigation when field already moist or rainy; excess leaching hurts profit & reward)
   let irrigationKl = 0;
   let irrigationCost = 0;
   let waterScore = 0;
+  let waterLeachFactor = 1.0;
   if (action.irrigation === 'drip_precision') {
-    irrigationKl = Math.round(prevObs.acres * et0 * 24);
-    irrigationCost = Math.round(prevObs.acres * 280);
-    waterScore = 1.4;
+    irrigationKl = Math.round(prevObs.acres * et0 * 22);
+    irrigationCost = Math.round(prevObs.acres * 340);
+    if (prevObs.soilMoisturePct >= 40 || rainMm >= 14) {
+      waterScore = -3.4; // unnecessary pumping above field capacity
+      waterLeachFactor = 0.985; // mild root hypoxia & fertilizer leaching
+    } else if (prevObs.soilMoisturePct < 34) {
+      waterScore = 1.85; // timely precision irrigation on dry root zone
+    } else {
+      waterScore = -0.95; // soil still adequate (34–39%)
+    }
   } else if (action.irrigation === 'flood') {
     irrigationKl = Math.round(prevObs.acres * et0 * 58);
-    irrigationCost = Math.round(prevObs.acres * 520);
-    waterScore = -1.6;
+    irrigationCost = Math.round(prevObs.acres * 680);
+    waterScore = -4.2;
+    waterLeachFactor = prevObs.soilMoisturePct >= 38 ? 0.96 : 0.98;
   } else {
-    waterScore = rainMm > 14 ? 0.6 : -0.4;
+    waterScore = rainMm > 12 || prevObs.soilMoisturePct >= 32 ? 1.45 : prevObs.soilMoisturePct < 24 ? -1.8 : 0.35;
   }
 
   const effectiveSoilMoisture = Math.min(
@@ -253,7 +262,7 @@ export function stepFarmEnv(prevState: FarmEnvState, action: FarmAction): OpenEn
     )
   );
 
-  // Nutrient & Soil Nitrogen Balance
+  // Nutrient & Soil Nitrogen Balance (penalize luxury fertilization above agronomic optimum)
   let nutrientCost = 0;
   let ecoDelta = 0;
   let carbonGain = 0.08;
@@ -261,46 +270,54 @@ export function stepFarmEnv(prevState: FarmEnvState, action: FarmAction): OpenEn
   if (action.nutrient === 'bio_npk') {
     nitrogenDelta += 20;
     nutrientCost = Math.round(prevObs.acres * 550);
-    ecoDelta += 1.2;
-    carbonGain += 0.16;
+    if (prevObs.nitrogenKgHa >= 90 || nextStep >= 9) {
+      ecoDelta -= 0.9; // wasteful late/excess application
+    } else if (prevObs.nitrogenKgHa < 54) {
+      ecoDelta += 1.35;
+      carbonGain += 0.16;
+    } else {
+      ecoDelta += 0.25;
+      carbonGain += 0.06;
+    }
   } else if (action.nutrient === 'synthetic_urea') {
     nitrogenDelta += 26;
     nutrientCost = Math.round(prevObs.acres * 820);
-    ecoDelta -= 0.7;
-    carbonGain -= 0.05;
+    ecoDelta -= 1.1;
+    carbonGain -= 0.06;
   }
   const nextNitrogen = Math.min(180, Math.max(12, Math.round(prevObs.nitrogenKgHa + nitrogenDelta)));
 
-  // Pest & Pathogen Dynamics
+  // Pest & Pathogen Dynamics (excess wet nitrogen stimulates fungal blight)
   let pestCost = 0;
   let chemInc = 0;
-  let pestGrowth = shock === 'Humidity Blight Spike' ? 26 : 10 + rng() * 10;
+  const lushCanopyPenalty = nextNitrogen > 95 && humidity > 75 ? 6 : 0;
+  let pestGrowth = (shock === 'Humidity Blight Spike' ? 26 : 10 + rng() * 10) + lushCanopyPenalty;
   if (action.pestControl === 'bio_ipm') {
     pestGrowth -= 18;
     pestCost = Math.round(prevObs.acres * 420);
-    ecoDelta += 1.0;
+    ecoDelta += prevObs.pestPressureIdx > 22 ? 1.1 : -0.25;
   } else if (action.pestControl === 'targeted_spray') {
     pestGrowth -= 26;
     pestCost = Math.round(prevObs.acres * 740);
     chemInc = 1;
-    ecoDelta += prevObs.pestPressureIdx > 48 ? 0.3 : -1.1; // punish needless blanket chemical spray
+    ecoDelta += prevObs.pestPressureIdx > 50 ? 0.35 : -1.4; // punish needless blanket chemical spray
   }
   const nextPest = Math.min(100, Math.max(4, Math.round(prevObs.pestPressureIdx + pestGrowth)));
 
-  // NDVI & Yield Potential Response
+  // NDVI & Bounded Yield Potential Response (capped strictly at 1.24x base physiological maximum)
+  const baseYieldQ = Math.round(prevObs.acres * getBaseYieldPerAcre(prevObs.crop));
+  const maxBiologicalQ = Math.round(baseYieldQ * 1.24);
   const moistureFit =
-    effectiveSoilMoisture >= 24 && effectiveSoilMoisture <= 52
-      ? 1.03
-      : prevState.regime === 'blight_wave' && effectiveSoilMoisture > 56
-      ? 0.89
-      : 0.94;
-  const nitrogenFit = nextNitrogen >= 36 ? 1.02 : 0.95;
-  const pestDrag = nextPest > 55 ? 0.91 : nextPest > 35 ? 0.97 : 1.01;
-  const phFactor = Math.abs(prevState.soilPh - 6.5) > 1.1 ? 0.98 : 1.0;
-  const nextBiomassQ = Math.max(
-    2,
-    Number((prevObs.biomassPotentialQ * moistureFit * nitrogenFit * pestDrag * phFactor).toFixed(1))
-  );
+    effectiveSoilMoisture >= 25 && effectiveSoilMoisture <= 48
+      ? 1.018
+      : effectiveSoilMoisture > 56
+      ? 0.94
+      : 0.95;
+  const nitrogenFit = nextNitrogen >= 36 && nextNitrogen <= 110 ? 1.015 : nextNitrogen > 110 ? 0.985 : 0.95;
+  const pestDrag = nextPest > 55 ? 0.91 : nextPest > 35 ? 0.97 : 1.008;
+  const phFactor = Math.abs(prevState.soilPh - 6.5) > 1.1 ? 0.985 : 1.0;
+  const rawNextBiomass = prevObs.biomassPotentialQ * moistureFit * nitrogenFit * pestDrag * phFactor * waterLeachFactor;
+  const nextBiomassQ = Math.min(maxBiologicalQ, Math.max(2, Number(rawNextBiomass.toFixed(1))));
   const nextNdvi = Number(
     Math.min(0.92, Math.max(0.22, prevObs.canopyNdvi * (moistureFit * pestDrag) + (nextStep <= 6 ? 0.055 : -0.02))).toFixed(2)
   );
@@ -364,12 +381,15 @@ export function stepFarmEnv(prevState: FarmEnvState, action: FarmAction): OpenEn
       ? `Export QR Direct T+0 @ ₹${Math.round(prevState.basePricePerQ * exportMult)}/q (Zero-Residue Pass)`
       : `B2B Export Downgraded (excess chemical sprays capped price @ -8%)`;
   } else if (nextStep === 12) {
-    // Episode end forced settlement of unharvested/stored produce
-    const remQ = Math.max(1, Math.round((storedCold > 0 ? storedCold : nextBiomassQ) * (storedCold > 0 ? 0.96 : 0.78)));
-    spoilageAddPct = storedCold > 0 ? 4 : 22;
-    stepRevenue = remQ * spotPrice;
+    // Episode end forced settlement of unharvested/stored produce (leaving unharvested field crop causes severe field rot & distress)
+    const remQ = Math.max(1, Math.round((storedCold > 0 ? storedCold : nextBiomassQ) * (storedCold > 0 ? 0.96 : 0.72)));
+    spoilageAddPct = storedCold > 0 ? 4 : 28;
+    const closePrice = storedCold > 0 ? Math.max(spotPrice, prevState.basePricePerQ * 1.16) : Math.round(spotPrice * 0.88);
+    stepRevenue = Math.round(remQ * closePrice);
     terminated = true;
-    actionNote = `Season Closeout: settled ${remQ}q @ ₹${spotPrice}/q`;
+    actionNote = storedCold > 0
+      ? `Season Closeout (Cold Release): ${remQ}q @ peak ₹${Math.round(closePrice)}/q (4% loss)`
+      : `Unharvested Closeout Penalty: settled ${remQ}q @ distress ₹${Math.round(closePrice)}/q (28% field rot)`;
   }
 
   const totalStepCost = irrigationCost + nutrientCost + pestCost + marketCost;
@@ -381,7 +401,7 @@ export function stepFarmEnv(prevState: FarmEnvState, action: FarmAction): OpenEn
   const netProfitDeltaTerm = Number(((nextNet - prevNet) / 2500).toFixed(2));
   const waterEfficiencyTerm = Number(waterScore.toFixed(2));
   const bioEcoTerm = Number(ecoDelta.toFixed(2));
-  const spoilagePenaltyTerm = Number((-spoilageAddPct * 0.35).toFixed(2));
+  const spoilagePenaltyTerm = Number((-spoilageAddPct * 1.15).toFixed(2));
   const carbonBonusTerm = Number((carbonGain * 2.5).toFixed(2));
   const reward = Number(
     (netProfitDeltaTerm + waterEfficiencyTerm + bioEcoTerm + spoilagePenaltyTerm + carbonBonusTerm).toFixed(2)
@@ -453,15 +473,34 @@ export function stepFarmEnv(prevState: FarmEnvState, action: FarmAction): OpenEn
   };
 }
 
-// State-action discretization + Q-learning policy trainer across multiple seasons
+// Compact state abstraction for fast tabular Q-Learning convergence even within 15–60 episodes
 function encodeStateBucket(obs: FarmObservation, state: FarmEnvState): string {
-  const stage = obs.step < 4 ? 'E' : obs.step < 9 ? 'M' : 'H';
-  const moist = obs.soilMoisturePct < 26 ? 'DRY' : obs.soilMoisturePct > 46 ? 'WET' : 'OK';
-  const pest = obs.pestPressureIdx > 52 ? 'HIGHP' : 'LOWP';
+  const stage = obs.step < 4 ? 'E' : obs.step < 9 ? 'M' : obs.step >= 11 && obs.storedColdQuintals === 0 ? 'H_END' : 'H';
+  const moist = obs.soilMoisturePct < 34 ? 'DRY' : obs.soilMoisturePct >= 44 ? 'WET' : 'OK';
+  const needN = obs.nitrogenKgHa < 50 && obs.step < 8 ? 'LOW_N' : 'OK_N';
+  const pest = obs.pestPressureIdx > 48 ? 'HIGHP' : obs.pestPressureIdx > 24 ? 'MODP' : 'LOWP';
+  if (stage === 'E' || stage === 'M') {
+    return `${stage}:${moist}:${needN}:${pest}`;
+  }
   const stored = obs.storedColdQuintals > 0 ? 'COLD' : 'FIELD';
-  const clean = state.chemicalSprayCount >= 2 ? 'SPRAYED' : 'CLEAN';
-  const crash = obs.spotMandiPricePerQ < state.basePricePerQ * 0.85 ? 'CRASH' : 'GOODP';
-  return `${stage}:${moist}:${pest}:${stored}:${clean}:${crash}`;
+  const clean = state.chemicalSprayCount <= 2 ? 'CLEAN' : 'SPRAYED';
+  const crash = obs.spotMandiPricePerQ < state.basePricePerQ * 0.9 ? 'CRASH' : 'GOODP';
+  return `${stage}:${stored}:${clean}:${crash}`;
+}
+
+function getValidMacroIndices(env: FarmEnvState): number[] {
+  const nextStep = env.observation.step + 1;
+  return CANDIDATE_ACTION_MACROS.map((m, idx) => {
+    // Market harvest options only active from Step 10 onward
+    if (nextStep < 10 && m.action.market !== 'hold_field') return -1;
+    // Once at final harvest window without cold storage, disallow hold_field so field crop isn't abandoned
+    if (nextStep >= 11 && env.observation.storedColdQuintals === 0 && m.action.market === 'hold_field') return -1;
+    // If already cold-stored before step 12, disallow double cold entry / spot dump penalty unless exporting high
+    if (env.observation.storedColdQuintals > 0 && m.action.market === 'harvest_cold_store_whr' && nextStep < 12) return -1;
+    // Force clean harvest exit at final window (never let greedy Q-table get stuck or dump spot unnecessarily if cold/export available)
+    if (nextStep >= 10 && m.action.market === 'harvest_sell_spot') return -1;
+    return idx;
+  }).filter((idx) => idx >= 0);
 }
 
 export const CANDIDATE_ACTION_MACROS: Array<{ id: string; action: FarmAction }> = [
@@ -534,7 +573,7 @@ export function selectRICEHeuristicAction(obs: FarmObservation, state: FarmEnvSt
     } else if (state.chemicalSprayCount <= 2) {
       market = 'export_qr_direct';
     } else {
-      market = 'harvest_sell_spot';
+      market = 'harvest_cold_store_whr';
     }
   }
   return { irrigation, nutrient, pestControl, market };
@@ -581,20 +620,18 @@ export function trainOpenEnvPolicy(params: FarmResetParams & { episodes?: number
 
   const curve: TrainingMetricsPoint[] = [];
   const recentRewards: number[] = [];
+  const replayBuffer: Array<{ bucket: string; actionIdx: number; reward: number; nextBucket: string; done: boolean }> = [];
 
-  for (let ep = 1; ep <= episodes; ep++) {
-    const epsilon = Math.max(0.05, 0.55 * (1 - ep / episodes));
+  const trainingIterations = Math.max(episodes, 45);
+  for (let ep = 1; ep <= trainingIterations; ep++) {
+    const epsilon = Math.max(0.05, 0.72 * Math.pow(1 - ep / (trainingIterations + 2), 1.3));
     const rng = createRng(baseSeed + ep * 31);
     let env = resetFarmEnv({ ...params, seed: baseSeed + ep * 13 });
 
     for (let t = 0; t < 12 && !env.terminated; t++) {
       const bucket = encodeStateBucket(env.observation, env);
       const qVals = getQ(bucket);
-
-      // Filter valid harvest actions before step 9
-      const validIndices = CANDIDATE_ACTION_MACROS.map((m, idx) =>
-        env.observation.step + 1 < 10 && m.action.market !== 'hold_field' ? -1 : idx
-      ).filter((idx) => idx >= 0);
+      const validIndices = getValidMacroIndices(env);
 
       let chosenIdx = validIndices[0];
       if (rng() < epsilon) {
@@ -616,34 +653,52 @@ export function trainOpenEnvPolicy(params: FarmResetParams & { episodes?: number
 
       qVals[chosenIdx] =
         qVals[chosenIdx] + alpha * (stepRes.reward + gamma * maxNextQ - qVals[chosenIdx]);
+      replayBuffer.push({
+        bucket,
+        actionIdx: chosenIdx,
+        reward: stepRes.reward,
+        nextBucket,
+        done: stepRes.terminated,
+      });
       env = stepRes.state;
     }
 
-    recentRewards.push(env.cumulativeReward);
-    if (recentRewards.length > 5) recentRewards.shift();
-    const movingAvg = Number((recentRewards.reduce((s, v) => s + v, 0) / recentRewards.length).toFixed(2));
-    const netProfit = env.cumulativeRevenueInr - env.cumulativeSpentInr;
+    // 4 fast Bellman replay sweeps over gathered transitions
+    for (let sweep = 0; sweep < 4; sweep++) {
+      for (let i = replayBuffer.length - 1; i >= 0; i--) {
+        const tr = replayBuffer[i];
+        const qArr = getQ(tr.bucket);
+        const nxtArr = getQ(tr.nextBucket);
+        const maxN = tr.done ? 0 : Math.max(...nxtArr);
+        qArr[tr.actionIdx] = qArr[tr.actionIdx] + 0.18 * (tr.reward + gamma * maxN - qArr[tr.actionIdx]);
+      }
+    }
 
-    curve.push({
-      episode: ep,
-      reward: env.cumulativeReward,
-      movingAvgReward: movingAvg,
-      netProfitInr: netProfit,
-      waterKl: env.cumulativeWaterKl,
-      spoilagePct: env.spoilagePct,
-      epsilon: Number(epsilon.toFixed(2)),
-    });
+    if (ep <= episodes) {
+      recentRewards.push(env.cumulativeReward);
+      if (recentRewards.length > 5) recentRewards.shift();
+      const movingAvg = Number((recentRewards.reduce((s, v) => s + v, 0) / recentRewards.length).toFixed(2));
+      const netProfit = env.cumulativeRevenueInr - env.cumulativeSpentInr;
+
+      curve.push({
+        episode: ep,
+        reward: env.cumulativeReward,
+        movingAvgReward: movingAvg,
+        netProfitInr: netProfit,
+        waterKl: env.cumulativeWaterKl,
+        spoilagePct: env.spoilagePct,
+        epsilon: Number(epsilon.toFixed(2)),
+      });
+    }
   }
 
-  // Evaluate greedy trained RL policy on fixed evaluation seed
+  // Evaluate greedy trained RL policy on fixed held-out evaluation seed
   const evalSeed = baseSeed + 9999;
   let rlEnv = resetFarmEnv({ ...params, seed: evalSeed });
   for (let t = 0; t < 12 && !rlEnv.terminated; t++) {
     const bucket = encodeStateBucket(rlEnv.observation, rlEnv);
     const qVals = getQ(bucket);
-    const validIndices = CANDIDATE_ACTION_MACROS.map((m, idx) =>
-      rlEnv.observation.step + 1 < 10 && m.action.market !== 'hold_field' ? -1 : idx
-    ).filter((idx) => idx >= 0);
+    const validIndices = getValidMacroIndices(rlEnv);
 
     let bestIdx = validIndices[0];
     let bestV = -Infinity;

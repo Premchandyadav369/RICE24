@@ -367,15 +367,15 @@ if __name__ == "__main__":
       {/* Expandable Live OpenEnv Spec / Observation JSON */}
       {showProtocolJson && (
         <div className="grid gap-4 rounded-xl border border-emerald-500/30 bg-black/50 p-4 font-mono text-[11px] lg:grid-cols-2">
-          <div>
+          <div className="min-w-0">
             <div className="mb-1.5 text-emerald-300">LIVE OBSERVATION TENSOR (`env.state.observation`)</div>
-            <pre className="max-h-48 overflow-auto rounded bg-slate-950 p-3 text-slate-200">
+            <pre className="max-h-48 w-full max-w-full overflow-x-auto whitespace-pre-wrap break-all rounded bg-slate-950 p-3 text-slate-200">
               {JSON.stringify(obs, null, 2)}
             </pre>
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="mb-1.5 text-sky-300">LAST STEP ACTION &amp; SHAPLEY REWARD (`env.step(action)`)</div>
-            <pre className="max-h-48 overflow-auto rounded bg-slate-950 p-3 text-slate-200">
+            <pre className="max-h-48 w-full max-w-full overflow-x-auto whitespace-pre-wrap break-all rounded bg-slate-950 p-3 text-slate-200">
               {JSON.stringify({ action, rewardBreakdown: lastBreakdown, cumulativeReward: envState.cumulativeReward }, null, 2)}
             </pre>
           </div>
@@ -458,7 +458,7 @@ if __name__ == "__main__":
 
       {/* SECTION A: RL TRAINING CURVE + 3-POLICY ARENA SCORECARD */}
       <div className="grid gap-5 lg:grid-cols-12">
-        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 lg:col-span-7">
+        <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.03] p-4 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
@@ -509,7 +509,7 @@ if __name__ == "__main__":
         </div>
 
         {/* Benchmark Scorecard */}
-        <div className="flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.03] p-4 lg:col-span-5">
+        <div className="min-w-0 flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.03] p-4 lg:col-span-5">
           <div>
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-300">
@@ -562,7 +562,7 @@ if __name__ == "__main__":
       {/* SECTION B: INTERACTIVE OPENENV STEPPER (HUMAN VS GROQ LLM TOOL-AGENT) */}
       <div className="grid gap-5 rounded-xl border border-white/10 bg-black/30 p-4 lg:grid-cols-12">
         {/* Left: Live Telemetry State + Action Console */}
-        <div className="space-y-4 lg:col-span-6">
+        <div className="min-w-0 space-y-4 lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-sky-300">
@@ -733,6 +733,17 @@ if __name__ == "__main__":
               {autoRunning ? <Play className="h-3.5 w-3.5 stroke-[1.5]" /> : <FastForward className="h-3.5 w-3.5 stroke-[1.5]" />}
               <span>{autoRunning ? 'Pause Auto-Season' : 'Auto-Run Full AI Season'}</span>
             </button>
+
+            {envState.terminated && (
+              <button
+                type="button"
+                onClick={() => void handleReset(regime, seed)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-amber-300/40 bg-amber-400/15 px-3 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-400/25"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Season Settled · Replay</span>
+              </button>
+            )}
           </div>
 
           {agentRationale && (
@@ -746,7 +757,7 @@ if __name__ == "__main__":
         </div>
 
         {/* Right: Step-by-Step Trajectory Log + Shapley Reward */}
-        <div className="flex flex-col justify-between space-y-3 lg:col-span-6">
+        <div className="min-w-0 flex flex-col justify-between space-y-3 lg:col-span-6">
           <div className="flex items-center justify-between">
             <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               OpenEnv Trajectory Log ({envState.history.length} steps)

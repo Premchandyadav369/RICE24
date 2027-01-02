@@ -75,7 +75,7 @@ Return ONLY valid JSON:
   "rationale": "concise 1-sentence ${LANG_META[lang].englishName} (${LANG_META[lang].nativeLabel}) explanation"
 }`;
 
-  for (const model of ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b']) {
+  for (const model of ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'llama-3.1-8b-instant']) {
     try {
       const payload: Record<string, unknown> = {
         model,
