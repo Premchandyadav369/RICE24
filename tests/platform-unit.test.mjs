@@ -122,7 +122,7 @@ test('All 30 marquee brand assets exist and no dead href="#" links remain', () =
   }
 });
 
-test('MCP 64-tool tier consistency & llms.txt alignment', () => {
+test('MCP 68-tool tier consistency & llms.txt alignment', () => {
   const engineSrc = fs.readFileSync(path.join(ROOT, 'src/lib/rice-mcp-engine.ts'), 'utf8');
   const tiersSrc = fs.readFileSync(path.join(ROOT, 'src/lib/mcp-tiers.ts'), 'utf8');
   const freeTools = [...tiersSrc.matchAll(/^\s+'([a-z0-9_]+)'/gm)].map((m) => m[1]);
@@ -132,8 +132,8 @@ test('MCP 64-tool tier consistency & llms.txt alignment', () => {
   }
   const llmsTxt = fs.readFileSync(path.join(ROOT, 'public/llms.txt'), 'utf8');
   assert.match(llmsTxt, /30 Free Community MCP Tools/);
-  assert.match(llmsTxt, /34 Commercial Pro Tools/);
-  assert.match(llmsTxt, /64 Tools/);
+  assert.match(llmsTxt, /38 Commercial Pro Tools/);
+  assert.match(llmsTxt, /68 Tools/);
 });
 
 test('Morning WhatsApp Brief API & Data Lake authExpired handling exist', () => {
@@ -206,4 +206,19 @@ test('OpenEnv RL MDP reward shaping, bounded yield & valid Groq model IDs', () =
   const openEnvRoute = fs.readFileSync(path.join(ROOT, 'src/app/api/openenv/farm/route.ts'), 'utf8');
   assert.equal(openEnvRoute.includes('qwen/qwen3.8-27b'), false, 'Invalid Groq model ID qwen/qwen3.8-27b must not be called');
   assert.match(openEnvRoute, /llama-3\.3-70b-versatile/);
+});
+
+test('Multi-Physics & Stochastic Monte Carlo Simulators registered in REST + MCP', () => {
+  const simApi = path.join(ROOT, 'src/app/api/simulations/run/route.ts');
+  assert.equal(fs.existsSync(simApi), true, 'Missing /api/simulations/run route');
+  const engineSrc = fs.readFileSync(path.join(ROOT, 'src/lib/rice-mcp-engine.ts'), 'utf8');
+  for (const simTool of [
+    'simulate_cold_chain_thermal',
+    'simulate_drip_hydraulics_solar',
+    'simulate_soil_carbon_monte_carlo',
+    'simulate_mandi_arbitrage_monte_carlo',
+  ]) {
+    assert.ok(engineSrc.includes(`name: '${simTool}'`), `Missing MCP descriptor ${simTool}`);
+    assert.ok(engineSrc.includes(`case '${simTool}':`), `Missing MCP switch handler ${simTool}`);
+  }
 });

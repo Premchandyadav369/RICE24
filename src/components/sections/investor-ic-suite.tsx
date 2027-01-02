@@ -131,8 +131,8 @@ export function InvestorIcSuite() {
             Verified Asset Status Today (Pre-Cheque De-Risked)
           </div>
           <ul className="mt-3 space-y-2 text-xs text-slate-700">
-            <li>• <strong>Production Software Stack Live:</strong> 26 integrated workspaces (plus 4-step Farmer Simple Mode), Google Maps + 760-district India GeoJSON, Offline PWA Service Worker &amp; IndexedDB sync.</li>
-            <li>• <strong>64 MCP Engines &amp; 15/15 AgriBench:</strong> Deterministic FAO-56, ICAR Soil Card NPK, IoT VPD/VRA, EUDR Polygon Gate, Parametric Claims, Vector SVG Plotters, 28 PlantVillage+IP102 classes &amp; WHR underwriting APIs.</li>
+            <li>• <strong>Production Software Stack Live:</strong> 27 integrated workspaces (plus 4-step Farmer Simple Mode), Google Maps + 760-district India GeoJSON, Offline PWA Service Worker &amp; IndexedDB sync.</li>
+            <li>• <strong>68 MCP Engines &amp; 15/15 AgriBench:</strong> Deterministic FAO-56, ICAR Soil Card NPK, IoT VPD/VRA, 4 Multi-Physics &amp; Monte Carlo Simulators, EUDR Polygon Gate, Parametric Claims, Vector SVG Plotters &amp; WHR underwriting APIs.</li>
             <li>• <strong>Field-Ready Flows Built:</strong> OTP role auth, WhatsApp Webhook + Whisper Voice, KML boundary parser, Cold crate ledger &amp; GST E-Way slips.</li>
           </ul>
         </div>

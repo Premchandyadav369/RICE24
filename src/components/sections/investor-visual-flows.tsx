@@ -639,7 +639,7 @@ export function InvestorVisualFlows() {
 
           <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2.5 border-t border-slate-100 pt-4">
             {[
-              { step: 'NOW', title: 'Platform Live', sub: '64 MCP Tools · 15/15 AgriBench' },
+              { step: 'NOW', title: 'Platform Live', sub: '68 MCP Tools · 15/15 AgriBench' },
               { step: 'MO 1–6', title: '5 Clusters', sub: '3,000 ac · WHR + Escrow Proof' },
               { step: 'MO 7–14', title: '18 Clusters', sub: '10,800 ac · Series A Inflection' },
               { step: 'MO 15–36', title: '100 Clusters', sub: '60,000 ac · ₹1,008 Cr GMV' },

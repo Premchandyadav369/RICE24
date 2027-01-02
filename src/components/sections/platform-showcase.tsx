@@ -77,6 +77,10 @@ const ApLivingLabsSuite = dynamic(
   () => import('./ap-living-labs-suite').then((m) => m.ApLivingLabsSuite),
   { loading: WorkspaceSkeleton }
 );
+const MultiPhysicsSimulators = dynamic(
+  () => import('./multi-physics-simulators').then((m) => m.MultiPhysicsSimulators),
+  { loading: WorkspaceSkeleton }
+);
 
 const IndiaPalantirMap = dynamic(() => import('./india-palantir-map'), {
   ssr: false,
@@ -113,7 +117,8 @@ type TabKey =
   | 'fintech'
   | 'customer-ops'
   | 'competitor-os'
-  | 'living-labs';
+  | 'living-labs'
+  | 'physics-sims';
 
 type DomainKey = 'field' | 'agronomy-hub' | 'markets' | 'finance-ops' | 'intelligence';
 
@@ -354,6 +359,14 @@ const WORKSPACE_EXPLAINERS: Record<TabKey, ModuleExplainStripProps> = {
     dataSource: 'RTGS AWARE + RWSOne + PGRS Catalogue + Open-Meteo Hybrid Proxy',
     dataMode: 'Live API',
   },
+  'physics-sims': {
+    title: 'Multi-Physics & Stochastic Simulators',
+    decisionSolved: 'Models Cold-Room heat pulldown & PCM blackout hold, Drip Solar TDH sizing, VM0042 Carbon Monte Carlo, and 200-path Mandi price frontiers.',
+    howItWorks: 'Runs deterministic thermodynamic, Hazen-Williams hydraulic, IPCC/Verra Monte Carlo, and Ornstein-Uhlenbeck simulations via /api/simulations/run and RICE MCP.',
+    formula: 'Q = m·Cp·ΔT + Resp | TDH = Depth + H_op + hf | 120-run P10/P50/P90 | 200-path VaR95',
+    dataSource: 'RICE Multi-Physics Engines (/api/simulations/run & RICE MCP 68 Tools)',
+    dataMode: 'Simulation Model',
+  },
 };
 
 export default function PlatformShowcase() {
@@ -392,7 +405,7 @@ export default function PlatformShowcase() {
       id: 'intelligence',
       label: isTe ? '5. వాతావరణం, RTGS & ICAR' : '5. Climate, RTGS & Guides',
       icon: Cpu,
-      items: ['living-labs', 'ontology', 'warroom', 'intel', 'references'],
+      items: ['living-labs', 'physics-sims', 'ontology', 'warroom', 'intel', 'references'],
     },
   ];
 
@@ -423,6 +436,7 @@ export default function PlatformShowcase() {
     { id: 'voice', domain: 'finance-ops', label: isTe ? 'తెలుగు వాయిస్ & పాస్‌పోర్ట్' : 'Voice, WhatsApp & Passport', icon: Languages, url: 'vernacular-passport' },
 
     { id: 'living-labs', domain: 'intelligence', label: isTe ? 'AP లివింగ్ ల్యాబ్స్ (28)' : 'AP Living Labs (28)', icon: Landmark, url: 'ap-living-labs' },
+    { id: 'physics-sims', domain: 'intelligence', label: isTe ? 'ఫిజిక్స్ & మాంటె కార్లో (4)' : 'Physics & Monte Carlo (4)', icon: FlaskConical, url: 'physics-simulators' },
     { id: 'ontology', domain: 'intelligence', label: isTe ? 'పంట టైమ్‌లైన్ & NASA' : 'Farm Timeline & NASA', icon: Network, url: 'ontology-nasa' },
     { id: 'warroom', domain: 'intelligence', label: isTe ? 'క్లస్టర్ పంట ప్రణాళిక' : 'Cluster Crop Planning', icon: Cpu, url: 'foundry-yc-warroom' },
     { id: 'intel', domain: 'intelligence', label: isTe ? 'GDD & MSP ధరలు' : 'All-India GDD & MSP', icon: Radar, url: 'regional-intel' },
@@ -548,7 +562,7 @@ export default function PlatformShowcase() {
                   workspaceMode === 'full' ? 'bg-[#0A3B1E] text-white' : 'text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                {isTe ? 'పూర్తి OS (26)' : 'Full Agri-OS (26)'}
+                {isTe ? 'పూర్తి OS (27)' : 'Full Agri-OS (27)'}
               </button>
             </div>
             {(
@@ -819,6 +833,11 @@ export default function PlatformShowcase() {
               {activeTab === 'rural-utils' && <RuralUtilitiesSuite />}
               {activeTab === 'gmaps' && <GoogleMapsAgriSuite />}
               {activeTab === 'living-labs' && <ApLivingLabsSuite />}
+              {activeTab === 'physics-sims' && (
+                <div className="p-4 sm:p-6">
+                  <MultiPhysicsSimulators />
+                </div>
+              )}
               {activeTab === 'competitor-os' && (
                 <div className="p-5 sm:p-6">
                   <CompetitorAbsorberSuite variant="workspace" />
@@ -848,7 +867,7 @@ export default function PlatformShowcase() {
                 Sarvam-30B, Gemma-4 &amp; Groq: Active
               </span>
             </div>
-            <div className="hidden font-medium text-slate-600 sm:block">Press keys 1–5 for domains or Cmd+K for all 26 workspaces</div>
+            <div className="hidden font-medium text-slate-600 sm:block">Press keys 1–5 for domains or Cmd+K for all 27 workspaces</div>
           </div>
         </div>
       </div>

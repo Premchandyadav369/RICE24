@@ -34,6 +34,7 @@ import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
 import type { WeatherRegime } from '@/lib/openenv-farm';
 import InteractiveFarmTwin from './interactive-farm-twin';
 import RlOpenEnvArena from './rl-openenv-arena';
+import { MultiPhysicsSimulators } from './multi-physics-simulators';
 
 interface RealityBranch {
   id: string;
@@ -922,6 +923,11 @@ export default function DigitalTwinMultiverse() {
 
       {/* Live RL-Based OpenEnv Policy Training & Interactive Stepper Arena */}
       <RlOpenEnvArena externalRegime={syncedRlRegime} />
+
+      {/* 4 Multi-Physics & Stochastic Monte Carlo Simulators (Cold Thermal, Drip Solar TDH, Carbon, Mandi) */}
+      <div className="mt-8">
+        <MultiPhysicsSimulators />
+      </div>
 
       {apTwinSummary && (
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs">

@@ -80,7 +80,7 @@ function deterministicIcAnswer(q: string): { topic: string; verdict: string; evi
     topic: 'Seed-to-Series-A Execution & Cohort Economics',
     verdict: 'Software + AI rails are TRL-8 verified today; capital deploys strictly into 5 -> 18 profitable FPO clusters.',
     evidence:
-      '64 deterministic MCP tools (30 Free Community + 34 Pro), 15/15 AgriBench, IoT VPD/VRA, EUDR Polygon Gate, Parametric Index Claims, SVG/Vega-Lite Visual Plotters, offline PWA sync, KML/Indic-OCR Soil Health Card upload, and customer ops rails are production-live today. Each 600-acre cluster (280 farms) targets ₹10.1 Cr facilitated GMV and ~₹51L annual RICE take-rate revenue with <6 mo CAC payback.',
+      '68 deterministic MCP tools (30 Free Community + 38 Pro incl. 4 Multi-Physics Simulators), 15/15 AgriBench, IoT VPD/VRA, EUDR Polygon Gate, Parametric Index Claims, SVG/Vega-Lite Visual Plotters, offline PWA sync, KML/Indic-OCR Soil Health Card upload, and customer ops rails are production-live today. Each 600-acre cluster (280 farms) targets ₹10.1 Cr facilitated GMV and ~₹51L annual RICE take-rate revenue with <6 mo CAC payback.',
   };
 }
 
@@ -152,7 +152,7 @@ export async function POST(req: NextRequest) {
             messages: [
               {
                 role: 'user',
-                content: `You are answering a skeptical Seed/Series-A Venture Investment Committee partner evaluating RICE Bharat (Indian Agri-OS: 64 MCP tools, 15/15 AgriBench, IoT VPD/VRA, EUDR Polygon Gate, Parametric Index Payouts, SVG/Vega-Lite Plotters, 600-acre pooled blocks preserving title, PM-KUSUM agrivoltaics via NABARD AIF bridge, 10 km solar cold rooms, dual credit tracks [WDRA e-NWR for grains vs Cold-Crate PO bridge for perishables], 3.6% net fintech+energy take-rate). Question: "${question}". Anchor concisely in 2 crisp honest sentences—distinguish software/infra readiness today from post-funding cluster rollout metrics.`,
+                content: `You are answering a skeptical Seed/Series-A Venture Investment Committee partner evaluating RICE Bharat (Indian Agri-OS: 68 MCP tools, 15/15 AgriBench, IoT VPD/VRA, EUDR Polygon Gate, Cold Thermal & Drip Hydraulics & Carbon/Mandi Monte Carlo Simulators, SVG/Vega-Lite Plotters, 600-acre pooled blocks preserving title, PM-KUSUM agrivoltaics via NABARD AIF bridge, 10 km solar cold rooms, dual credit tracks [WDRA e-NWR for grains vs Cold-Crate PO bridge for perishables], 3.6% net fintech+energy take-rate). Question: "${question}". Anchor concisely in 2 crisp honest sentences—distinguish software/infra readiness today from post-funding cluster rollout metrics.`,
               },
             ],
           }),

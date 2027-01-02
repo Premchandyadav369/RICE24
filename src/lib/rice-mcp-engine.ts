@@ -31,6 +31,12 @@ import {
   buildMandalMicroclimateAssessment,
   buildWaterAndGroundwaterAssessment,
 } from '@/lib/ap-living-labs';
+import {
+  simulateColdChainThermal,
+  simulateDripHydraulicsSolar,
+  simulateMandiArbitrageMonteCarlo,
+  simulateSoilCarbonMonteCarlo,
+} from '@/lib/rice-simulations-engine';
 
 export type ConfidenceLevel = 'high' | 'medium' | 'low';
 export type ToolStatus = 'ok' | 'partial' | 'error';
@@ -517,6 +523,34 @@ export const RICE_MCP_TOOLS: McpToolDescriptor[] = [
     category: 'DPI, Carbon & ONDC',
     description: 'Privacy-preserving AP Data Clean Room aggregator over the 3 Restricted APIs (State Boundary 3f + Restricted Groundwater District/Mandal 14f+14f).',
     parameters: ['district', 'mandal', 'crop', 'requested_acres', 'extraction_stress_index'],
+    interactiveInStudio: true,
+  },
+  {
+    name: 'simulate_cold_chain_thermal',
+    category: 'Mandi & Post-Harvest',
+    description: 'Simulates solar micro-cold room field-heat pulldown (m*Cp*dT + Q10 respiration), PCM ice-bank blackout holdover hours, and 24-hour core temperature decay.',
+    parameters: ['crop', 'lot_quintals', 'field_temp_c', 'target_temp_c', 'solar_array_kwp', 'pcm_bank_kwh'],
+    interactiveInStudio: true,
+  },
+  {
+    name: 'simulate_drip_hydraulics_solar',
+    category: 'Clean Energy & Trust',
+    description: 'Computes Hazen-Williams lateral friction loss, borewell Total Dynamic Head (TDH), PV submersible pump HP/kWp sizing, emission uniformity %, and TDS clogging risk.',
+    parameters: ['acres', 'borewell_depth_m', 'lateral_length_m', 'water_tds_ppm', 'emitter_lph'],
+    interactiveInStudio: true,
+  },
+  {
+    name: 'simulate_soil_carbon_monte_carlo',
+    category: 'DPI, Carbon & ONDC',
+    description: 'Runs a 120-iteration Monte Carlo Verra VM0042 simulation for 5-year SOC accrual, avoided IPCC N2O, 15% permanence buffer deduction, and P10/P50/P90 credit payouts.',
+    parameters: ['acres', 'baseline_soc_pct', 'practice_tier', 'carbon_price_usd', 'seed'],
+    interactiveInStudio: true,
+  },
+  {
+    name: 'simulate_mandi_arbitrage_monte_carlo',
+    category: 'Mandi & Post-Harvest',
+    description: 'Runs a 200-path Ornstein-Uhlenbeck stochastic 30-day mandi price frontier comparing Day-0 spot dump vs cold-hold optimal release vs B2B Collar floor & VaR95.',
+    parameters: ['crop', 'lot_quintals', 'spot_price_per_q', 'volatility_pct', 'seed'],
     interactiveInStudio: true,
   },
 ];
@@ -4972,6 +5006,132 @@ export async function callUpstreamOrServerless(
           rationale: 'Deterministic water-cap aggregate ready to submit to the AP AI Living Labs Clean Room.',
         },
         limitations: ['Production execution against restricted 14-field tables occurs inside the approved RTGS clean room enclave.'],
+        warnings: [],
+      };
+      break;
+    }
+    case 'simulate_cold_chain_thermal': {
+      const sim = simulateColdChainThermal({
+        crop: String(args.crop || 'Tomato (Hybrid)'),
+        lotQuintals: finiteNumber(args.lot_quintals ?? args.lotQuintals, 80),
+        fieldTempC: finiteNumber(args.field_temp_c ?? args.fieldTempC, 36),
+        targetTempC: args.target_temp_c !== undefined ? finiteNumber(args.target_temp_c, 12) : undefined,
+        solarArrayKwp: finiteNumber(args.solar_array_kwp ?? args.solarArrayKwp, 12),
+        pcmBankKwh: finiteNumber(args.pcm_bank_kwh ?? args.pcmBankKwh, 28),
+      });
+      envelope = {
+        tool,
+        status: 'ok',
+        data: sim as unknown as Record<string, unknown>,
+        provenance: {
+          source: 'RICE Multi-Physics Thermal & Arrhenius Q10 Simulator',
+          source_urls: [],
+          data_mode: 'curated_reference',
+          retrieved_at: nowIso(),
+          geographic_coverage: 'Cluster Solar Cold Hubs (10 km)',
+          freshness: 'Real-time thermodynamic state simulation',
+          attribution: 'ASHRAE produce specific heat + Q10 biological respiration energy balance.',
+        },
+        confidence: {
+          level: 'high',
+          score: 0.9,
+          rationale: `Pulldown to ${sim.targetTempC}°C in ${sim.pulldownHours}h with ${sim.pcmHoldoverHours}h PCM blackout holdover.`,
+        },
+        limitations: ['Assumes insulated 100mm PUF panels and COP 2.65 DC inverter compressor.'],
+        warnings: [],
+      };
+      break;
+    }
+    case 'simulate_drip_hydraulics_solar': {
+      const sim = simulateDripHydraulicsSolar({
+        acres: finiteNumber(args.acres, 2.4),
+        borewellDepthM: finiteNumber(args.borewell_depth_m ?? args.borewellDepthM, 32),
+        lateralLengthM: finiteNumber(args.lateral_length_m ?? args.lateralLengthM, 95),
+        waterTdsPpm: finiteNumber(args.water_tds_ppm ?? args.waterTdsPpm, 680),
+        emitterLph: finiteNumber(args.emitter_lph ?? args.emitterLph, 2.0),
+      });
+      envelope = {
+        tool,
+        status: 'ok',
+        data: sim as unknown as Record<string, unknown>,
+        provenance: {
+          source: 'RICE Hazen-Williams Drip Hydraulics & Solar TDH Simulator',
+          source_urls: [],
+          data_mode: 'curated_reference',
+          retrieved_at: nowIso(),
+          geographic_coverage: 'Pan-India Borewell & PM-KUSUM Solar Plots',
+          freshness: 'Real-time hydraulic pressure & PV sizing simulation',
+          attribution: 'Hazen-Williams 16mm PE lateral pressure loss + RWSOne water TDS scaling check.',
+        },
+        confidence: {
+          level: 'high',
+          score: 0.91,
+          rationale: `TDH ${sim.totalDynamicHeadM}m requires ${sim.recommendedSolarPumpHp} HP solar pump (${sim.recommendedPvKwp} kWp PV), EU ${sim.emissionUniformityPct}%.`,
+        },
+        limitations: ['Assumes flat-to-gentle (<2%) field slope; steep terraces require PC drippers.'],
+        warnings: sim.cloggingRisk === 'HIGH' ? [`High TDS (${sim.waterTdsPpm} ppm): schedule ${sim.acidFlushScheduleDays}-day lateral flush.`] : [],
+      };
+      break;
+    }
+    case 'simulate_soil_carbon_monte_carlo': {
+      const tierRaw = String(args.practice_tier ?? args.practiceTier ?? 'agrivoltaics_zero_till');
+      const sim = simulateSoilCarbonMonteCarlo({
+        acres: finiteNumber(args.acres, 10),
+        baselineSocPct: finiteNumber(args.baseline_soc_pct ?? args.baselineSocPct, 0.42),
+        practiceTier: tierRaw === 'bio_npk_mulch' ? 'bio_npk_mulch' : 'agrivoltaics_zero_till',
+        carbonPriceUsd: finiteNumber(args.carbon_price_usd ?? args.carbonPriceUsd, 22),
+        seed: finiteNumber(args.seed, 4201),
+      });
+      envelope = {
+        tool,
+        status: 'ok',
+        data: sim as unknown as Record<string, unknown>,
+        provenance: {
+          source: 'RICE Verra VM0042 Monte Carlo Carbon MRV Simulator',
+          source_urls: [],
+          data_mode: 'curated_reference',
+          retrieved_at: nowIso(),
+          geographic_coverage: 'Cluster Pooled Acreage Blocks',
+          freshness: '120-iteration stochastic Monte Carlo audit',
+          attribution: 'IPCC Tier-1 N2O factor + Verra 15% permanence risk buffer pool.',
+        },
+        confidence: {
+          level: 'high',
+          score: 0.88,
+          rationale: `P50 sequestration ${sim.p50NetTco2Yr} tCO2e/yr (P10–P90: ${sim.p10NetTco2Yr}–${sim.p90NetTco2Yr}).`,
+        },
+        limitations: ['Bankable issuance requires baseline + Year-3 soil core lab verification.'],
+        warnings: [],
+      };
+      break;
+    }
+    case 'simulate_mandi_arbitrage_monte_carlo': {
+      const sim = simulateMandiArbitrageMonteCarlo({
+        crop: String(args.crop || 'Tomato (Hybrid)'),
+        lotQuintals: finiteNumber(args.lot_quintals ?? args.lotQuintals, 120),
+        spotPricePerQ: finiteNumber(args.spot_price_per_q ?? args.spotPricePerQ, 2450),
+        volatilityPct: finiteNumber(args.volatility_pct ?? args.volatilityPct, 24),
+        seed: finiteNumber(args.seed, 9012),
+      });
+      envelope = {
+        tool,
+        status: 'ok',
+        data: sim as unknown as Record<string, unknown>,
+        provenance: {
+          source: 'RICE Ornstein-Uhlenbeck 200-Path Mandi Arbitrage Simulator',
+          source_urls: [],
+          data_mode: 'curated_reference',
+          retrieved_at: nowIso(),
+          geographic_coverage: 'APMC & ONDC Horticultural Corridors',
+          freshness: '200-path stochastic 30-day cold-hold frontier',
+          attribution: 'Mean-reverting price process vs ambient spoilage decay & cold opex.',
+        },
+        confidence: {
+          level: 'high',
+          score: 0.89,
+          rationale: sim.recommendedAction,
+        },
+        limitations: ['Assumes 10 km solar cold chamber access at ₹3.1/q/day.'],
         warnings: [],
       };
       break;
