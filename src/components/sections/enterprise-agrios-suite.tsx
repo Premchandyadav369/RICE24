@@ -801,7 +801,7 @@ export default function EnterpriseAgriOsSuite({
                   ['EU EUDR TRACES DDS', 'Dec-31-2020 deforestation-free polygon spec'],
                   ['ISOBUS / VRA CSV', 'Zone-based NPK & drip controller schedules'],
                   ['ONDC:AGR10 + GS1 Lot', 'Open Indian B2B agricultural commerce catalog'],
-                  ['MCP JSON-RPC 2.0', '64 typed tools discoverable via /.well-known/mcp.json'],
+                  ['MCP JSON-RPC 2.0', '70 typed tools discoverable via /.well-known/mcp.json'],
                 ].map(([std, desc]) => (
                   <div key={std} className="flex items-start gap-2 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-2">
                     <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden="true" />

@@ -25,10 +25,10 @@ const PLATFORM_MAP_SUMMARY = `
 RICE Bharat Platform Navigation Map:
 ROUTES:
 - "/" : Farmer & FPO OS Home (27 workspaces in #platform + 4-Step Farmer Simple Mode, 15 ICAR Zone Atlas #india-revolution, Live Weather #weather-dashboard, Profit Calculators, P&L Audit & FPO Pilot #pilot, FAQ & Helpline #faq, Team #team).
-- "/app" : Interactive Dual/Triple-Mode iPhone 16 Pro SuperApp Simulator with personas:
-  * appPersona="farmer" tabs: "home" (4-Cashflow Wallet, Weather, Crop/Mandi), "scan" (Leaf AI Doctor photo scan), "khata" (Plot Khata & Tank-Mix), "finance" (70% WHR & Solar Cold + PM-KUSUM), "services" (CHC Drone/Tractor & B2B Lot Commit + Govt Schemes)
-  * appPersona="fpo" tabs: "sowing" (Anti-Glut Cluster Lock), "pool" (Bulk Urea/DAP/Bio-Kit Indent), "fleet" (Solar Cold Grid & Shared EV Reefer), "dividend" (NPCI DBT Audit & Carbon MRV), "members" (Farmer Onboarding & QR Passports)
-  * appPersona="b2b" tabs: "rfq" (Corporate Buyer RFQ & E-Way Assay T+0 UPI), "trace" (APEDA Farm-to-Port QR & QC Seal), "logistics" (Reefer Tracking), "esg" (Scope 3 Carbon & Solar Audit), "settlement" (Vertical SaaS + Embedded Fintech Take-Rate 3.4x-4x)
+- "/app" : Interactive Dual/Triple-Mode iPhone 16 Pro SuperApp Simulator + 6 Full Multi-Physics Simulators:
+  * appPersona="farmer" tabs: "home" (4-Cashflow Wallet, Weather, Crop/Mandi), "scan" (Leaf AI Doctor photo scan), "khata" (Plot Khata & Tank-Mix), "finance" (70% WHR & Solar Cold + PM-KUSUM), "services" (CHC Drone/Tractor & B2B Lot Commit + Govt Schemes), "sim" (Pocket RL + Cold/Drip + Soil/Mandi + Anti-Glut Sim Lab)
+  * appPersona="fpo" tabs: "sowing" (Anti-Glut Cluster Lock), "pool" (Bulk Urea/DAP/Bio-Kit Indent), "fleet" (Solar Cold Grid & Shared EV Reefer), "dividend" (NPCI DBT Audit & Carbon MRV), "members" (Farmer Onboarding & QR Passports), "sim" (Cluster Simulation Lab)
+  * appPersona="b2b" tabs: "rfq" (Corporate Buyer RFQ & E-Way Assay T+0 UPI), "trace" (APEDA Farm-to-Port QR & QC Seal), "logistics" (Reefer Tracking), "esg" (Scope 3 Carbon & Solar Audit), "settlement" (Vertical SaaS + Embedded Fintech Take-Rate 3.4x-4x), "sim" (Sourcing & Cold Frontier Sim Lab)
 - "/digital-twin" : 6-Reality Farm Land Digital Twin simulator.
 - "/mcp" : Open-Core RICE MCP Studio (70 tools, 15/15 AgriBench, uvx rice-mcp, 30 Free Community + 40 Pro tools incl. 6 Multi-Physics & Bio Simulators).
 - "/investors" : Institutional Investor Data Room, TAM/SAM/SOM, ARR modeler, Moats & Architecture.
@@ -134,14 +134,15 @@ function buildDeterministicFallback(query: string, lang: AppLang): {
     };
   }
 
-  if (/(twin|3d|simulat|flood|drought|heatwave|reality)/.test(q)) {
+  if (/(twin|3d|simulat|flood|drought|heatwave|reality|cold.?room|hydraulics|monte carlo)/.test(q)) {
     return {
       answer: isTe
-        ? '6 సమాంతర వాతావరణ & మార్కెట్ స్థితులలో మీ పొలాన్ని పరీక్షించడానికి Farm Digital Twin ను తెరవండి.'
-        : 'Simulate your exact farm area across 6 parallel climate, drought, flood, and market realities inside the Farm Digital Twin.',
+        ? 'మొబైల్ యాప్ లోపల లైవ్ Sim Lab మరియు 6 మల్టీ-ఫిజిక్స్ & RL సిమ్యులేటర్లను తెరుస్తున్నాను.'
+        : 'Open interactive simulations inside the Mobile Pocket SuperApp (`Sim Lab`), Homepage `#platform` Simulators (6), or the full 6-Reality Farm Digital Twin + OpenEnv RL Arena.',
       actions: [
+        { label: 'Pocket Sim Lab (Mobile App)', labelTe: 'మొబైల్ సిమ్ ల్యాబ్', href: '/app', appPersona: 'farmer', appTab: 'sim' },
+        { label: 'Platform 6-Simulators Lab', labelTe: 'ప్లాట్‌ఫామ్ సిమ్యులేటర్లు', href: '/#platform', workspaceTab: 'physics-sims' },
         { label: 'Launch 6-Reality Digital Twin', labelTe: 'డిజిటల్ ట్విన్ తెరవండి', href: '/digital-twin' },
-        { label: 'Live State & Crop Atlas', labelTe: 'రాష్ట్ర & పంట మ్యాప్', href: '/#india-revolution' },
       ],
     };
   }

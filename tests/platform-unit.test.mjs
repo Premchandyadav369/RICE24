@@ -226,4 +226,12 @@ test('Multi-Physics & Regional Bio-Economic Simulators (6 tools) + Pan-India Ana
   const orgSrc = fs.readFileSync(path.join(ROOT, 'src/components/sections/organic-analytics-section.tsx'), 'utf8');
   assert.match(orgSrc, /ALL_PLOT_HUBS/);
   assert.match(orgSrc, /encodeURIComponent\(activePlot\.state\)/);
+
+  const mobileSrc = fs.readFileSync(path.join(ROOT, 'src/components/sections/mobile-superapp-demo.tsx'), 'utf8');
+  assert.match(mobileSrc, /Sim Lab/);
+  assert.match(mobileSrc, /handlePocketRlStep/);
+  assert.match(mobileSrc, /70-Tool RICE MCP/);
+
+  const appPageSrc = fs.readFileSync(path.join(ROOT, 'src/app/app/page.tsx'), 'utf8');
+  assert.match(appPageSrc, /MultiPhysicsSimulators/);
 });

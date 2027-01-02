@@ -31,9 +31,9 @@ export const SITE_ROUTES_INDEX: SiteRouteDoc[] = [
     summary:
       'Interactive iPhone Pro simulator running three synced pocket modes: Normal Farmer App, FPO Cluster OS, and B2B Corporate Buyer OS, wired live to backend APIs.',
     highlights: [
-      'Farmer App: 4-Cashflow Acre Wallet, Leaf AI Photo Scan (/api/leaf-diagnose), Voice Khata (/api/khata), Tank-Mix Doser (15L/200L), 70% WHR + Solar Cold + PM-KUSUM, CHC Drone/Tractor + PMFBY + B2B lot commits',
-      'FPO Cluster OS: Anti-Glut sowing window lock, Bulk Urea/DAP/Bio-Kit Indent Pool (FCO PoS), Shared EV Reefer, NPCI DBT Dividend Audit, 280 enrolled farms',
-      'B2B Buyer OS: Broadcast Corporate RFQs, Pre-Dispatch QC Assay + E-Way Bill + T+0 UPI Settlement, APEDA QR Traceability, Scope 3 Carbon MRV, 4.05x Vertical SaaS + Fintech Take-Rate',
+      'Farmer App: 4-Cashflow Acre Wallet, Leaf AI Photo Scan (/api/leaf-diagnose), Voice Khata (/api/khata), Tank-Mix Doser (15L/200L), 70% WHR + Solar Cold + PM-KUSUM, CHC Drone/Tractor + PMFBY + B2B lot commits, and Pocket Sim Lab (RL + Cold/Drip + Soil/Mandi + Anti-Glut)',
+      'FPO Cluster OS: Anti-Glut sowing window lock, Bulk Urea/DAP/Bio-Kit Indent Pool (FCO PoS), Shared EV Reefer, NPCI DBT Dividend Audit, 280 enrolled farms, and Cluster Sim Lab',
+      'B2B Buyer OS & Full Simulators: Broadcast Corporate RFQs, Pre-Dispatch QC Assay + E-Way Bill + T+0 UPI Settlement, APEDA QR Traceability, Scope 3 Carbon MRV, 4.05x Vertical SaaS + Fintech Take-Rate, plus full-width Multi-Physics & Monte Carlo Lab',
     ],
     keywords: ['app', 'mobile', 'iphone', 'b2b', 'fpo', 'farmer app', 'rfq', 'eway', 'khata', 'whr', 'scan', 'superapp', 'tank mix', 'indent'],
   },

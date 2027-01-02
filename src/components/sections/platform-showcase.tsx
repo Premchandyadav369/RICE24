@@ -571,6 +571,7 @@ export default function PlatformShowcase() {
                 { id: 'inputs-plotter', label: isTe ? 'ప్లాటర్' : 'Plotter' },
                 { id: 'ops', label: isTe ? 'ఆకు AI' : 'Leaf AI' },
                 { id: 'mandi', label: isTe ? 'మండి' : 'Mandi' },
+                { id: 'physics-sims', label: isTe ? 'సిమ్యులేటర్లు (6)' : 'Simulators (6)' },
                 { id: 'living-labs', label: isTe ? 'AP లివింగ్ ల్యాబ్స్' : 'AP Living Labs' },
                 { id: 'planner', label: isTe ? 'వాయిస్ AI' : 'Voice AI' },
               ] as const

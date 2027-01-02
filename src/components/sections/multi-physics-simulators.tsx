@@ -239,7 +239,7 @@ export function MultiPhysicsSimulators() {
             <span>6 Live Engineering &amp; Stochastic Monte Carlo Simulators · MCP Wired</span>
           </div>
           <h3 className="mt-2 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
-            Multi-Physics &amp; Regional Bio-Economic Lab ({activePlot.hubName} · {activePlot.crop})
+            Multi-Physics &amp; Regional Bio-Economic Lab — {activePlot.hubName} · {activePlot.crop}
           </h3>
           <p className="mt-1 text-xs text-slate-600 sm:text-sm">
             Test solar cold-room pulldown, Hazen-Williams drip hydraulics, Verra VM0042 carbon confidence bands, and 200-path stochastic mandi price release — every engine runs identically inside <code className="font-mono text-[11px] font-semibold text-[#0A3B1E]">rice-mcp</code>.

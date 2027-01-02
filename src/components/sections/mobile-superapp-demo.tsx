@@ -12,7 +12,9 @@ import {
   CloudSun,
   Coins,
   Cpu,
+  Droplets,
   FlaskConical,
+  Gauge,
   Landmark,
   Layers,
   Loader2,
@@ -21,6 +23,7 @@ import {
   Plus,
   QrCode,
   Radio,
+  RotateCcw,
   Scale,
   ScanLine,
   ShieldCheck,
@@ -30,6 +33,7 @@ import {
   Snowflake,
   Sparkles,
   Sprout,
+  StepForward,
   Sun,
   Truck,
   Users,
@@ -37,13 +41,22 @@ import {
 } from 'lucide-react';
 import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
 import { solveClusterGameEquilibrium } from '@/lib/game-theory-engine';
+import { resetFarmEnv, type FarmEnvState } from '@/lib/openenv-farm';
+import {
+  simulateColdChainThermal,
+  simulateDripHydraulicsSolar,
+  simulateMandiArbitrageMonteCarlo,
+  simulateRegenerativeTransition,
+  simulateRegionalValueChainRupee,
+  simulateSoilCarbonMonteCarlo,
+} from '@/lib/rice-simulations-engine';
 import { LANG_META, MOBILE_APP_COPY, SUPPORTED_LANGS, isAppLang } from '@/lib/i18n';
 import { useSovereignVoice } from '@/hooks/use-sovereign-voice';
 
 export type AppPersona = 'farmer' | 'fpo' | 'b2b';
-export type FarmerTab = 'home' | 'scan' | 'khata' | 'finance' | 'services';
-export type FpoTab = 'sowing' | 'pool' | 'fleet' | 'dividend' | 'members';
-export type B2bTab = 'rfq' | 'trace' | 'logistics' | 'esg' | 'settlement';
+export type FarmerTab = 'home' | 'scan' | 'khata' | 'finance' | 'services' | 'sim';
+export type FpoTab = 'sowing' | 'pool' | 'fleet' | 'dividend' | 'members' | 'sim';
+export type B2bTab = 'rfq' | 'trace' | 'logistics' | 'esg' | 'settlement' | 'sim';
 
 interface ApiTelemetryEvent {
   id: string;
@@ -248,6 +261,84 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
 
   const [telemetryFeed, setTelemetryFeed] = useState<ApiTelemetryEvent[]>([]);
   const [busyAction, setBusyAction] = useState<string | null>(null);
+
+  // End-to-End Pocket Simulation Hub state (RL OpenEnv + Multi-Physics + Game Theory)
+  const [simSubMode, setSimSubMode] = useState<'rl' | 'cold_drip' | 'soil_price' | 'antiglut'>('rl');
+  const [pocketRlEnv, setPocketRlEnv] = useState<FarmEnvState>(() =>
+    resetFarmEnv({
+      seed: 2026,
+      crop: sharedPlot.crop,
+      acres: sharedPlot.acres,
+      soilPh: sharedPlot.soilPh,
+      modalPricePerQ: sharedPlot.modalPricePerQ,
+      et0MmDay: sharedPlot.et0MmDay,
+      regime: 'stochastic',
+    })
+  );
+  const [pocketRlNote, setPocketRlNote] = useState<string>('');
+  const [simBatchQtl, setSimBatchQtl] = useState<number>(80);
+  const [simBorewellM, setSimBorewellM] = useState<number>(32);
+  const [simBioNpkPct, setSimBioNpkPct] = useState<number>(85);
+  const [simVolatilityPct, setSimVolatilityPct] = useState<number>(24);
+  const [simCrowdPct, setSimCrowdPct] = useState<number>(70);
+
+  const pocketColdSim = useMemo(
+    () => simulateColdChainThermal({ crop: sharedPlot.crop, lotQuintals: simBatchQtl }),
+    [sharedPlot.crop, simBatchQtl]
+  );
+  const pocketDripSim = useMemo(
+    () => simulateDripHydraulicsSolar({ acres: sharedPlot.acres, borewellDepthM: simBorewellM }),
+    [sharedPlot.acres, simBorewellM]
+  );
+  const pocketSoilSim = useMemo(
+    () =>
+      simulateRegenerativeTransition({
+        hubName: sharedPlot.hubName,
+        state: sharedPlot.state,
+        crop: sharedPlot.crop,
+        soilPh: sharedPlot.soilPh,
+        bioNpkPct: simBioNpkPct,
+      }),
+    [sharedPlot.hubName, sharedPlot.state, sharedPlot.crop, sharedPlot.soilPh, simBioNpkPct]
+  );
+  const pocketCarbonSim = useMemo(
+    () => simulateSoilCarbonMonteCarlo({ acres: Math.max(10, Math.round(sharedPlot.acres * 5)) }),
+    [sharedPlot.acres]
+  );
+  const pocketMandiSim = useMemo(
+    () =>
+      simulateMandiArbitrageMonteCarlo({
+        crop: sharedPlot.crop,
+        lotQuintals: simBatchQtl,
+        spotPricePerQ: sharedPlot.modalPricePerQ,
+        volatilityPct: simVolatilityPct,
+      }),
+    [sharedPlot.crop, simBatchQtl, sharedPlot.modalPricePerQ, simVolatilityPct]
+  );
+  const pocketRupeeSim = useMemo(
+    () =>
+      simulateRegionalValueChainRupee({
+        hubName: sharedPlot.hubName,
+        crop: sharedPlot.crop,
+        modalPricePerQ: sharedPlot.modalPricePerQ,
+      }),
+    [sharedPlot.hubName, sharedPlot.crop, sharedPlot.modalPricePerQ]
+  );
+  const pocketGameSim = useMemo(
+    () =>
+      solveClusterGameEquilibrium({
+        hubName: sharedPlot.hubName,
+        season: 'kharif',
+        totalClusterAcres: 600,
+        farmerCount: 280,
+        coldChambersActive: Math.max(1, Math.min(4, coldChambersActive)),
+        staggeredWeeks: simCrowdPct >= 75 ? 1 : simCrowdPct >= 50 ? 2 : 3,
+        b2bForwardLockPct: Math.max(5, Math.min(60, Math.round(b2bForwardPct * (1 - simCrowdPct / 200)))),
+        processingDiversionPct: 18,
+        soilPh: sharedPlot.soilPh,
+      }),
+    [b2bForwardPct, coldChambersActive, sharedPlot.hubName, sharedPlot.soilPh, simCrowdPct]
+  );
 
   const pushTelemetry = useCallback((ev: Omit<ApiTelemetryEvent, 'id' | 'ts'>) => {
     const now = new Date();
@@ -843,6 +934,116 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
       setPersona('b2b');
       setB2bTab('settlement');
       await runUnderwrite(140, 45, 'b2b');
+    } else if (step === 6) {
+      setFarmerTab('sim');
+      setFpoTab('sim');
+      setB2bTab('sim');
+      setSimSubMode('rl');
+      await handlePocketRlStep(true);
+    }
+  };
+
+  const handlePocketRlReset = async () => {
+    setBusyAction('pocket-rl-reset');
+    const t0 = performance.now();
+    try {
+      const res = await fetch('/api/openenv/farm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          op: 'reset',
+          seed: 2026,
+          crop: sharedPlot.crop,
+          acres: sharedPlot.acres,
+          soilPh: sharedPlot.soilPh,
+          modalPricePerQ: sharedPlot.modalPricePerQ,
+          et0MmDay: sharedPlot.et0MmDay,
+          regime: 'stochastic',
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data?.state) {
+        setPocketRlEnv(data.state);
+        setPocketRlNote('Reset fresh 12-tick OpenEnv season for ' + sharedPlot.crop);
+        pushTelemetry({
+          persona,
+          endpoint: 'POST /api/openenv/farm',
+          action: 'reset',
+          ok: true,
+          latencyMs: Math.round(performance.now() - t0),
+          receiptId: data.state.episodeId,
+          summary: `Reset ${sharedPlot.crop} (${sharedPlot.acres} ac) · Spot ₹${sharedPlot.modalPricePerQ}/q`,
+        });
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handlePocketRlStep = async (forceResetFirst = false) => {
+    setBusyAction('pocket-rl-step');
+    const t0 = performance.now();
+    try {
+      const stateToUse =
+        forceResetFirst || pocketRlEnv.terminated
+          ? resetFarmEnv({
+              seed: 2026,
+              crop: sharedPlot.crop,
+              acres: sharedPlot.acres,
+              soilPh: sharedPlot.soilPh,
+              modalPricePerQ: sharedPlot.modalPricePerQ,
+              et0MmDay: sharedPlot.et0MmDay,
+              regime: 'stochastic',
+            })
+          : pocketRlEnv;
+
+      const res = await fetch('/api/openenv/farm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ op: 'ai_step', state: stateToUse, lang }),
+      });
+      const data = await res.json();
+      if (res.ok && data?.state) {
+        setPocketRlEnv(data.state);
+        setPocketRlNote(String(data.rationale || 'Groq OpenEnv step executed.'));
+        pushTelemetry({
+          persona,
+          endpoint: 'POST /api/openenv/farm',
+          action: 'ai_step',
+          ok: true,
+          latencyMs: Math.round(performance.now() - t0),
+          receiptId: `STEP-${data.state.observation.step}/12`,
+          summary: `${data.modelUsed || 'Groq'} · H2O ${data.state.observation.soilMoisturePct}% · NDVI ${data.state.observation.canopyNdvi} · r=${data.reward}`,
+        });
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const runLiveSimApiProbe = async (tool: string, args: Record<string, unknown>, label: string) => {
+    setBusyAction('pocket-sim-probe');
+    const t0 = performance.now();
+    try {
+      const res = await fetch('/api/simulations/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tool, args }),
+      });
+      const data = await res.json();
+      if (res.ok && data?.ok) {
+        pushTelemetry({
+          persona,
+          endpoint: 'POST /api/simulations/run',
+          action: tool,
+          ok: true,
+          latencyMs: Math.round(performance.now() - t0),
+          receiptId: label,
+          summary: `Verified ${tool} on ${sharedPlot.hubName} (${sharedPlot.crop})`,
+        });
+      }
+    } finally {
+      setBusyAction(null);
     }
   };
 
@@ -960,6 +1161,7 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                 { n: 3, label: '3. FPO Bulk Pool' },
                 { n: 4, label: '4. B2B E-Way + T+0' },
                 { n: 5, label: '5. B2B Take-Rate' },
+                { n: 6, label: '6. Live Sim Lab' },
               ].map((step) => (
                 <button
                   key={step.n}
@@ -2093,17 +2295,323 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                           )}
                         </div>
                       )}
+
+                      {/* ================= POCKET INTERACTIVE SIMULATION LAB (ALL 3 PERSONAS) ================= */}
+                      {((persona === 'farmer' && farmerTab === 'sim') ||
+                        (persona === 'fpo' && fpoTab === 'sim') ||
+                        (persona === 'b2b' && b2bTab === 'sim')) && (
+                        <div className="space-y-2.5">
+                          <div
+                            className={`rounded-2xl p-3 border ${
+                              persona === 'farmer'
+                                ? 'border-emerald-200 bg-gradient-to-br from-emerald-50 to-white text-slate-900'
+                                : 'border-emerald-500/30 bg-white/5 text-white'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span
+                                className={`font-mono text-[10px] font-bold uppercase ${
+                                  persona === 'farmer' ? 'text-[#0A3B1E]' : 'text-emerald-300'
+                                }`}
+                              >
+                                Pocket Simulation Lab · Live APIs
+                              </span>
+                              <Link
+                                href="/digital-twin"
+                                className={`font-mono text-[9px] font-bold underline ${
+                                  persona === 'farmer' ? 'text-sky-700' : 'text-amber-300'
+                                }`}
+                              >
+                                Full 3D Twin →
+                              </Link>
+                            </div>
+                            <div className="mt-2 grid grid-cols-4 gap-1 text-[9px] font-bold">
+                              {(
+                                [
+                                  ['rl', 'RL Bot'],
+                                  ['cold_drip', 'Cold/Drip'],
+                                  ['soil_price', 'Soil/₹'],
+                                  ['antiglut', 'Anti-Glut'],
+                                ] as const
+                              ).map(([k, lbl]) => (
+                                <button
+                                  key={k}
+                                  type="button"
+                                  onClick={() => setSimSubMode(k)}
+                                  className={`cursor-pointer rounded-lg py-1 font-mono transition ${
+                                    simSubMode === k
+                                      ? persona === 'farmer'
+                                        ? 'bg-[#0A3B1E] text-white'
+                                        : 'bg-amber-400 text-slate-950'
+                                      : persona === 'farmer'
+                                        ? 'border border-slate-200 bg-white text-slate-700'
+                                        : 'border border-white/10 bg-black/30 text-slate-300'
+                                  }`}
+                                >
+                                  {lbl}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Pocket Sim Mode 1: OpenEnv RL AI Stepper */}
+                          {simSubMode === 'rl' && (
+                            <div
+                              className={`space-y-2 rounded-2xl border p-3 ${
+                                persona === 'farmer'
+                                  ? 'border-slate-200 bg-white text-slate-900'
+                                  : 'border-white/10 bg-white/5 text-white'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between text-[10px]">
+                                <span className="font-bold">
+                                  OpenEnv RL · Step {pocketRlEnv.observation.step}/12 ({pocketRlEnv.observation.phenophase})
+                                </span>
+                                <span className="font-mono font-bold text-emerald-600">
+                                  R={pocketRlEnv.cumulativeReward}
+                                </span>
+                              </div>
+                              <div className="grid grid-cols-4 gap-1.5 text-center font-mono text-[9.5px]">
+                                <div className={`rounded-lg p-1.5 ${persona === 'farmer' ? 'bg-sky-50 text-sky-900' : 'bg-black/35 text-sky-300'}`}>
+                                  <div className="text-[8px] opacity-70">H₂O</div>
+                                  <div className="font-bold">{pocketRlEnv.observation.soilMoisturePct}%</div>
+                                </div>
+                                <div className={`rounded-lg p-1.5 ${persona === 'farmer' ? 'bg-emerald-50 text-emerald-900' : 'bg-black/35 text-emerald-300'}`}>
+                                  <div className="text-[8px] opacity-70">NDVI</div>
+                                  <div className="font-bold">{pocketRlEnv.observation.canopyNdvi}</div>
+                                </div>
+                                <div className={`rounded-lg p-1.5 ${persona === 'farmer' ? 'bg-amber-50 text-amber-900' : 'bg-black/35 text-amber-300'}`}>
+                                  <div className="text-[8px] opacity-70">Pest</div>
+                                  <div className="font-bold">{pocketRlEnv.observation.pestPressureIdx}</div>
+                                </div>
+                                <div className={`rounded-lg p-1.5 ${persona === 'farmer' ? 'bg-slate-100 text-slate-900' : 'bg-black/35 text-white'}`}>
+                                  <div className="text-[8px] opacity-70">Net ₹</div>
+                                  <div className="font-bold">
+                                    {Math.round((pocketRlEnv.cumulativeRevenueInr - pocketRlEnv.cumulativeSpentInr) / 1000)}k
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="grid grid-cols-2 gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={busyAction !== null}
+                                  onClick={() => void handlePocketRlStep(false)}
+                                  className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl bg-[#0A3B1E] px-2.5 py-2 text-[10px] font-bold text-white hover:bg-[#082d17] disabled:opacity-60"
+                                >
+                                  <StepForward className="h-3 w-3" />
+                                  <span>{pocketRlEnv.terminated ? 'Replay AI Step' : 'Groq AI Step'}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busyAction !== null}
+                                  onClick={() => void handlePocketRlReset()}
+                                  className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border px-2.5 py-2 text-[10px] font-bold ${
+                                    persona === 'farmer'
+                                      ? 'border-slate-200 bg-slate-50 text-slate-800'
+                                      : 'border-white/15 bg-white/10 text-white'
+                                  }`}
+                                >
+                                  <RotateCcw className="h-3 w-3" />
+                                  <span>Reset Season</span>
+                                </button>
+                              </div>
+                              {pocketRlNote && (
+                                <div
+                                  className={`rounded-xl p-2 text-[10px] leading-snug ${
+                                    persona === 'farmer' ? 'bg-sky-50 text-sky-950' : 'bg-sky-950/50 text-sky-100'
+                                  }`}
+                                >
+                                  {pocketRlNote}
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Pocket Sim Mode 2: Solar Cold-Room Thermal & Borewell Hydraulics */}
+                          {simSubMode === 'cold_drip' && (
+                            <div
+                              className={`space-y-2 rounded-2xl border p-3 text-[10px] ${
+                                persona === 'farmer'
+                                  ? 'border-slate-200 bg-white text-slate-900'
+                                  : 'border-white/10 bg-white/5 text-white'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between font-bold">
+                                <span className="inline-flex items-center gap-1">
+                                  <Snowflake className="h-3 w-3 text-sky-500" /> Solar Cold Thermal + TDH Pump
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void runLiveSimApiProbe(
+                                      'simulate_cold_chain_thermal',
+                                      { crop: sharedPlot.crop, lotQuintals: simBatchQtl },
+                                      'COLD-SIM'
+                                    )
+                                  }
+                                  className="cursor-pointer rounded bg-sky-600 px-2 py-0.5 font-mono text-[9px] text-white"
+                                >
+                                  Sync API
+                                </button>
+                              </div>
+                              <label className="block">
+                                <div className="flex justify-between font-mono text-[9.5px]">
+                                  <span>Cold Batch: {simBatchQtl}q</span>
+                                  <span>Borewell Depth: {simBorewellM}m</span>
+                                </div>
+                                <div className="mt-1 grid grid-cols-2 gap-2">
+                                  <input
+                                    type="range"
+                                    min={20}
+                                    max={200}
+                                    step={10}
+                                    value={simBatchQtl}
+                                    onChange={(e) => setSimBatchQtl(Number(e.target.value))}
+                                    className="w-full accent-sky-600"
+                                  />
+                                  <input
+                                    type="range"
+                                    min={10}
+                                    max={100}
+                                    step={4}
+                                    value={simBorewellM}
+                                    onChange={(e) => setSimBorewellM(Number(e.target.value))}
+                                    className="w-full accent-emerald-600"
+                                  />
+                                </div>
+                              </label>
+                              <div className="grid grid-cols-2 gap-1.5 font-mono">
+                                <div className={`rounded-lg p-2 ${persona === 'farmer' ? 'bg-sky-50 text-sky-950' : 'bg-black/35'}`}>
+                                  <div className="text-[8.5px] opacity-75">COLD PULLDOWN</div>
+                                  <div className="text-xs font-bold">{pocketColdSim.pulldownHours}h · {pocketColdSim.pcmHoldoverHours}h PCM</div>
+                                  <div className="text-[8.5px]">{pocketColdSim.shelfLifeMultiplier}x Q10 ({pocketColdSim.ambientSpoilagePct}%→{pocketColdSim.coldRoomSpoilagePct}%)</div>
+                                </div>
+                                <div className={`rounded-lg p-2 ${persona === 'farmer' ? 'bg-emerald-50 text-emerald-950' : 'bg-black/35'}`}>
+                                  <div className="text-[8.5px] opacity-75">SOLAR DRIP PUMP</div>
+                                  <div className="text-xs font-bold">{pocketDripSim.recommendedSolarPumpHp}HP · {pocketDripSim.recommendedPvKwp}kWp</div>
+                                  <div className="text-[8.5px]">TDH {pocketDripSim.totalDynamicHeadM}m · EU {pocketDripSim.emissionUniformityPct}%</div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Pocket Sim Mode 3: Bio-Soil Carbon + 30d Mandi Frontier */}
+                          {simSubMode === 'soil_price' && (
+                            <div
+                              className={`space-y-2 rounded-2xl border p-3 text-[10px] ${
+                                persona === 'farmer'
+                                  ? 'border-slate-200 bg-white text-slate-900'
+                                  : 'border-white/10 bg-white/5 text-white'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between font-bold">
+                                <span className="inline-flex items-center gap-1">
+                                  <Gauge className="h-3 w-3 text-emerald-500" /> Soil OC + 30d Mandi MC
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void runLiveSimApiProbe(
+                                      'simulate_mandi_arbitrage_monte_carlo',
+                                      { crop: sharedPlot.crop, spotPricePerQ: sharedPlot.modalPricePerQ, volatilityPct: simVolatilityPct },
+                                      'MANDI-MC'
+                                    )
+                                  }
+                                  className="cursor-pointer rounded bg-[#0A3B1E] px-2 py-0.5 font-mono text-[9px] text-white"
+                                >
+                                  Sync API
+                                </button>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2 font-mono text-[9px]">
+                                <label>
+                                  <span>Bio-NPK: {simBioNpkPct}%</span>
+                                  <input
+                                    type="range"
+                                    min={20}
+                                    max={100}
+                                    step={5}
+                                    value={simBioNpkPct}
+                                    onChange={(e) => setSimBioNpkPct(Number(e.target.value))}
+                                    className="mt-1 w-full accent-emerald-600"
+                                  />
+                                </label>
+                                <label>
+                                  <span>Volatility: {simVolatilityPct}%</span>
+                                  <input
+                                    type="range"
+                                    min={8}
+                                    max={55}
+                                    step={2}
+                                    value={simVolatilityPct}
+                                    onChange={(e) => setSimVolatilityPct(Number(e.target.value))}
+                                    className="mt-1 w-full accent-amber-600"
+                                  />
+                                </label>
+                              </div>
+                              <div className="grid grid-cols-2 gap-1.5 font-mono">
+                                <div className={`rounded-lg p-2 ${persona === 'farmer' ? 'bg-emerald-50 text-emerald-950' : 'bg-black/35'}`}>
+                                  <div className="text-[8.5px] opacity-75">4-YR BIO SOIL + CARBON</div>
+                                  <div className="text-xs font-bold">{pocketSoilSim.initialSocPct}%→{pocketSoilSim.targetSocYr4Pct}% OC</div>
+                                  <div className="text-[8.5px]">P50 {pocketCarbonSim.p50NetTco2Yr}t/yr · {pocketRupeeSim.traditionalFarmerSharePct}%→{pocketRupeeSim.riceFarmerSharePct}% ₹ share</div>
+                                </div>
+                                <div className={`rounded-lg p-2 ${persona === 'farmer' ? 'bg-amber-50 text-amber-950' : 'bg-black/35'}`}>
+                                  <div className="text-[8.5px] opacity-75">BEST COLD EXIT (D{pocketMandiSim.optimalHoldDay})</div>
+                                  <div className="text-xs font-bold">₹{pocketMandiSim.expectedBestColdHoldNetInr.toLocaleString('en-IN')}</div>
+                                  <div className="text-[8.5px]">Collar ₹{pocketMandiSim.collarProtectedNetInr.toLocaleString('en-IN')}</div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Pocket Sim Mode 4: Neighbor Anti-Glut Game Theory */}
+                          {simSubMode === 'antiglut' && (
+                            <div
+                              className={`space-y-2 rounded-2xl border p-3 text-[10px] ${
+                                persona === 'farmer'
+                                  ? 'border-slate-200 bg-white text-slate-900'
+                                  : 'border-white/10 bg-white/5 text-white'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between font-bold">
+                                <span className="inline-flex items-center gap-1">
+                                  <Scale className="h-3 w-3 text-amber-500" /> Stackelberg Anti-Glut Shield
+                                </span>
+                                <span className="font-mono text-emerald-600">{simCrowdPct}% Herd</span>
+                              </div>
+                              <input
+                                type="range"
+                                min={25}
+                                max={95}
+                                step={5}
+                                value={simCrowdPct}
+                                onChange={(e) => setSimCrowdPct(Number(e.target.value))}
+                                className="w-full accent-amber-500"
+                              />
+                              <div className="grid grid-cols-2 gap-1.5 font-mono">
+                                <div className={`rounded-lg p-2 ${persona === 'farmer' ? 'bg-rose-50 text-rose-900' : 'bg-black/35 text-rose-300'}`}>
+                                  <div className="text-[8.5px] opacity-75">NAIVE HERD PRICE</div>
+                                  <div className="text-xs font-bold">₹{(pocketGameSim.crops.find((r) => r.cropId === 'tomato') ?? pocketGameSim.crops[0])?.naiveExpectedPriceInrQtl ?? 1100}/q</div>
+                                </div>
+                                <div className={`rounded-lg p-2 ${persona === 'farmer' ? 'bg-emerald-50 text-emerald-950' : 'bg-black/35 text-emerald-300'}`}>
+                                  <div className="text-[8.5px] opacity-75">RICE STACKELBERG</div>
+                                  <div className="text-xs font-bold">₹{(pocketGameSim.crops.find((r) => r.cropId === 'tomato') ?? pocketGameSim.crops[0])?.stackelbergExpectedPriceInrQtl ?? 1850}/q (+{pocketGameSim.summary.antiGlutUpliftPct}%)</div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {/* Frosted iOS Bottom Navigation Dock + Home Bar */}
                     <div
-                      className={`border-t px-1.5 pt-1.5 pb-2 backdrop-blur-xl ${
+                      className={`border-t px-1 pt-1.5 pb-2 backdrop-blur-xl ${
                         persona === 'farmer'
                           ? 'border-slate-200/90 bg-white/90 text-slate-500'
                           : 'border-white/10 bg-black/75 text-slate-400'
                       }`}
                     >
-                      <nav aria-label="iPhone App Navigation" className="grid grid-cols-5">
+                      <nav aria-label="iPhone App Navigation" className="grid grid-cols-6">
                         {persona === 'farmer' &&
                           (
                             [
@@ -2112,6 +2620,7 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                               { id: 'khata', label: appCopy.farmerTabs.khata, icon: BookOpen },
                               { id: 'finance', label: appCopy.farmerTabs.finance, icon: Landmark },
                               { id: 'services', label: appCopy.farmerTabs.services, icon: ShoppingBag },
+                              { id: 'sim', label: 'Sim Lab', icon: FlaskConical },
                             ] as const
                           ).map((tab) => {
                             const Icon = tab.icon;
@@ -2121,11 +2630,11 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                                 key={tab.id}
                                 type="button"
                                 onClick={() => setFarmerTab(tab.id)}
-                                className={`flex cursor-pointer flex-col items-center gap-0.5 rounded-xl py-1 text-[9px] font-semibold ${
+                                className={`flex cursor-pointer flex-col items-center gap-0.5 rounded-xl py-1 text-[8.5px] font-semibold ${
                                   active ? 'text-[#0A3B1E]' : 'hover:text-slate-900'
                                 }`}
                               >
-                                <Icon className={`h-4 w-4 ${active ? 'scale-110' : ''}`} />
+                                <Icon className={`h-3.5 w-3.5 ${active ? 'scale-110' : ''}`} />
                                 <span>{tab.label}</span>
                               </button>
                             );
@@ -2139,6 +2648,7 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                               { id: 'fleet', label: 'Reefer', icon: Truck },
                               { id: 'dividend', label: 'DBT Audit', icon: ShieldCheck },
                               { id: 'members', label: '280 Farms', icon: Users },
+                              { id: 'sim', label: 'Sim Lab', icon: FlaskConical },
                             ] as const
                           ).map((tab) => {
                             const Icon = tab.icon;
@@ -2148,11 +2658,11 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                                 key={tab.id}
                                 type="button"
                                 onClick={() => setFpoTab(tab.id)}
-                                className={`flex cursor-pointer flex-col items-center gap-0.5 rounded-xl py-1 text-[9px] font-semibold ${
+                                className={`flex cursor-pointer flex-col items-center gap-0.5 rounded-xl py-1 text-[8.5px] font-semibold ${
                                   active ? 'text-emerald-300' : 'hover:text-white'
                                 }`}
                               >
-                                <Icon className={`h-4 w-4 ${active ? 'scale-110' : ''}`} />
+                                <Icon className={`h-3.5 w-3.5 ${active ? 'scale-110' : ''}`} />
                                 <span>{tab.label}</span>
                               </button>
                             );
@@ -2166,6 +2676,7 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                               { id: 'logistics', label: 'Trucks', icon: Truck },
                               { id: 'esg', label: 'Scope 3', icon: ShieldCheck },
                               { id: 'settlement', label: 'Take-Rate', icon: Coins },
+                              { id: 'sim', label: 'Sim Lab', icon: FlaskConical },
                             ] as const
                           ).map((tab) => {
                             const Icon = tab.icon;
@@ -2175,11 +2686,11 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                                 key={tab.id}
                                 type="button"
                                 onClick={() => setB2bTab(tab.id)}
-                                className={`flex cursor-pointer flex-col items-center gap-0.5 rounded-xl py-1 text-[9px] font-semibold ${
+                                className={`flex cursor-pointer flex-col items-center gap-0.5 rounded-xl py-1 text-[8.5px] font-semibold ${
                                   active ? 'text-amber-300' : 'hover:text-white'
                                 }`}
                               >
-                                <Icon className={`h-4 w-4 ${active ? 'scale-110' : ''}`} />
+                                <Icon className={`h-3.5 w-3.5 ${active ? 'scale-110' : ''}`} />
                                 <span>{tab.label}</span>
                               </button>
                             );
@@ -2246,7 +2757,7 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-100"
                 >
                   <Sprout className="h-3.5 w-3.5 text-emerald-700" />
-                  <span>Full 25-Workspace Farmer OS</span>
+                  <span>Full 27-Workspace Farmer OS</span>
                 </Link>
                 <Link
                   href="/investors#game-theory"
@@ -2260,7 +2771,7 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-100"
                 >
                   <Cpu className="h-3.5 w-3.5 text-indigo-700" />
-                  <span>64-Tool RICE MCP</span>
+                  <span>70-Tool RICE MCP</span>
                 </Link>
                 <Link
                   href="/mcp?tab=living-labs"
