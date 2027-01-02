@@ -37,6 +37,18 @@ export const SITE_ROUTES_INDEX: SiteRouteDoc[] = [
     keywords: ['services', 'our services', 'what we offer', 'cold storage', 'drone', 'tractor', 'whr', 'reefer', 'chc'],
   },
   {
+    slug: '/#rupee-100',
+    title: 'Every ₹100 Audited — Normal Spend vs. RICE Loop & Startup Capital',
+    category: 'Investor & Tech',
+    summary:
+      'Transparent ₹100 breakdown comparing traditional retail consumer food rupees (₹38 vs ₹67 farmer share on horticulture), on-farm cost/debt outflows (₹16 vs ₹70 net kept), and how RICE deploys every ₹100 of platform revenue and seed capital.',
+    highlights: [
+      'Retail ₹100 Split driven live by simulateRegionalValueChainRupee across all 24 hubs',
+      'Also embedded inside Investor Data Room (/investors tab 03B)',
+    ],
+    keywords: ['100 rupees', 'rupee 100', 'unit economics', 'how rice uses', 'use of funds', 'spend breakdown', 'margin'],
+  },
+  {
     slug: '/app',
     title: 'RICE Mobile SuperApp & B2B Enterprise Terminal (iPhone Pro Demo)',
     category: 'Mobile App',

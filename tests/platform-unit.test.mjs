@@ -262,3 +262,21 @@ test('Real-world Mobile SuperApp PWA: GPS, IndexedDB offline outbox, CSV export,
     assert.ok(mobileSrc.includes(token), `Missing real-world mobile token: ${token}`);
   }
 });
+
+test('Every ₹100 Breakdown & Startup Offers + Services sections mounted cleanly', () => {
+  const rupeeSrc = fs.readFileSync(path.join(ROOT, 'src/components/sections/rupee-hundred-breakdown.tsx'), 'utf8');
+  assert.match(rupeeSrc, /id="rupee-100"/);
+  assert.match(rupeeSrc, /simulateRegionalValueChainRupee/);
+
+  const homeSrc = fs.readFileSync(path.join(ROOT, 'src/app/page.tsx'), 'utf8');
+  assert.match(homeSrc, /<StartupOffersSection \/>/);
+  assert.match(homeSrc, /<ProductsServicesSection \/>/);
+  assert.match(homeSrc, /<RupeeHundredBreakdown \/>/);
+
+  const roomSrc = fs.readFileSync(path.join(ROOT, 'src/components/sections/investor-data-room.tsx'), 'utf8');
+  assert.match(roomSrc, /Every ₹100 Anatomy/);
+  assert.match(roomSrc, /<RupeeHundredBreakdown embedded \/>/);
+
+  const readmeSrc = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  assert.match(readmeSrc, /How Every ₹100 Works/);
+});

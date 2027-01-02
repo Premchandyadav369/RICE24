@@ -39,11 +39,13 @@ import { InvestorHardwareRoboticsSlide } from './investor-hardware-robotics-slid
 import { CompetitorAbsorberSuite } from './competitor-absorber-suite';
 import { InvestorMoatFortress } from './investor-moat-fortress';
 import { StateUserWorkflowsSupabase } from './state-user-workflows-supabase';
+import { RupeeHundredBreakdown } from './rupee-hundred-breakdown';
 
 type RoomTab =
   | 'visuals'
   | 'memo'
   | 'modeler'
+  | 'rupee100'
   | 'moat'
   | 'antiglut'
   | 'diligence'
@@ -324,6 +326,7 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                 { id: 'visuals' as RoomTab, label: '01 · Visual System & Flow', icon: Layers },
                 { id: 'memo' as RoomTab, label: '02 · Executive Memo & TAM', icon: Globe2 },
                 { id: 'modeler' as RoomTab, label: '03 · Capital Modeler', icon: BarChart3 },
+                { id: 'rupee100' as RoomTab, label: '03B · Every ₹100 Anatomy', icon: Sparkles },
                 { id: 'moat' as RoomTab, label: '04 · 7-Layer Fortress Moat', icon: Lock },
                 { id: 'antiglut' as RoomTab, label: '05 · Anti-Glut Game Theory', icon: Scale },
                 { id: 'diligence' as RoomTab, label: '06 · Live Tech Diligence', icon: Activity },
@@ -563,6 +566,8 @@ export function InvestorDataRoom({ embedded = false }: { embedded?: boolean }) {
                 </div>
               </div>
             )}
+
+            {activeTab === 'rupee100' && <RupeeHundredBreakdown embedded />}
 
             {activeTab === 'moat' && <InvestorMoatFortress />}
 

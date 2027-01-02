@@ -20,6 +20,7 @@ import { IndiaAgriRevolutionAtlas } from '@/components/sections/india-agri-revol
 import { FaqAndContactSuite } from '@/components/sections/faq-contact-suite';
 import { StartupOffersSection } from '@/components/sections/startup-offers-section';
 import ProductsServicesSection from '@/components/sections/products-services-section';
+import { RupeeHundredBreakdown } from '@/components/sections/rupee-hundred-breakdown';
 import {
   HowItWorksSection,
   MissionAndImprovementsSection,
@@ -54,6 +55,9 @@ export default function HomePage() {
             </a>
             <a href="#services" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 font-semibold text-[#0A3B1E] hover:bg-emerald-50">
               <span>Services</span>
+            </a>
+            <a href="#rupee-100" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 font-semibold text-amber-800 hover:bg-amber-50">
+              <span>Every ₹100</span>
             </a>
             <a href="#india-revolution" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 hover:bg-emerald-50 hover:text-[#0A3B1E]">
               <MapPin className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
@@ -109,6 +113,9 @@ export default function HomePage() {
 
       {/* 3.6 Interactive Operational Services Directory */}
       <ProductsServicesSection />
+
+      {/* 3.7 Every ₹100 Anatomy: Retail, On-Farm & Startup Capital Deployment */}
+      <RupeeHundredBreakdown />
 
       {/* 4. Interactive State & 15 Agro-Climatic Crop Selector */}
       <IndiaAgriRevolutionAtlas />

@@ -17,6 +17,38 @@ RICE operates as a four-sided agritech infrastructure and intelligence stack whe
 
 ---
 
+## How Every ₹100 Works (Normally vs. With RICE vs. RICE Capital Allocation)
+
+### 1. Consumer Retail Food ₹100 Split (Horticulture Benchmark vs. RICE Cold Loop)
+| Channel Slice | Normally Today (`₹100`) | Under RICE Direct Loop (`₹100`) | What Changed |
+| :--- | :---: | :---: | :--- |
+| **Farmer Direct Share** | **₹38** | **₹67** (`+₹29` / `+76%`) | Eliminates multi-tier arhatiya cuts; adds cold-hold & 65% upside B2B collar |
+| **Post-Harvest Rot / Spoilage** | ₹20 | **₹6** | 10 km solar pre-cooling (4°C–8°C PCM) + plastic crates |
+| **Logistics & Cold Transit** | ₹16 | ₹18 | Pooled OSRM shared reefers & origin QC seals |
+| **Middlemen / Platform Spread** | ₹26 | **₹9** | Transparent buyer RFQ + TReDS/e-NWR spread replaces opaque brokerage |
+
+*(Note: Grains/oilseeds and spices adjust dynamically per crop inside [src/lib/rice-simulations-engine.ts](src/lib/rice-simulations-engine.ts) and `/#rupee-100`.)*
+
+### 2. Farm-Level ₹100 Outflow & Kept Surplus (Per ₹100 Gross Harvest Value)
+| Expense / Surplus Line | Normal Smallholder (`₹100`) | RICE Precision Cluster (`₹100`) | Mechanism |
+| :--- | :---: | :---: | :--- |
+| **Chemical Sprays & Blanket NPK** | ₹28 | **₹14** | 12%–18% FCO bulk indent rebate + Trichoderma / Leaf AI dosing |
+| **Pumping, Diesel & Water Loss** | ₹24 | **₹6** | FAO-56 ET₀ drip schedule + solar pump feeder savings |
+| **Credit / Interest Cost** | ₹18 (`36%+` Sahukar) | **₹5** (`10.5%–12.5%` e-NWR) | 70% LTV Cold-Crate / WDRA bridge loan without touching Patta title |
+| **Freight, Commission & Cuts** | ₹14 | **₹5** | Pooled FPO trucks & digital weighbridge grading |
+| **Net Surplus Kept by Farmer** | **₹16** | **₹70** (`+₹54` kept) | Farmer keeps land title while capturing margin + spoilage recovery |
+
+### 3. How RICE Uses Every ₹100 (Revenue & Seed Capital Allocation)
+| Allocation Category | Per ₹100 Platform Revenue | Allocation Category | Per ₹100 Seed Capital |
+| :--- | :---: | :--- | :---: |
+| **Solar Cold Vault & IoT Ops** | ₹28 | **10 km Solar Pre-Coolers & Sensors** | ₹38 |
+| **AI, MCP, Satellite & Cloud** | ₹22 | **Engineering, 70 MCP Tools & PWA** | ₹26 |
+| **Village Agronomist Cadre** | ₹18 | **FPO Pilot Clusters & Buyer Desk** | ₹18 |
+| **Credit / Escrow Risk Reserves** | ₹16 | **Compliance (CIB&RC / WDRA / EUDR)** | ₹10 |
+| **Operating Margin / Buffer** | ₹16 | **T+0 Working Capital & Audit** | ₹8 |
+
+---
+
 ## System Architecture
 
 ```mermaid
