@@ -1,72 +1,129 @@
-# Firebase Studio Project
+# RICE Bharat — The Operating System for Indian Agriculture
 
-This is a Next.js starter project for Firebase Studio.
+> **Revolution In Cultivating Excellence (RICE)** unifies live satellite telemetry, FAO-56 precision irrigation, 5-language agronomy (`EN · తెలుగు · हिन्दी · தமிழ் · ಕನ್ನಡ`), 10 km solar micro-cold storage, 70% LTV e-NWR/Cold-Crate working capital, Stackelberg anti-glut cluster planning, and direct T+0 B2B procurement into one full-stack agritech platform and offline-first Field PWA.
 
-## Key Technologies
+---
 
-*   **Next.js**: `15.2.3`
-*   **Genkit (Firebase AI)**: `^1.11.0`
-    *   `genkit`
-    *   `@genkit-ai/next`
-    *   `@genkit-ai/googleai`
-    *   `genkit-cli`
-*   **React**: `^18.3.1` (as per current `package.json`)
-*   **TypeScript**
+## System Architecture
 
-## Getting Started
-
-To get started with development:
-
-1.  **Install Dependencies**:
-    ```bash
-    npm install
-    ```
-
-2.  **Run Development Server**:
-    ```bash
-    npm run dev
-    ```
-    This will typically start the server on `http://localhost:9002` (as per `dev` script in `package.json`).
-
-3.  **Open in Browser**:
-    Navigate to `http://localhost:9002` (or the port shown in your terminal) to see the application.
-    The main page can be found at `src/app/page.tsx`.
-
-## Building for Production
-
-To create an optimized production build:
-
-```bash
-npm run build
+```mermaid
+flowchart LR
+  User["Farmer / FPO / B2B Buyer & AI Agents"] --> UI["Next.js 15 App Router & Offline PWA (/app, /, /mcp, /digital-twin, /investors)"]
+  UI --> APIs["45+ API Routes (/api/*) & JSON-RPC 2.0 MCP (/api/rice-mcp/rpc)"]
+  UI <--> IDB["IndexedDB Offline Outbox + Service Worker (sw.js)"]
+  APIs --> Engines["Core Engines (src/lib/)"]
+  Engines --> E1["rice-mcp Engine (70 Tools · Free + Pro)"]
+  Engines --> E2["6 Multi-Physics & Bio-Economic Simulators"]
+  Engines --> E3["OpenEnv 12-Tick Farm RL MDP & Game Theory"]
+  Engines --> E4["AP AI Living Labs (28 RTGS APIs · Data Lake v1)"]
+  APIs --> External["Live Feeds & Models"]
+  External --> X1["data.gov.in AGMARKNET & Open-Meteo"]
+  External --> X2["Supabase (Khata, Pilots, Chambers)"]
+  External --> X3["Groq · AP Sarvam-30B · Gemma-4 · Gemini"]
 ```
 
-## Development Notes & Troubleshooting
+---
 
-### Genkit Next.js Handler Import
+## Platform Surfaces & Routes
 
-Starting with `@genkit-ai/next` version `1.11.0` (and potentially some earlier versions if the change was backported or part of a precursor release aligned with Next.js 15 support), the way to import the Genkit request handler for Next.js has changed.
+| Route | Purpose | Highlights |
+| :--- | :--- | :--- |
+| **`/`** | Main Flagship Platform | Interactive OS workspace (`27` workflow modules, `#platform`), Pan-India 24-hub Live Telemetry Hero, **Organic & Regional Analytics** (`ALL_PLOT_HUBS`), **Multi-Physics Lab**, and Compliance/Standards exports |
+| **`/app`** | **Real-World Mobile SuperApp & Field PWA** | Dual mode (**`Full Field App Mode`** standalone PWA & **`3-App Showcase`**) with synced **Farmer OS ↔ FPO Cluster OS ↔ B2B Enterprise Terminal**, **Pocket `Sim Lab`**, live GPS lock, IndexedDB offline outbox, QR Digital Passport, and mounted `#app-full-simulators` |
+| **`/mcp`** | **RICE MCP Studio (70 Tools)** | Interactive explorer & live runner for all `70` deterministic MCP tools, Python library snippets, `/.well-known/mcp.json` discovery, `llms.txt`, and **AP AI Living Labs (28 APIs)** inspector (`?tab=living-labs`) |
+| **`/digital-twin`** | 6-Reality & OpenEnv RL Sandbox | Interactive 12-tick farm RL environment (`reset` / `step` / `ai_step`), 3D canopy observation viewer, weather/price shock regimes, and AP RTGS guardrail telemetry |
+| **`/investors`** | Investor Data Room & Economics | Unit economics (`4.05x` SaaS + Fintech take-rate multiplier), **Stackelberg Anti-Glut Game Theory Solver**, Agritech Competitor Absorber, Bear Stress simulator, and IC Q&A AI |
+| **`/founder-lab`** | Passkey-Protected Founder Studio | Internal strategy, pitch & diligence tooling gated by server cookie verification |
+| **`/contact`**, **`/about`**, **`/privacy`** | Operations, Overview & DPDP Policy | Live pilot onboarding (`POST /api/pilot`), farmer contact, and data privacy controls |
 
-Previously, you might have used a named import:
-```typescript
-// Old way
-import { createNextHandler } from '@genkit-ai/next';
-```
+---
 
-The correct way to import it now is using a default import:
-```typescript
-// Current way for @genkit-ai/next@^1.11.0
-import createNextHandler from '@genkit-ai/next';
-```
-This is implemented in `src/app/api/genkit/[[...path]]/route.ts`.
+## Key Capabilities Implemented
 
-### OpenTelemetry Warnings during Build
+### 1. Offline-First Real-World Mobile SuperApp (`/app` · `public/manifest.json` · `public/sw.js`)
+- **Three Counterparty Personas Synced Live** (`src/components/sections/mobile-superapp-demo.tsx`):
+  - **Farmer OS**: Live IST clock, hardware GPS hub matching (`src/lib/browser-location.ts`), live AGMARKNET spot rate + price target alerts, persisted **Daily Field Checklist**, Rear Camera (`capture="environment"`) **Leaf AI Doctor** with saved scan history, **Plot Khata P&L** with **Bank KCC CSV export** (`src/lib/mobile-field-kit.ts`), Tank-Mix `15L / 200L` doser, **70% WHR + PM-KUSUM Solar calculator**, CHC drone dispatch, B2B RFQ commitments, and **`WA Brief`** morning WhatsApp dispatch (`POST /api/whatsapp/morning-brief`).
+  - **FPO Cluster OS**: Interactive Stackelberg anti-glut staggering (`W0/W1/W2`), RTGS Data Clean Room safe-acreage cap check, FCO bulk fertilizer indent pooling, shared reefer pooling, and NPCI DBT member audits.
+  - **B2B Enterprise Terminal**: Broadcast live harvest RFQs directly onto farmer phones, weighbridge & QC assay (`E-Way` seal + T+0 UPI settlement), QR Farm Passport traceability, Scope 3 tracking, and real-time take-rate modeling.
+- **IndexedDB Village Offline Resilience** (`src/lib/offline-queue.ts`): Khata entries and solar cold vault bookings queue safely inside IndexedDB whenever signal drops (testable via the in-app `Offline Village 2G` switch) and replay cleanly upon reconnect or 1-tap `Sync Outbox`.
 
-During the `npm run build` process, you might see warnings related to OpenTelemetry, such as:
-*   `Critical dependency: the request of a dependency is an expression`
-*   `Module not found: Can't resolve '@opentelemetry/exporter-jaeger'`
+### 2. `rice-mcp` 70-Tool Server (`src/lib/rice-mcp-engine.ts` · `/api/rice-mcp/rpc`)
+- Exposes **70 deterministic JSON-RPC 2.0 agritech tools** (`Free` + `Pro` tiers) discoverable via `GET /.well-known/mcp.json` and `/api/rice-mcp`.
+- Covers hyperlocal ET0 irrigation schedules, CIB&RC bio-IPM leaf pathology triage (`src/lib/plant-pathology-catalog.ts`), pan-India AGMARKNET arbitrage + CACP MSP spread scoring (`/api/india-mandi`), solar cold-room sizing, OGC GeoJSON / EU EUDR / ONDC:AGR10 / ISOBUS exports (`/api/standards-export`), Quantum QUBO crop rotation planning (`src/lib/quantum-agri-qubo.ts`), AP RTGS microclimate/water queries, and all 6 physics simulators.
 
-These are typically related to optional dependencies or dynamic loading within the OpenTelemetry packages (which Genkit uses for tracing). As of the current testing, these warnings do not prevent a successful production build. If Jaeger or specific OpenTelemetry exporters are explicitly needed, ensure they are correctly installed and configured.
+### 3. 6 Multi-Physics & Bio-Economic Simulators (`src/lib/rice-simulations-engine.ts`)
+Available via **`POST /api/simulations/run`**, inside **`/app#app-full-simulators`**, **`/#platform` (`Simulators (6)`)**, and directly inside the phone **`Sim Lab`** tab:
+1. **`simulate_cold_chain_thermal`** — Solar cold-room core pulldown, phase-change blackout hold (`hrs`), and Arrhenius $Q_{10}$ perishability reduction.
+2. **`simulate_drip_hydraulics_solar`** — Hazen-Williams pipe friction head loss, Total Dynamic Head (TDH), kWp solar pump sizing, and emitter uniformity.
+3. **`simulate_soil_carbon_monte_carlo`** — Verra VM0042 organic carbon accumulation confidence bands (`P10 / P50 / P90`).
+4. **`simulate_mandi_arbitrage_monte_carlo`** — 200-path stochastic APMC price simulation with 70% WHR hold vs. collar exit timing.
+5. **`simulate_regenerative_soil_transition`** — 4-year chemical input tapering vs. bio-NPK profitability across cluster soil pH bands.
+6. **`simulate_regional_value_chain_rupee`** — Traditional chain (`~38%`) vs. RICE Direct (`~68%`) consumer rupee breakdown across all **24 regional clusters** (`ALL_PLOT_HUBS` spanning **15 ICAR agro-climatic zones**).
 
-### Handlebars `require.extensions` Warning
+### 4. AP AI Living Labs (RTGS) & Sovereign Voice/AI (`src/lib/ap-living-labs.ts`)
+- Integrates all **28 published AP RTGS APIs** (`25` open-access + `3` restricted Data Clean Room endpoints, `343` fields across `AWARE`, `RWSOne`, and `PGRS`) and Data Lake v1 OAuth2 token lifecycle (`/api/ap-living-labs`).
+- Supports sovereign regional inference (`/api/ap-living-labs/inference`), speech-to-text (`/api/ai/transcribe`), Push-to-Talk Voice Agronomist (`src/hooks/use-sovereign-voice.ts`), and full-site AI navigation (`/api/ai/navigate`, `/api/chat`).
 
-A warning like `require.extensions is not supported by webpack. Use a loader instead.` may appear during the build, originating from the `handlebars` package (a dependency of `dotprompt`, which is used by Genkit). This is an issue within the Handlebars library's compatibility with modern webpack bundling. This warning also does not currently prevent a successful build.
+### 5. Game Theory & OpenEnv Reinforcement Learning
+- **Stackelberg Anti-Glut Cluster Engine** (`src/lib/game-theory-engine.ts` · `/api/game-theory/equilibrium`): Quantifies Price of Anarchy, synchronized cobweb crashes, Herfindahl concentration, and B2B forward collar protection across multi-farmer blocks.
+- **OpenEnv Farm RL MDP** (`src/lib/openenv-farm.ts` · `/api/openenv/farm`): Stateful 12-tick crop season MDP supporting manual decisions or Groq LLM tool-agent steps under stochastic monsoon, drought, blight, and mandi-glut shocks.
+
+---
+
+## Tech Stack
+
+- **Framework**: Next.js `15.5` (App Router), React `18`, TypeScript `5`
+- **Styling & UI**: Tailwind CSS `3.4`, Radix UI primitives, Lucide Icons, `Noto Sans` (Telugu, Devanagari, Tamil, Kannada) + `Plus Jakarta Sans` + `JetBrains Mono`
+- **Data Viz & Maps**: Recharts `2.15`, Leaflet `1.9`, `@vis.gl/react-google-maps`
+- **AI & Agents**: Vercel AI SDK `v7` (`@ai-sdk/groq`, `@ai-sdk/mcp`, `@ai-sdk/react`), `@assistant-ui/react`, Firebase Genkit (`@genkit-ai/googleai`, `@genkit-ai/next`), AP Sovereign Inference (`sarvam-30b`, `google/gemma-4-31B-it`, `Qwen3-ASR-1.7B`)
+- **Database & Auth**: Supabase Postgres (`src/lib/supabase-rice.ts`, `src/lib/supabase-auth-server.ts`) + IndexedDB client offline outbox
+
+---
+
+## Environment Variables
+
+Configure only the keys needed for the integrations you run locally or in deployment (never commit `.env`):
+
+| Variable | Purpose |
+| :--- | :--- |
+| `GROQ_API_KEY` | AI copilot navigation (`/api/chat`, `/api/ai/navigate`) and OpenEnv LLM agent steps |
+| `GEMINI_API_KEY` | Genkit flows & multimodal leaf/document analysis |
+| `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Live Khata ledger, FPO pilots, cold chamber state, and multi-country OTP/OAuth |
+| `DATA_GOV_API_KEY` / `DATA_GOV_IN_API_KEY` | Live pan-India AGMARKNET daily APMC mandi arrivals & modal prices |
+| `GOOGLE_MAPS_API_KEY` / `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Satellite/places/routes/weather endpoints under `/api/google-maps/*` |
+| `OPENWEATHER_API_KEY` | Supplementary localized weather telemetry (`/api/openweather`) |
+| `AP_LIVING_LABS_API_KEY`, `AP_LIVING_LABS_INFERENCE_KEY`, `AP_LIVING_LABS_USERNAME`, `AP_LIVING_LABS_PASSWORD` | AP RTGS Data Lake v1 OAuth2 bearer access and Sovereign model gateway |
+| `RICE_MCP_PRO_KEYS`, `RICE_AUTH_SECRET`, `FOUNDER_LAB_PASSKEY` | Pro-tier MCP gating, signed receipts, and `/founder-lab` unlock |
+| `RICE_WEBHOOK_URL`, `WHATSAPP_VERIFY_TOKEN` | Outbound WhatsApp morning brief dispatch and webhook verification |
+
+---
+
+## Getting Started & Verification
+
+1. **Install dependencies**
+   ```bash
+   npm install
+   ```
+
+2. **Start development server** (runs on `http://localhost:9002` with Turbopack)
+   ```bash
+   npm run dev
+   ```
+
+3. **Run automated checks** (`13` unit tests covering India GeoJSON, PWA manifest/SW, pathology CIB&RC compliance, API routes, 70-tool MCP registry, AP Data Lake v1 contracts, OpenEnv RL bounds, 6 simulators, and Field PWA utilities)
+   ```bash
+   npm test
+   npm run typecheck
+   npm run build
+   ```
+
+4. **Run production build locally**
+   ```bash
+   npm run start
+   ```
+
+---
+
+## Build Notes
+
+- `npm run build` compiles cleanly with two non-blocking upstream library warnings from `@genkit-ai/core` / `dotprompt`: an optional `@opentelemetry/exporter-jaeger` lookup and a webpack `require.extensions` notice from `handlebars`. Both are expected and do not affect static generation or API runtime behavior.
