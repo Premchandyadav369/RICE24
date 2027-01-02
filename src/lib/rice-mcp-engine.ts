@@ -35,6 +35,8 @@ import {
   simulateColdChainThermal,
   simulateDripHydraulicsSolar,
   simulateMandiArbitrageMonteCarlo,
+  simulateRegenerativeTransition,
+  simulateRegionalValueChainRupee,
   simulateSoilCarbonMonteCarlo,
 } from '@/lib/rice-simulations-engine';
 
@@ -551,6 +553,20 @@ export const RICE_MCP_TOOLS: McpToolDescriptor[] = [
     category: 'Mandi & Post-Harvest',
     description: 'Runs a 200-path Ornstein-Uhlenbeck stochastic 30-day mandi price frontier comparing Day-0 spot dump vs cold-hold optimal release vs B2B Collar floor & VaR95.',
     parameters: ['crop', 'lot_quintals', 'spot_price_per_q', 'volatility_pct', 'seed'],
+    interactiveInStudio: true,
+  },
+  {
+    name: 'simulate_regenerative_soil_transition',
+    category: 'Soil & Nutrition',
+    description: 'Simulates a 4-year district-aware regenerative transition tracking Soil Organic Carbon %, synthetic NPK drop, Farmer Profit Index, and Albrecht-Ingham 6-axis Soil Biology Index.',
+    parameters: ['hub_name', 'state', 'crop', 'soil_ph', 'initial_soc_pct', 'bio_npk_pct', 'drip_adoption_pct'],
+    interactiveInStudio: true,
+  },
+  {
+    name: 'simulate_regional_value_chain_rupee',
+    category: 'Mandi & Post-Harvest',
+    description: 'Simulates district- and crop-specific consumer ₹100 value-chain share (Farmer Net %, Spoilage %, Middlemen %, Cold Logistics %) and ICAR-CIPHET cold-hold loss drop.',
+    parameters: ['hub_name', 'crop', 'modal_price_per_q', 'cold_access_pct'],
     interactiveInStudio: true,
   },
 ];
@@ -5132,6 +5148,69 @@ export async function callUpstreamOrServerless(
           rationale: sim.recommendedAction,
         },
         limitations: ['Assumes 10 km solar cold chamber access at ₹3.1/q/day.'],
+        warnings: [],
+      };
+      break;
+    }
+    case 'simulate_regenerative_soil_transition': {
+      const sim = simulateRegenerativeTransition({
+        hubName: String(args.hub_name ?? args.hubName ?? 'Palamaner (HQ Proving Ground)'),
+        state: String(args.state || 'Andhra Pradesh'),
+        crop: String(args.crop || 'Tomato (Hybrid)'),
+        soilPh: finiteNumber(args.soil_ph ?? args.soilPh, 6.6),
+        initialSocPct: finiteNumber(args.initial_soc_pct ?? args.initialSocPct, 0.42),
+        bioNpkPct: finiteNumber(args.bio_npk_pct ?? args.bioNpkPct, 85),
+        dripAdoptionPct: finiteNumber(args.drip_adoption_pct ?? args.dripAdoptionPct, 90),
+      });
+      envelope = {
+        tool,
+        status: 'ok',
+        data: sim as unknown as Record<string, unknown>,
+        provenance: {
+          source: 'RICE s4ag 4-Year Regenerative & Albrecht-Ingham Soil Biology Engine',
+          source_urls: [],
+          data_mode: 'curated_reference',
+          retrieved_at: nowIso(),
+          geographic_coverage: `${sim.hubName}, ${sim.state}`,
+          freshness: 'District-calibrated biological transition model',
+          attribution: 'Albrecht base saturation + Elaine Ingham soil food-web biological indices.',
+        },
+        confidence: {
+          level: 'high',
+          score: 0.89,
+          rationale: `SOC projected from ${sim.initialSocPct}% to ${sim.targetSocYr4Pct}% by Year 4 with Profit Index ${sim.year4ProfitIndex}.`,
+        },
+        limitations: ['Annual biological ramp assumes continuous Bio-NPK and drip/mulch adherence.'],
+        warnings: [],
+      };
+      break;
+    }
+    case 'simulate_regional_value_chain_rupee': {
+      const sim = simulateRegionalValueChainRupee({
+        hubName: String(args.hub_name ?? args.hubName ?? 'Palamaner (HQ Proving Ground)'),
+        crop: String(args.crop || 'Tomato (Hybrid)'),
+        modalPricePerQ: finiteNumber(args.modal_price_per_q ?? args.modalPricePerQ, 3120),
+        coldAccessPct: finiteNumber(args.cold_access_pct ?? args.coldAccessPct, 92),
+      });
+      envelope = {
+        tool,
+        status: 'ok',
+        data: sim as unknown as Record<string, unknown>,
+        provenance: {
+          source: 'RICE ICAR-CIPHET Post-Harvest Loss & Value-Chain Rupee Engine',
+          source_urls: [],
+          data_mode: 'curated_reference',
+          retrieved_at: nowIso(),
+          geographic_coverage: sim.hubName,
+          freshness: 'Regional perishable/grain value-share simulator',
+          attribution: 'ICAR-CIPHET harvest/post-harvest loss benchmarks + RICE T+0 direct buyer rails.',
+        },
+        confidence: {
+          level: 'high',
+          score: 0.9,
+          rationale: `Farmer share lifts from ${sim.traditionalFarmerSharePct}% (Traditional) to ${sim.riceFarmerSharePct}% (RICE Direct) for ${sim.categoryLabel}.`,
+        },
+        limitations: ['Realized buyer premium depends on pre-dispatch Brix/defect assay pass.'],
         warnings: [],
       };
       break;

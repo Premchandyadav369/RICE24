@@ -119,7 +119,7 @@ export default function CommandPalette() {
         id: 'page-rice-mcp',
         label: 'RICE MCP Studio & JSON-RPC Gateway',
         category: 'Section' as const,
-        detail: '68 MCP tools (30 Free Community + 38 Pro incl. 4 Multi-Physics Simulators, PlantVillage + IP102, IoT VPD/VRA, EUDR, Parametric & SVG Plotters), AgriBench 15/15 (/mcp)',
+        detail: '70 MCP tools (30 Free Community + 40 Pro incl. 6 Multi-Physics & Bio Simulators, PlantVillage + IP102, IoT VPD/VRA, EUDR, Parametric & SVG Plotters), AgriBench 15/15 (/mcp)',
         action: () => {
           window.location.href = '/mcp';
           setOpen(false);

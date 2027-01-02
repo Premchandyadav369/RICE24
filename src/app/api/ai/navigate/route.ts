@@ -30,7 +30,7 @@ ROUTES:
   * appPersona="fpo" tabs: "sowing" (Anti-Glut Cluster Lock), "pool" (Bulk Urea/DAP/Bio-Kit Indent), "fleet" (Solar Cold Grid & Shared EV Reefer), "dividend" (NPCI DBT Audit & Carbon MRV), "members" (Farmer Onboarding & QR Passports)
   * appPersona="b2b" tabs: "rfq" (Corporate Buyer RFQ & E-Way Assay T+0 UPI), "trace" (APEDA Farm-to-Port QR & QC Seal), "logistics" (Reefer Tracking), "esg" (Scope 3 Carbon & Solar Audit), "settlement" (Vertical SaaS + Embedded Fintech Take-Rate 3.4x-4x)
 - "/digital-twin" : 6-Reality Farm Land Digital Twin simulator.
-- "/mcp" : Open-Core RICE MCP Studio (68 tools, 15/15 AgriBench, uvx rice-mcp, 30 Free Community + 38 Pro tools incl. 4 Multi-Physics Simulators).
+- "/mcp" : Open-Core RICE MCP Studio (70 tools, 15/15 AgriBench, uvx rice-mcp, 30 Free Community + 40 Pro tools incl. 6 Multi-Physics & Bio Simulators).
 - "/investors" : Institutional Investor Data Room, TAM/SAM/SOM, ARR modeler, Moats & Architecture.
 - "/investors#game-theory" : Interactive Multi-Variable Anti-Glut Game Theory & QUBO Simulator.
 
@@ -124,10 +124,10 @@ function buildDeterministicFallback(query: string, lang: AppLang): {
   if (/(mcp|agent|tool|claude|cursor|open.?source|github|agribench)/.test(q)) {
     return {
       answer: isTe
-        ? '68 అగ్రి-టూల్స్ మరియు 15/15 AgriBench కలిగి ఉన్న RICE MCP స్టూడియోలో నేరుగా JSON-RPC టూల్స్ పరీక్షించవచ్చు.'
-        : 'Inspect and run all 68 agricultural tools (`uvx rice-mcp`, 30 Free + 38 Pro incl. 4 Multi-Physics Simulators, 15/15 AgriBench) live inside RICE MCP Studio.',
+        ? '70 అగ్రి-టూల్స్ మరియు 15/15 AgriBench కలిగి ఉన్న RICE MCP స్టూడియోలో నేరుగా JSON-RPC టూల్స్ పరీక్షించవచ్చు.'
+        : 'Inspect and run all 70 agricultural tools (`uvx rice-mcp`, 30 Free + 40 Pro incl. 6 Multi-Physics & Bio Simulators, 15/15 AgriBench) live inside RICE MCP Studio.',
       actions: [
-        { label: 'Open RICE MCP Studio (68)', labelTe: 'MCP స్టూడియో తెరవండి', href: '/mcp' },
+        { label: 'Open RICE MCP Studio (70)', labelTe: 'MCP స్టూడియో తెరవండి', href: '/mcp' },
         { label: 'Physics & Monte Carlo Sims', labelTe: 'ఫిజిక్స్ & మాంటె కార్లో', href: '/#platform', workspaceTab: 'physics-sims' },
         { label: 'AP Living Labs (22 Data Lake Routes)', labelTe: 'AP లివింగ్ ల్యాబ్స్', href: '/#platform', workspaceTab: 'ap-living-labs' },
       ],

@@ -440,3 +440,363 @@ export function simulateMandiArbitrageMonteCarlo(params: {
     horizonCurve,
   };
 }
+
+export interface RegenerativeTransitionResult {
+  hubName: string;
+  state: string;
+  crop: string;
+  soilPh: number;
+  initialSocPct: number;
+  targetSocYr4Pct: number;
+  bioNpkPct: number;
+  dripAdoptionPct: number;
+  year4ProfitIndex: number;
+  year4ChemicalPct: number;
+  organicCostAllocation: Array<{ name: string; value: number; color: string }>;
+  conventionalCostAllocation: Array<{ name: string; value: number; color: string }>;
+  transitionCurve: Array<{
+    year: string;
+    soilOcPct: number;
+    chemicalPct: number;
+    profitIndex: number;
+  }>;
+  soilBiologyRadar: Array<{
+    metric: string;
+    conventional: number;
+    riceBio: number;
+  }>;
+}
+
+export function simulateRegenerativeTransition(params: {
+  hubName?: string;
+  state?: string;
+  crop?: string;
+  soilPh?: number;
+  initialSocPct?: number;
+  bioNpkPct?: number;
+  dripAdoptionPct?: number;
+}): RegenerativeTransitionResult {
+  const hubName = String(params.hubName || 'Palamaner (HQ Proving Ground)').trim();
+  const state = String(params.state || 'Andhra Pradesh').trim();
+  const crop = String(params.crop || 'Tomato (Hybrid)').trim();
+  const soilPh = clamp(Number(params.soilPh ?? 6.6), 4.5, 9.2);
+  const initialSocPct = clamp(Number(params.initialSocPct ?? 0.42), 0.18, 1.5);
+  const bioNpkPct = clamp(Number(params.bioNpkPct ?? 85), 20, 100);
+  const dripAdoptionPct = clamp(Number(params.dripAdoptionPct ?? 90), 20, 100);
+
+  const phPenaltyFactor = Math.abs(soilPh - 6.6) > 1.2 ? 0.88 : 1.0;
+  const bioBoost = (bioNpkPct / 100) * 0.68 + (dripAdoptionPct / 100) * 0.32;
+
+  const transitionCurve = [0, 1, 2, 3, 4].map((yr) => {
+    const progress = yr === 0 ? 0 : Math.pow(yr / 4, 0.82);
+    const soc = Number((initialSocPct + progress * 0.52 * bioBoost * phPenaltyFactor).toFixed(2));
+    const chem = Math.max(4, Math.round(100 - progress * (bioNpkPct * 0.94)));
+    const profit = Math.round(100 + progress * (38 * bioBoost + 18 * (dripAdoptionPct / 100)));
+    return {
+      year: yr === 0 ? 'Baseline' : `Year ${yr}`,
+      soilOcPct: soc,
+      chemicalPct: chem,
+      profitIndex: profit,
+    };
+  });
+
+  const phBalanceScore = Math.round(Math.max(45, 94 - Math.abs(soilPh - 6.5) * 14));
+  const soilBiologyRadar = [
+    { metric: 'Organic Carbon', conventional: Math.round(initialSocPct * 92), riceBio: Math.min(96, Math.round(transitionCurve[4].soilOcPct * 95)) },
+    { metric: 'Mycorrhizae', conventional: 28, riceBio: Math.round(48 + bioNpkPct * 0.42) },
+    { metric: 'Water Holding', conventional: 44, riceBio: Math.round(52 + dripAdoptionPct * 0.36) },
+    { metric: 'N-Fixation', conventional: 34, riceBio: Math.round(45 + bioNpkPct * 0.41) },
+    { metric: 'pH Stability', conventional: Math.max(38, phBalanceScore - 26), riceBio: phBalanceScore },
+    { metric: 'Earthworm Bio', conventional: 22, riceBio: Math.round(44 + bioNpkPct * 0.48) },
+  ];
+
+  const jeevPct = Math.round(20 + (bioNpkPct / 100) * 10);
+  const dripPct = Math.round(16 + (dripAdoptionPct / 100) * 8);
+  const seedPct = 20;
+  const gradPct = 16;
+  const ipmPct = Math.max(8, 100 - jeevPct - dripPct - seedPct - gradPct);
+
+  return {
+    hubName,
+    state,
+    crop,
+    soilPh,
+    initialSocPct,
+    targetSocYr4Pct: transitionCurve[4].soilOcPct,
+    bioNpkPct,
+    dripAdoptionPct,
+    year4ProfitIndex: transitionCurve[4].profitIndex,
+    year4ChemicalPct: transitionCurve[4].chemicalPct,
+    organicCostAllocation: [
+      { name: 'Vermicompost & Jeevamrutham', value: jeevPct, color: '#0F5132' },
+      { name: 'Drip & Mulch', value: dripPct, color: '#0284C7' },
+      { name: 'Certified Heirloom Seeds', value: seedPct, color: '#10B981' },
+      { name: 'Harvesting & Grading', value: gradPct, color: '#38BDF8' },
+      { name: 'Bio-IPM & Traps', value: ipmPct, color: '#D97706' },
+    ],
+    conventionalCostAllocation: [
+      { name: 'Synthetic Urea & DAP', value: 42, color: '#DC2626' },
+      { name: 'Chemical Pesticides', value: 31, color: '#EA580C' },
+      { name: 'Flood Water & Power', value: 15, color: '#64748B' },
+      { name: 'Hybrid Seeds', value: 12, color: '#94A3B8' },
+    ],
+    transitionCurve,
+    soilBiologyRadar,
+  };
+}
+
+export interface RegionalValueChainRupeeResult {
+  hubName: string;
+  crop: string;
+  categoryLabel: 'Horticulture Perishable' | 'Spice / Cash Crop' | 'MSP Cereal / Oilseed';
+  modalPricePerQ: number;
+  farmgateBeforePerQ: number;
+  riceDirectNetPerQ: number;
+  traditionalFarmerSharePct: number;
+  riceFarmerSharePct: number;
+  spoilageBenchmarkRows: Array<{
+    crop: string;
+    traditionalLoss: number;
+    riceColdStore: number;
+  }>;
+  valueChainSplit: Array<{
+    channel: string;
+    farmerShare: number;
+    spoilageLoss: number;
+    middlemen: number;
+    logistics: number;
+  }>;
+}
+
+export function simulateRegionalValueChainRupee(params: {
+  hubName?: string;
+  crop?: string;
+  modalPricePerQ?: number;
+  coldAccessPct?: number;
+}): RegionalValueChainRupeeResult {
+  const hubName = String(params.hubName || 'Palamaner (HQ Proving Ground)').trim();
+  const crop = String(params.crop || 'Tomato (Hybrid)').trim();
+  const modalPricePerQ = clamp(Number(params.modalPricePerQ ?? 3120), 600, 250000);
+  const coldAccessPct = clamp(Number(params.coldAccessPct ?? 92), 20, 100);
+  const lc = crop.toLowerCase();
+
+  const isGrainOrOilseed = /paddy|rice|wheat|soy|groundnut|maize|mustard|sugarcane/.test(lc);
+  const isSpiceOrPlantation = /chilli|turmeric|cardamom|pepper|coffee|ginger|cotton|coconut|tea/.test(lc);
+  const categoryLabel: RegionalValueChainRupeeResult['categoryLabel'] = isGrainOrOilseed
+    ? 'MSP Cereal / Oilseed'
+    : isSpiceOrPlantation
+    ? 'Spice / Cash Crop'
+    : 'Horticulture Perishable';
+
+  const tradFarmerShare = isGrainOrOilseed ? 61 : isSpiceOrPlantation ? 52 : 38;
+  const tradSpoil = isGrainOrOilseed ? 6 : isSpiceOrPlantation ? 10 : 20;
+  const tradLogistics = 16;
+  const tradMiddlemen = Math.max(8, 100 - tradFarmerShare - tradSpoil - tradLogistics);
+
+  const riceSpoil = Math.max(2, Math.round(tradSpoil * (1 - 0.78 * (coldAccessPct / 100))));
+  const riceMiddlemen = 9;
+  const riceLogistics = isGrainOrOilseed ? 10 : 18;
+  const riceFarmerShare = Math.min(82, 100 - riceSpoil - riceMiddlemen - riceLogistics);
+
+  const farmgateBeforePerQ = Math.round(modalPricePerQ * (isGrainOrOilseed ? 0.89 : isSpiceOrOilseed(lc) ? 0.85 : 0.79));
+  const riceDirectNetPerQ = Math.round(modalPricePerQ * (isGrainOrOilseed ? 1.04 : 1.09 * (0.94 + 0.06 * (coldAccessPct / 100))));
+
+  const activeLossRow = {
+    crop: crop.split(' ')[0].slice(0, 14),
+    traditionalLoss: isGrainOrOilseed ? 7 : isSpiceOrPlantation ? 13 : 24,
+    riceColdStore: isGrainOrOilseed ? 2 : riceSpoil,
+  };
+
+  const spoilageBenchmarkRows = [
+    activeLossRow,
+    { crop: 'Tomato', traditionalLoss: 24, riceColdStore: 4 },
+    { crop: 'Mango', traditionalLoss: 21, riceColdStore: 5 },
+    { crop: 'Onion', traditionalLoss: 19, riceColdStore: 4 },
+    { crop: 'Chilli', traditionalLoss: 14, riceColdStore: 3 },
+  ].filter((row, idx, arr) => arr.findIndex((r) => r.crop.toLowerCase() === row.crop.toLowerCase()) === idx).slice(0, 5);
+
+  return {
+    hubName,
+    crop,
+    categoryLabel,
+    modalPricePerQ,
+    farmgateBeforePerQ,
+    riceDirectNetPerQ,
+    traditionalFarmerSharePct: tradFarmerShare,
+    riceFarmerSharePct: riceFarmerShare,
+    spoilageBenchmarkRows,
+    valueChainSplit: [
+      {
+        channel: 'Traditional Chain',
+        farmerShare: tradFarmerShare,
+        spoilageLoss: tradSpoil,
+        middlemen: tradMiddlemen,
+        logistics: tradLogistics,
+      },
+      {
+        channel: 'RICE Direct Loop',
+        farmerShare: riceFarmerShare,
+        spoilageLoss: riceSpoil,
+        middlemen: riceMiddlemen,
+        logistics: riceLogistics,
+      },
+    ],
+  };
+}
+
+function isSpiceOrOilseed(lc: string): boolean {
+  return /chilli|turmeric|cardamom|pepper|coffee|ginger|cotton|groundnut|soy/.test(lc);
+}
+
+export interface RegionalAnalyticsBundle {
+  hubName: string;
+  state: string;
+  zoneLabel: string;
+  cropMixPie: Array<{ name: string; value: number; color: string }>;
+  annualHydrology: Array<{ month: string; rainMm: number; etcMm: number }>;
+  pricePairLabels: { primaryLabel: string; secondaryLabel: string };
+  priceSeasonality: Array<{ month: string; primary: number; secondary: number }>;
+  mandiReferenceBars: Array<{ district: string; farmgate: number; riceNet: number }>;
+}
+
+export function buildRegionalAnalyticsBundle(params: {
+  hubName?: string;
+  state?: string;
+  crop?: string;
+  modalPricePerQ?: number;
+  rain5dMm?: number;
+  et0MmDay?: number;
+}): RegionalAnalyticsBundle {
+  const hubName = String(params.hubName || 'Palamaner (HQ Proving Ground)').trim();
+  const state = String(params.state || 'Andhra Pradesh').trim();
+  const crop = String(params.crop || 'Tomato (Hybrid)').trim();
+  const modal = clamp(Number(params.modalPricePerQ ?? 3120), 600, 250000);
+  const et0Base = clamp(Number(params.et0MmDay ?? 4.3), 2.5, 6.8);
+
+  const stLower = state.toLowerCase();
+  const hubLower = hubName.toLowerCase();
+
+  let zoneLabel = 'Southern Plateau & Hills (NE + SW Monsoon)';
+  let monthlyRainShape = [12, 8, 14, 28, 64, 78, 104, 122, 148, 168, 112, 34];
+  let cropMixPie = [
+    { name: crop, value: 34, color: '#0F5132' },
+    { name: 'Mango Orchards', value: 24, color: '#10B981' },
+    { name: 'Groundnut', value: 18, color: '#0284C7' },
+    { name: 'Paddy', value: 14, color: '#38BDF8' },
+    { name: 'Ragi & Pulses', value: 10, color: '#D97706' },
+  ];
+  let secondaryLabel = 'Groundnut (₹/q)';
+  let secondaryBase = 6450;
+
+  if (/tamil nadu/.test(stLower)) {
+    zoneLabel = 'East Coast Plains (NE Monsoon Oct–Dec Peak)';
+    monthlyRainShape = [18, 12, 16, 32, 54, 48, 64, 88, 112, 198, 224, 96];
+    cropMixPie = [
+      { name: crop, value: 36, color: '#0F5132' },
+      { name: 'Samba Paddy', value: 24, color: '#10B981' },
+      { name: 'Banana & Coconut', value: 18, color: '#0284C7' },
+      { name: 'Turmeric / Pulses', value: 12, color: '#38BDF8' },
+      { name: 'Groundnut', value: 10, color: '#D97706' },
+    ];
+    secondaryLabel = 'Paddy MSP (₹/q)';
+    secondaryBase = 2369;
+  } else if (/kerala|wayanad|idukki|chikmagalur|assam|west bengal|jorhat|siliguri/.test(stLower + ' ' + hubLower)) {
+    zoneLabel = 'Humid High-Rainfall Western Ghats / Eastern Himalayan';
+    monthlyRainShape = [16, 22, 46, 98, 184, 420, 560, 440, 290, 210, 92, 28];
+    cropMixPie = [
+      { name: crop, value: 38, color: '#0F5132' },
+      { name: 'Pepper & Cardamom', value: 23, color: '#10B981' },
+      { name: 'Coffee / Tea', value: 18, color: '#0284C7' },
+      { name: 'Ginger & Turmeric', value: 12, color: '#38BDF8' },
+      { name: 'Areca / Banana', value: 9, color: '#D97706' },
+    ];
+    secondaryLabel = 'Ginger / Spice (₹/q)';
+    secondaryBase = 6800;
+  } else if (/punjab|haryana/.test(stLower)) {
+    zoneLabel = 'Trans-Gangetic Alluvial Belt (Wheat–Basmati Rotation)';
+    monthlyRainShape = [28, 32, 24, 14, 22, 68, 195, 182, 96, 18, 8, 16];
+    cropMixPie = [
+      { name: crop, value: 42, color: '#0F5132' },
+      { name: 'Basmati / Wheat', value: 28, color: '#10B981' },
+      { name: 'Maize & Cotton', value: 14, color: '#0284C7' },
+      { name: 'Mustard Oilseed', value: 10, color: '#38BDF8' },
+      { name: 'Fodder / Pulses', value: 6, color: '#D97706' },
+    ];
+    secondaryLabel = 'Wheat MSP (₹/q)';
+    secondaryBase = 2425;
+  } else if (/maharashtra|madhya pradesh|gujarat|telangana/.test(stLower)) {
+    zoneLabel = 'Western / Central Vertisol & SW Monsoon Corridor';
+    monthlyRainShape = [6, 5, 8, 12, 24, 148, 245, 228, 164, 58, 18, 8];
+    cropMixPie = [
+      { name: crop, value: 35, color: '#0F5132' },
+      { name: 'Cotton / Soybean', value: 25, color: '#10B981' },
+      { name: 'Turmeric / Onion', value: 18, color: '#0284C7' },
+      { name: 'Chana / Pulses', value: 13, color: '#38BDF8' },
+      { name: 'Horticulture', value: 9, color: '#D97706' },
+    ];
+    secondaryLabel = /maharashtra/.test(stLower) ? 'Soybean (₹/q)' : 'Cotton MSP (₹/q)';
+    secondaryBase = /maharashtra/.test(stLower) ? 4892 : 7521;
+  } else if (/anantapur|karnataka/.test(stLower + ' ' + hubLower)) {
+    zoneLabel = 'Scarce-Rainfall / Deccan Laterite Dryland';
+    monthlyRainShape = [5, 4, 9, 24, 58, 66, 74, 88, 134, 118, 42, 12];
+    cropMixPie = [
+      { name: crop, value: 33, color: '#0F5132' },
+      { name: 'Groundnut / Millets', value: 26, color: '#10B981' },
+      { name: 'Tomato / Potato', value: 19, color: '#0284C7' },
+      { name: 'Redgram / Pulses', value: 13, color: '#38BDF8' },
+      { name: 'Mango / Silk', value: 9, color: '#D97706' },
+    ];
+    secondaryLabel = 'Groundnut (₹/q)';
+    secondaryBase = 6450;
+  } else if (/guntur/.test(hubLower)) {
+    zoneLabel = 'Krishna–Godavari Delta & Black Soil Corridor';
+    cropMixPie = [
+      { name: crop, value: 38, color: '#0F5132' },
+      { name: 'Paddy', value: 26, color: '#10B981' },
+      { name: 'Cotton', value: 16, color: '#0284C7' },
+      { name: 'Blackgram & Maize', value: 12, color: '#38BDF8' },
+      { name: 'Turmeric / Banana', value: 8, color: '#D97706' },
+    ];
+    secondaryLabel = 'Cotton (₹/q)';
+    secondaryBase = 7521;
+  }
+
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const annualHydrology = months.map((m, idx) => {
+    const seasonalScalar = 0.72 + 0.45 * Math.sin(((idx - 1) / 11) * Math.PI);
+    return {
+      month: m,
+      rainMm: monthlyRainShape[idx],
+      etcMm: Math.round(et0Base * 30 * seasonalScalar),
+    };
+  });
+
+  const priceSeasonality = months.map((m, idx) => {
+    const seasonalWave = 1 + 0.24 * Math.sin(((idx - 3) / 12) * 2 * Math.PI);
+    const secWave = 1 + 0.08 * Math.cos(((idx - 1) / 12) * 2 * Math.PI);
+    return {
+      month: m,
+      primary: Math.round(modal * seasonalWave),
+      secondary: Math.round(secondaryBase * secWave),
+    };
+  });
+
+  const shortHub = hubName.split(',')[0].trim();
+  const mandiReferenceBars = [
+    { district: shortHub, farmgate: Math.round(modal * 0.82), riceNet: Math.round(modal * 1.04) },
+    { district: `${state.slice(0, 2).toUpperCase()} Hub-2`, farmgate: Math.round(modal * 0.85), riceNet: Math.round(modal * 1.07) },
+    { district: 'State APMC Avg', farmgate: Math.round(modal * 0.8), riceNet: Math.round(modal) },
+    { district: 'B2B Direct', farmgate: Math.round(modal * 0.94), riceNet: Math.round(modal * 1.15) },
+  ];
+
+  return {
+    hubName,
+    state,
+    zoneLabel,
+    cropMixPie,
+    annualHydrology,
+    pricePairLabels: { primaryLabel: `${crop} (₹/q)`, secondaryLabel },
+    priceSeasonality,
+    mandiReferenceBars,
+  };
+}

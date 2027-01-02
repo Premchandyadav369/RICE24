@@ -364,7 +364,7 @@ const WORKSPACE_EXPLAINERS: Record<TabKey, ModuleExplainStripProps> = {
     decisionSolved: 'Models Cold-Room heat pulldown & PCM blackout hold, Drip Solar TDH sizing, VM0042 Carbon Monte Carlo, and 200-path Mandi price frontiers.',
     howItWorks: 'Runs deterministic thermodynamic, Hazen-Williams hydraulic, IPCC/Verra Monte Carlo, and Ornstein-Uhlenbeck simulations via /api/simulations/run and RICE MCP.',
     formula: 'Q = m·Cp·ΔT + Resp | TDH = Depth + H_op + hf | 120-run P10/P50/P90 | 200-path VaR95',
-    dataSource: 'RICE Multi-Physics Engines (/api/simulations/run & RICE MCP 68 Tools)',
+    dataSource: 'RICE Multi-Physics Engines (/api/simulations/run & RICE MCP 70 Tools)',
     dataMode: 'Simulation Model',
   },
 };
@@ -436,7 +436,7 @@ export default function PlatformShowcase() {
     { id: 'voice', domain: 'finance-ops', label: isTe ? 'తెలుగు వాయిస్ & పాస్‌పోర్ట్' : 'Voice, WhatsApp & Passport', icon: Languages, url: 'vernacular-passport' },
 
     { id: 'living-labs', domain: 'intelligence', label: isTe ? 'AP లివింగ్ ల్యాబ్స్ (28)' : 'AP Living Labs (28)', icon: Landmark, url: 'ap-living-labs' },
-    { id: 'physics-sims', domain: 'intelligence', label: isTe ? 'ఫిజిక్స్ & మాంటె కార్లో (4)' : 'Physics & Monte Carlo (4)', icon: FlaskConical, url: 'physics-simulators' },
+    { id: 'physics-sims', domain: 'intelligence', label: isTe ? 'ఫిజిక్స్ & మాంటె కార్లో (6)' : 'Physics & Bio Sims (6)', icon: FlaskConical, url: 'physics-simulators' },
     { id: 'ontology', domain: 'intelligence', label: isTe ? 'పంట టైమ్‌లైన్ & NASA' : 'Farm Timeline & NASA', icon: Network, url: 'ontology-nasa' },
     { id: 'warroom', domain: 'intelligence', label: isTe ? 'క్లస్టర్ పంట ప్రణాళిక' : 'Cluster Crop Planning', icon: Cpu, url: 'foundry-yc-warroom' },
     { id: 'intel', domain: 'intelligence', label: isTe ? 'GDD & MSP ధరలు' : 'All-India GDD & MSP', icon: Radar, url: 'regional-intel' },

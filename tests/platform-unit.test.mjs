@@ -122,7 +122,7 @@ test('All 30 marquee brand assets exist and no dead href="#" links remain', () =
   }
 });
 
-test('MCP 68-tool tier consistency & llms.txt alignment', () => {
+test('MCP 70-tool tier consistency & llms.txt alignment', () => {
   const engineSrc = fs.readFileSync(path.join(ROOT, 'src/lib/rice-mcp-engine.ts'), 'utf8');
   const tiersSrc = fs.readFileSync(path.join(ROOT, 'src/lib/mcp-tiers.ts'), 'utf8');
   const freeTools = [...tiersSrc.matchAll(/^\s+'([a-z0-9_]+)'/gm)].map((m) => m[1]);
@@ -132,8 +132,8 @@ test('MCP 68-tool tier consistency & llms.txt alignment', () => {
   }
   const llmsTxt = fs.readFileSync(path.join(ROOT, 'public/llms.txt'), 'utf8');
   assert.match(llmsTxt, /30 Free Community MCP Tools/);
-  assert.match(llmsTxt, /38 Commercial Pro Tools/);
-  assert.match(llmsTxt, /68 Tools/);
+  assert.match(llmsTxt, /40 Commercial Pro Tools/);
+  assert.match(llmsTxt, /70 Tools/);
 });
 
 test('Morning WhatsApp Brief API & Data Lake authExpired handling exist', () => {
@@ -208,7 +208,7 @@ test('OpenEnv RL MDP reward shaping, bounded yield & valid Groq model IDs', () =
   assert.match(openEnvRoute, /llama-3\.3-70b-versatile/);
 });
 
-test('Multi-Physics & Stochastic Monte Carlo Simulators registered in REST + MCP', () => {
+test('Multi-Physics & Regional Bio-Economic Simulators (6 tools) + Pan-India Analytics', () => {
   const simApi = path.join(ROOT, 'src/app/api/simulations/run/route.ts');
   assert.equal(fs.existsSync(simApi), true, 'Missing /api/simulations/run route');
   const engineSrc = fs.readFileSync(path.join(ROOT, 'src/lib/rice-mcp-engine.ts'), 'utf8');
@@ -217,8 +217,13 @@ test('Multi-Physics & Stochastic Monte Carlo Simulators registered in REST + MCP
     'simulate_drip_hydraulics_solar',
     'simulate_soil_carbon_monte_carlo',
     'simulate_mandi_arbitrage_monte_carlo',
+    'simulate_regenerative_soil_transition',
+    'simulate_regional_value_chain_rupee',
   ]) {
     assert.ok(engineSrc.includes(`name: '${simTool}'`), `Missing MCP descriptor ${simTool}`);
     assert.ok(engineSrc.includes(`case '${simTool}':`), `Missing MCP switch handler ${simTool}`);
   }
+  const orgSrc = fs.readFileSync(path.join(ROOT, 'src/components/sections/organic-analytics-section.tsx'), 'utf8');
+  assert.match(orgSrc, /ALL_PLOT_HUBS/);
+  assert.match(orgSrc, /encodeURIComponent\(activePlot\.state\)/);
 });

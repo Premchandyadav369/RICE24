@@ -155,7 +155,7 @@ export function MissionAndImprovementsSection() {
               Smallholders grow most of India&apos;s food yet lose up to a fifth of perishable harvests in ambient heat and pay 36%+ annual interest on informal loans.
             </p>
             <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-              Anchored at our <strong className="text-slate-900">Palamaner and Chittoor proving ground</strong>, RICE links satellite ET0 alerts, soil NPK ratios, 10 km solar cold rooms, and haulage-adjusted APMC routing into one app built in regional scripts.
+              Viewing <strong className="text-slate-900">{activePlot.hubName} ({activePlot.state})</strong> — {activePlot.soilType} ({activePlot.crop}). Across all 24 regional proving hubs (anchored by our Palamaner &amp; Chittoor HQ), RICE links satellite ET0 alerts, soil NPK ratios, 10 km solar cold rooms, and haulage-adjusted APMC routing into one app built in regional scripts.
             </p>
           </div>
 

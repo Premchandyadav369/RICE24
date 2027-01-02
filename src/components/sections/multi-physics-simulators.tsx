@@ -7,17 +7,26 @@ import {
   ArrowUpRight,
   Cpu,
   Droplets,
+  Layers,
   Leaf,
   Snowflake,
+  Sprout,
   Terminal,
   TrendingUp,
 } from 'lucide-react';
 import {
   Area,
   AreaChart,
+  Bar,
+  BarChart,
   CartesianGrid,
   Line,
   LineChart,
+  PolarAngleAxis,
+  PolarGrid,
+  PolarRadiusAxis,
+  Radar,
+  RadarChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -28,14 +37,18 @@ import {
   simulateColdChainThermal,
   simulateDripHydraulicsSolar,
   simulateMandiArbitrageMonteCarlo,
+  simulateRegenerativeTransition,
+  simulateRegionalValueChainRupee,
   simulateSoilCarbonMonteCarlo,
   type CarbonMonteCarloResult,
   type ColdChainThermalResult,
   type DripHydraulicsSolarResult,
   type MandiArbitrageMonteCarloResult,
+  type RegenerativeTransitionResult,
+  type RegionalValueChainRupeeResult,
 } from '@/lib/rice-simulations-engine';
 
-type SimTab = 'thermal' | 'hydraulics' | 'carbon' | 'mandi';
+type SimTab = 'thermal' | 'hydraulics' | 'carbon' | 'mandi' | 'soil' | 'valuechain';
 
 export function MultiPhysicsSimulators() {
   const { activePlot } = useRiceOs();
@@ -51,6 +64,8 @@ export function MultiPhysicsSimulators() {
   const [carbonAcres, setCarbonAcres] = useState(Math.max(10, Math.round((activePlot.acres || 2.4) * 5)));
   const [practiceTier, setPracticeTier] = useState<'agrivoltaics_zero_till' | 'bio_npk_mulch'>('agrivoltaics_zero_till');
   const [volatilityPct, setVolatilityPct] = useState(24);
+  const [bioNpkPct, setBioNpkPct] = useState(85);
+  const [coldAccessPct, setColdAccessPct] = useState(92);
 
   const [thermal, setThermal] = useState<ColdChainThermalResult>(() =>
     simulateColdChainThermal({ crop: activePlot.crop, lotQuintals: Math.round((activePlot.acres || 2.4) * 35) })
@@ -66,6 +81,21 @@ export function MultiPhysicsSimulators() {
       crop: activePlot.crop,
       lotQuintals: Math.round((activePlot.acres || 2.4) * 35),
       spotPricePerQ: activePlot.modalPricePerQ || 2450,
+    })
+  );
+  const [soilRegen, setSoilRegen] = useState<RegenerativeTransitionResult>(() =>
+    simulateRegenerativeTransition({
+      hubName: activePlot.hubName,
+      state: activePlot.state,
+      crop: activePlot.crop,
+      soilPh: activePlot.soilPh,
+    })
+  );
+  const [valueChain, setValueChain] = useState<RegionalValueChainRupeeResult>(() =>
+    simulateRegionalValueChainRupee({
+      hubName: activePlot.hubName,
+      crop: activePlot.crop,
+      modalPricePerQ: activePlot.modalPricePerQ,
     })
   );
 
@@ -95,13 +125,35 @@ export function MultiPhysicsSimulators() {
               tool: 'simulate_soil_carbon_monte_carlo',
               args: { acres: carbonAcres, practiceTier },
             }
-          : {
+          : tab === 'mandi'
+          ? {
               tool: 'simulate_mandi_arbitrage_monte_carlo',
               args: {
                 crop: activePlot.crop,
                 lotQuintals,
                 spotPricePerQ: activePlot.modalPricePerQ || 2450,
                 volatilityPct,
+              },
+            }
+          : tab === 'soil'
+          ? {
+              tool: 'simulate_regenerative_soil_transition',
+              args: {
+                hubName: activePlot.hubName,
+                state: activePlot.state,
+                crop: activePlot.crop,
+                soilPh: activePlot.soilPh,
+                bioNpkPct,
+                dripAdoptionPct: coldAccessPct,
+              },
+            }
+          : {
+              tool: 'simulate_regional_value_chain_rupee',
+              args: {
+                hubName: activePlot.hubName,
+                crop: activePlot.crop,
+                modalPricePerQ: activePlot.modalPricePerQ,
+                coldAccessPct,
               },
             };
 
@@ -118,6 +170,8 @@ export function MultiPhysicsSimulators() {
         if (tab === 'hydraulics') setHydraulics(json.result);
         if (tab === 'carbon') setCarbon(json.result);
         if (tab === 'mandi') setMandi(json.result);
+        if (tab === 'soil') setSoilRegen(json.result);
+        if (tab === 'valuechain') setValueChain(json.result);
       } catch {
         // Fallback already rendered synchronously
       }
@@ -131,6 +185,9 @@ export function MultiPhysicsSimulators() {
     };
   }, [
     tab,
+    activePlot.hubName,
+    activePlot.state,
+    activePlot.soilPh,
     activePlot.crop,
     activePlot.acres,
     activePlot.modalPricePerQ,
@@ -142,6 +199,8 @@ export function MultiPhysicsSimulators() {
     carbonAcres,
     practiceTier,
     volatilityPct,
+    bioNpkPct,
+    coldAccessPct,
   ]);
 
   const activeRpcTool =
@@ -151,10 +210,24 @@ export function MultiPhysicsSimulators() {
       ? 'simulate_drip_hydraulics_solar'
       : tab === 'carbon'
       ? 'simulate_soil_carbon_monte_carlo'
-      : 'simulate_mandi_arbitrage_monte_carlo';
+      : tab === 'mandi'
+      ? 'simulate_mandi_arbitrage_monte_carlo'
+      : tab === 'soil'
+      ? 'simulate_regenerative_soil_transition'
+      : 'simulate_regional_value_chain_rupee';
 
   const activeOutput =
-    tab === 'thermal' ? thermal : tab === 'hydraulics' ? hydraulics : tab === 'carbon' ? carbon : mandi;
+    tab === 'thermal'
+      ? thermal
+      : tab === 'hydraulics'
+      ? hydraulics
+      : tab === 'carbon'
+      ? carbon
+      : tab === 'mandi'
+      ? mandi
+      : tab === 'soil'
+      ? soilRegen
+      : valueChain;
 
   return (
     <div className="min-w-0 space-y-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
@@ -163,10 +236,10 @@ export function MultiPhysicsSimulators() {
         <div className="min-w-0">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#0A3B1E]">
             <Activity className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>4 Live Engineering &amp; Stochastic Monte Carlo Simulators · MCP Wired</span>
+            <span>6 Live Engineering &amp; Stochastic Monte Carlo Simulators · MCP Wired</span>
           </div>
           <h3 className="mt-2 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
-            Multi-Physics Digital Twin Lab ({activePlot.hubName} · {activePlot.crop})
+            Multi-Physics &amp; Regional Bio-Economic Lab ({activePlot.hubName} · {activePlot.crop})
           </h3>
           <p className="mt-1 text-xs text-slate-600 sm:text-sm">
             Test solar cold-room pulldown, Hazen-Williams drip hydraulics, Verra VM0042 carbon confidence bands, and 200-path stochastic mandi price release — every engine runs identically inside <code className="font-mono text-[11px] font-semibold text-[#0A3B1E]">rice-mcp</code>.
@@ -187,19 +260,21 @@ export function MultiPhysicsSimulators() {
             className="inline-flex items-center gap-1 rounded-xl bg-[#0A3B1E] px-3.5 py-2 font-mono text-[11px] font-bold text-white hover:bg-[#082d17]"
           >
             <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Open MCP Studio (68)</span>
+            <span>Open MCP Studio (70)</span>
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
       </div>
 
-      {/* 4 Simulator Tabs */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {/* 6 Simulator Tabs */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {[
-          { id: 'thermal' as SimTab, label: '1. Cold-Room Thermal', icon: Snowflake },
-          { id: 'hydraulics' as SimTab, label: '2. Drip Solar Hydraulics', icon: Droplets },
-          { id: 'carbon' as SimTab, label: '3. Carbon Monte Carlo', icon: Leaf },
-          { id: 'mandi' as SimTab, label: '4. Mandi 30d Frontier', icon: TrendingUp },
+          { id: 'thermal' as SimTab, label: '1. Cold Thermal', icon: Snowflake },
+          { id: 'hydraulics' as SimTab, label: '2. Drip TDH', icon: Droplets },
+          { id: 'carbon' as SimTab, label: '3. Carbon MC', icon: Leaf },
+          { id: 'mandi' as SimTab, label: '4. Mandi Frontier', icon: TrendingUp },
+          { id: 'soil' as SimTab, label: '5. Soil Biology', icon: Sprout },
+          { id: 'valuechain' as SimTab, label: '6. Value Chain', icon: Layers },
         ].map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
@@ -534,6 +609,124 @@ export function MultiPhysicsSimulators() {
                   <Line type="monotone" dataKey="coldHoldNetInr" name="10km Solar Cold Hold (₹)" stroke="#0A3B1E" strokeWidth={2.8} dot={false} />
                   <Line type="monotone" dataKey="spotDecliningNetInr" name="Uncooled Ambient Rot (₹)" stroke="#e11d48" strokeWidth={2} dot={false} />
                 </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: 4-YR REGENERATIVE SOIL BIOLOGY RADAR */}
+      {tab === 'soil' && (
+        <div className="grid gap-5 lg:grid-cols-12">
+          <div className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-[#FAF8F2] p-4 lg:col-span-5">
+            <label className="block text-xs">
+              <div className="flex justify-between font-semibold text-slate-800">
+                <span>Bio-NPK &amp; Mulch Transition Target</span>
+                <span className="font-mono text-[#0A3B1E]">{bioNpkPct}%</span>
+              </div>
+              <input
+                type="range"
+                min={20}
+                max={100}
+                step={5}
+                value={bioNpkPct}
+                onChange={(e) => setBioNpkPct(Number(e.target.value))}
+                className="mt-1.5 w-full accent-[#0A3B1E]"
+              />
+            </label>
+
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="rounded-xl border border-slate-200 bg-white p-3">
+                <div className="font-mono text-[10px] uppercase text-slate-500">Yr 4 Soil OC</div>
+                <div className="mt-1 font-mono text-lg font-bold text-[#0A3B1E]">
+                  {soilRegen.initialSocPct}% → {soilRegen.targetSocYr4Pct}%
+                </div>
+                <div className="text-[10.5px] text-slate-600">{soilRegen.state} pH {soilRegen.soilPh}</div>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-3">
+                <div className="font-mono text-[10px] uppercase text-slate-500">Yr 4 Profit / Chem</div>
+                <div className="mt-1 font-mono text-lg font-bold text-sky-800">
+                  {soilRegen.year4ProfitIndex} idx · {soilRegen.year4ChemicalPct}% chem
+                </div>
+                <div className="text-[10.5px] text-slate-600">vs 100 baseline</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 lg:col-span-7">
+            <div className="mb-2 font-mono text-[10px] font-bold uppercase text-slate-500">
+              Albrecht &amp; Ingham Soil Biology Index (Conventional vs RICE Biological Soil · 0–100)
+            </div>
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <RadarChart data={soilRegen.soilBiologyRadar} cx="50%" cy="52%" outerRadius="65%">
+                  <PolarGrid stroke="#e2e8f0" />
+                  <PolarAngleAxis dataKey="metric" tick={{ fontSize: 10.5 }} />
+                  <PolarRadiusAxis angle={54} domain={[0, 100]} tickCount={4} tick={{ fontSize: 9 }} />
+                  <Tooltip />
+                  <Radar name="Conventional" dataKey="conventional" stroke="#94a3b8" fill="#94a3b8" fillOpacity={0.25} />
+                  <Radar name="RICE Bio-Soil" dataKey="riceBio" stroke="#0A3B1E" fill="#10b981" fillOpacity={0.35} />
+                </RadarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 6: REGIONAL VALUE-CHAIN RUPEE & CIPHET COLD-HOLD */}
+      {tab === 'valuechain' && (
+        <div className="grid gap-5 lg:grid-cols-12">
+          <div className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-[#FAF8F2] p-4 lg:col-span-5">
+            <label className="block text-xs">
+              <div className="flex justify-between font-semibold text-slate-800">
+                <span>Cluster Solar Cold &amp; Direct T+0 Coverage</span>
+                <span className="font-mono text-[#0A3B1E]">{coldAccessPct}%</span>
+              </div>
+              <input
+                type="range"
+                min={20}
+                max={100}
+                step={5}
+                value={coldAccessPct}
+                onChange={(e) => setColdAccessPct(Number(e.target.value))}
+                className="mt-1.5 w-full accent-[#0A3B1E]"
+              />
+            </label>
+
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="rounded-xl border border-slate-200 bg-white p-3">
+                <div className="font-mono text-[10px] uppercase text-slate-500">Consumer ₹100 Share</div>
+                <div className="mt-1 font-mono text-lg font-bold text-[#0A3B1E]">
+                  {valueChain.traditionalFarmerSharePct}% → {valueChain.riceFarmerSharePct}%
+                </div>
+                <div className="text-[10.5px] text-slate-600">{valueChain.categoryLabel}</div>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-3">
+                <div className="font-mono text-[10px] uppercase text-slate-500">Realization Lift</div>
+                <div className="mt-1 font-mono text-lg font-bold text-amber-800">
+                  ₹{valueChain.farmgateBeforePerQ.toLocaleString('en-IN')} → ₹{valueChain.riceDirectNetPerQ.toLocaleString('en-IN')}/q
+                </div>
+                <div className="text-[10.5px] text-slate-600">Net after losses</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 lg:col-span-7">
+            <div className="mb-2 font-mono text-[10px] font-bold uppercase text-slate-500">
+              ₹100 Consumer Rupee Split: Traditional Chain vs RICE Direct Loop (%)
+            </div>
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={valueChain.valueChainSplit} layout="vertical" margin={{ top: 10, right: 16, left: 20, bottom: 10 }}>
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
+                  <XAxis type="number" domain={[0, 100]} unit="%" tick={{ fontSize: 11 }} />
+                  <YAxis type="category" dataKey="channel" tick={{ fontSize: 11 }} width={110} />
+                  <Tooltip formatter={(v: number) => `${v}%`} />
+                  <Bar dataKey="farmerShare" name="Farmer Net Share %" stackId="a" fill="#0F5132" />
+                  <Bar dataKey="logistics" name="Cold & Logistics %" stackId="a" fill="#0284C7" />
+                  <Bar dataKey="middlemen" name="Intermediary %" stackId="a" fill="#D97706" />
+                  <Bar dataKey="spoilageLoss" name="Spoilage Waste %" stackId="a" fill="#DC2626" />
+                </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
