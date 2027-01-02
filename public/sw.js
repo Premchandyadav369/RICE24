@@ -1,8 +1,11 @@
-const CACHE_NAME = 'rice-bharat-pwa-v1';
+const CACHE_NAME = 'rice-bharat-pwa-v2';
 const STATIC_ASSETS = [
+  '/',
+  '/app',
   '/manifest.json',
   '/data/india-states.geojson',
   '/icon-192.png',
+  '/icon-512.png',
   '/images/hero-field.jpg',
 ];
 
@@ -46,8 +49,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first with cache fallback for pages & read APIs
-  if (request.mode === 'navigate' || url.pathname.startsWith('/api/operations/execute') || url.pathname.startsWith('/api/rice-mcp')) {
+  // Network-first with offline cache fallback for pages & read APIs (Mandi, Weather, MCP, Ops)
+  if (
+    request.mode === 'navigate' ||
+    url.pathname.startsWith('/api/india-mandi') ||
+    url.pathname.startsWith('/api/india-weather') ||
+    url.pathname.startsWith('/api/operations/execute') ||
+    url.pathname.startsWith('/api/rice-mcp')
+  ) {
     event.respondWith(
       fetch(request)
         .then((res) => {

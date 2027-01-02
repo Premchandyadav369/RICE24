@@ -6,26 +6,34 @@ import {
   Activity,
   ArrowUpRight,
   BatteryFull,
+  Bell,
   BookOpen,
-  Building2,
   Camera,
+  Check,
+  CheckCircle2,
   CloudSun,
   Coins,
   Cpu,
+  Download,
   Droplets,
   FlaskConical,
   Gauge,
   Landmark,
   Layers,
   Loader2,
+  LocateFixed,
+  MessageCircle,
   Mic,
   Package,
   Plus,
   QrCode,
   Radio,
+  RefreshCw,
   RotateCcw,
   Scale,
   ScanLine,
+  Send,
+  Share2,
   ShieldCheck,
   ShoppingBag,
   Signal,
@@ -36,8 +44,12 @@ import {
   StepForward,
   Sun,
   Truck,
+  UserCheck,
   Users,
   Wifi,
+  WifiOff,
+  X,
+  Building2,
 } from 'lucide-react';
 import { useRiceOs, ALL_PLOT_HUBS } from '@/context/rice-os-context';
 import { solveClusterGameEquilibrium } from '@/lib/game-theory-engine';
@@ -50,8 +62,27 @@ import {
   simulateRegionalValueChainRupee,
   simulateSoilCarbonMonteCarlo,
 } from '@/lib/rice-simulations-engine';
+import {
+  buildKhataCsv,
+  buildWhatsAppShareUrl,
+  DEFAULT_FIELD_CHECKLIST,
+  findNearestHub,
+  formatIstClock,
+  generatePassportQrMatrix,
+  MOBILE_STORAGE_KEYS,
+  type FarmerProfile,
+  type FieldChecklistItem,
+  type SavedScanRecord,
+} from '@/lib/mobile-field-kit';
+import { resolveBestBrowserLocation } from '@/lib/browser-location';
+import { enqueueOfflineMutation, flushOfflineQueue, getOfflineQueue } from '@/lib/offline-queue';
 import { LANG_META, MOBILE_APP_COPY, SUPPORTED_LANGS, isAppLang } from '@/lib/i18n';
 import { useSovereignVoice } from '@/hooks/use-sovereign-voice';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
 
 export type AppPersona = 'farmer' | 'fpo' | 'b2b';
 export type FarmerTab = 'home' | 'scan' | 'khata' | 'finance' | 'services' | 'sim';
@@ -203,6 +234,43 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
   const [scanOutput, setScanOutput] = useState<LeafScanOutput | null>(null);
   const [scanning, setScanning] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const [lastScanPreview, setLastScanPreview] = useState<string | null>(null);
+  const [scanHistory, setScanHistory] = useState<SavedScanRecord[]>([]);
+
+  // Real-World Field App State (PWA Standalone, Offline Outbox, GPS, Live Mandi, Digital Passport)
+  const [appLayoutMode, setAppLayoutMode] = useState<'showcase' | 'field'>('showcase');
+  const [istClock, setIstClock] = useState<string>('--:--');
+  const [isOffline, setIsOffline] = useState(false);
+  const [simulatedOffline, setSimulatedOffline] = useState(false);
+  const [offlineQueueCount, setOfflineQueueCount] = useState(0);
+  const [installPromptEvent, setInstallPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
+  const [activeDrawer, setActiveDrawer] = useState<'none' | 'passport' | 'notifications'>('none');
+  const [gpsStatus, setGpsStatus] = useState<{
+    locked: boolean;
+    loading: boolean;
+    lat?: number;
+    lon?: number;
+    accuracyM?: number;
+    mode?: string;
+    distanceKm?: number;
+  }>({ locked: false, loading: false });
+  const [liveMandiSpot, setLiveMandiSpot] = useState<{
+    modalPerQ: number;
+    market: string;
+    signal: string;
+    quotesCount: number;
+    live: boolean;
+  } | null>(null);
+  const [whatsappDispatchStatus, setWhatsappDispatchStatus] = useState<string | null>(null);
+  const [farmerProfile, setFarmerProfile] = useState<FarmerProfile>(() => ({
+    farmerName: 'Ramesh Reddy',
+    village: sharedPlot.hubName.split(',')[0],
+    surveyNo: 'SY-142/2B',
+    phone: '+91 98480 12345',
+    priceTargetInrQ: sharedPlot.modalPricePerQ + 300,
+  }));
+  const [checklist, setChecklist] = useState<FieldChecklistItem[]>(DEFAULT_FIELD_CHECKLIST);
 
   const [storedQuintals, setStoredQuintals] = useState(80);
   const [holdDays, setHoldDays] = useState(35);
@@ -349,6 +417,237 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
     ]);
   }, []);
 
+  // Real-World Lifecycle: IST Clock, PWA Install Prompt, URL/Storage Hydration, Offline Outbox & Live AGMARKNET
+  useEffect(() => {
+    setIstClock(formatIstClock());
+    const id = window.setInterval(() => setIstClock(formatIstClock()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const standaloneMatch =
+        window.matchMedia('(display-mode: standalone)').matches || sp.get('standalone') === '1';
+      if (standaloneMatch) setAppLayoutMode('field');
+      const qpTab = sp.get('tab');
+      if (qpTab === 'scan' || qpTab === 'khata' || qpTab === 'finance' || qpTab === 'services' || qpTab === 'sim') {
+        setPersona('farmer');
+        setFarmerTab(qpTab);
+      }
+
+      const rawProf = localStorage.getItem(MOBILE_STORAGE_KEYS.profile);
+      if (rawProf) setFarmerProfile((prev) => ({ ...prev, ...JSON.parse(rawProf) }));
+      const rawChk = localStorage.getItem(MOBILE_STORAGE_KEYS.checklist);
+      if (rawChk) setChecklist(JSON.parse(rawChk));
+      const rawScans = localStorage.getItem(MOBILE_STORAGE_KEYS.scans);
+      if (rawScans) setScanHistory(JSON.parse(rawScans));
+      const savedPersona = localStorage.getItem(MOBILE_STORAGE_KEYS.persona);
+      if (savedPersona === 'farmer' || savedPersona === 'fpo' || savedPersona === 'b2b') {
+        setPersona(savedPersona);
+      }
+    } catch {}
+
+    const onInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setInstallPromptEvent(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', onInstallPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', onInstallPrompt);
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(MOBILE_STORAGE_KEYS.profile, JSON.stringify(farmerProfile));
+    } catch {}
+  }, [farmerProfile]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(MOBILE_STORAGE_KEYS.checklist, JSON.stringify(checklist));
+    } catch {}
+  }, [checklist]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(MOBILE_STORAGE_KEYS.persona, persona);
+    } catch {}
+  }, [persona]);
+
+  useEffect(() => {
+    const syncNetworkAndQueue = () => {
+      setIsOffline(!navigator.onLine);
+      void getOfflineQueue().then((q) => setOfflineQueueCount(q.length));
+    };
+    syncNetworkAndQueue();
+    window.addEventListener('online', syncNetworkAndQueue);
+    window.addEventListener('offline', syncNetworkAndQueue);
+    window.addEventListener('rice:offline-queued', syncNetworkAndQueue);
+    return () => {
+      window.removeEventListener('online', syncNetworkAndQueue);
+      window.removeEventListener('offline', syncNetworkAndQueue);
+      window.removeEventListener('rice:offline-queued', syncNetworkAndQueue);
+    };
+  }, []);
+
+  const effectiveOffline = isOffline || simulatedOffline;
+
+  // Fetch Live AGMARKNET spot rate for active hub & crop
+  useEffect(() => {
+    let cancelled = false;
+    const commodity = sharedPlot.crop.split(' ')[0].replace(/\(.*\)/, '').trim();
+    fetch(`/api/india-mandi?state=${encodeURIComponent(sharedPlot.state)}&commodity=${encodeURIComponent(commodity)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const first = Array.isArray(data.records) && data.records.length > 0 ? data.records[0] : null;
+        if (first) {
+          setLiveMandiSpot({
+            modalPerQ: Number(first.modalPerQ) || sharedPlot.modalPricePerQ,
+            market: `${first.market}, ${first.state}`,
+            signal: first.signal || 'Hold Cold-Store',
+            quotesCount: Number(data.totalQuotes ?? data.records.length) || 1,
+            live: Boolean(data.live),
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [sharedPlot.crop, sharedPlot.modalPricePerQ, sharedPlot.state]);
+
+  const handleInstallPwa = async () => {
+    if (!installPromptEvent) return;
+    await installPromptEvent.prompt();
+    const res = await installPromptEvent.userChoice;
+    if (res.outcome === 'accepted') setInstallPromptEvent(null);
+  };
+
+  const handleSyncOfflineNow = async () => {
+    if (simulatedOffline) setSimulatedOffline(false);
+    setBusyAction('sync-offline');
+    try {
+      const synced = await flushOfflineQueue();
+      const rem = await getOfflineQueue();
+      setOfflineQueueCount(rem.length);
+      window.dispatchEvent(new Event('rice:offline-queued'));
+      if (synced > 0) setKhataCloudSynced(true);
+      pushTelemetry({
+        persona,
+        endpoint: 'IndexedDB -> Supabase Sync',
+        action: 'flushOfflineQueue',
+        ok: true,
+        latencyMs: 38,
+        receiptId: `SYNC-${synced}`,
+        summary: `Replayed ${synced} queued field mutation(s) · ${rem.length} remaining`,
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleLocateGps = async () => {
+    setGpsStatus((prev) => ({ ...prev, loading: true }));
+    const t0 = performance.now();
+    try {
+      const loc = await resolveBestBrowserLocation();
+      const nearest = findNearestHub(loc.lat, loc.lon, ALL_PLOT_HUBS);
+      selectHubById(nearest.hub.hubId);
+      setFarmerProfile((prev) => ({ ...prev, village: nearest.hub.hubName.split(',')[0] }));
+      setGpsStatus({
+        locked: true,
+        loading: false,
+        lat: loc.lat,
+        lon: loc.lon,
+        accuracyM: loc.accuracyM,
+        mode: loc.mode,
+        distanceKm: nearest.distanceKm,
+      });
+      pushTelemetry({
+        persona,
+        endpoint: 'Hardware GPS / Geo',
+        action: `Snap Nearest Hub (${loc.mode})`,
+        ok: true,
+        latencyMs: Math.round(performance.now() - t0),
+        receiptId: `${loc.lat.toFixed(3)},${loc.lon.toFixed(3)}`,
+        summary: `Matched ${nearest.hub.hubName} (${nearest.distanceKm} km, ±${loc.accuracyM}m)`,
+      });
+    } catch {
+      setGpsStatus((prev) => ({ ...prev, loading: false }));
+    }
+  };
+
+  const handleExportKhataCsv = () => {
+    const csv = buildKhataCsv(khataEntries, {
+      farmerName: farmerProfile.farmerName,
+      hubName: sharedPlot.hubName,
+      crop: sharedPlot.crop,
+      acres: sharedPlot.acres,
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `RICE-Khata-${sharedPlot.hubId}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    pushTelemetry({
+      persona: 'farmer',
+      endpoint: 'CSV Statement Export',
+      action: 'KCC Bank Ledger Export',
+      ok: true,
+      latencyMs: 4,
+      receiptId: `CSV-${khataEntries.length}ROWS`,
+      summary: `Downloaded ${khataEntries.length} Khata rows for ${farmerProfile.farmerName}`,
+    });
+  };
+
+  const handleDispatchWhatsappBrief = async () => {
+    setBusyAction('wa-brief');
+    const t0 = performance.now();
+    try {
+      const res = await fetch('/api/whatsapp/morning-brief', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          hubName: sharedPlot.hubName,
+          district: sharedPlot.state,
+          mandal: farmerProfile.village,
+          crop: sharedPlot.crop,
+          acres: sharedPlot.acres,
+          lat: sharedPlot.lat,
+          lon: sharedPlot.lon,
+          lang,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data?.message) {
+        setWhatsappDispatchStatus(data.message);
+        pushTelemetry({
+          persona: 'farmer',
+          endpoint: 'POST /api/whatsapp/morning-brief',
+          action: '06:00 AM Farmer Dispatch',
+          ok: true,
+          latencyMs: Math.round(performance.now() - t0),
+          receiptId: `WA-${lang.toUpperCase()}`,
+          summary: `Generated localized ${lang.toUpperCase()} dispatch for ${sharedPlot.hubName}`,
+        });
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const toggleChecklistItem = (id: string) => {
+    setChecklist((prev) => prev.map((c) => (c.id === id ? { ...c, done: !c.done } : c)));
+  };
+
+  const passportQrGrid = useMemo(
+    () => generatePassportQrMatrix(`${farmerProfile.farmerName}|${farmerProfile.surveyNo}|${sharedPlot.hubId}|${sharedPlot.acres}`),
+    [farmerProfile.farmerName, farmerProfile.surveyNo, sharedPlot.acres, sharedPlot.hubId]
+  );
+
   // Switch persona/tab dynamically when triggered by RICE Groq AI Navigator
   const applyAppMode = useCallback((nextPersona?: AppPersona, nextTab?: string) => {
     if (nextPersona) setPersona(nextPersona);
@@ -481,6 +780,7 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
   const handleRunLeafScan = async (symptomKey: string, cropName: string, imageBase64?: string) => {
     setScanning(true);
     const t0 = performance.now();
+    if (imageBase64) setLastScanPreview(imageBase64);
     try {
       const res = await fetch('/api/leaf-diagnose', {
         method: 'POST',
@@ -507,6 +807,22 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
           phiDays: data.diagnosis.phiDays ?? 5,
           plotDoseSummary: data.plotDoseSummary,
           weatherNote: data.weather?.note,
+        });
+        const newScan: SavedScanRecord = {
+          id: `scan-${Date.now()}`,
+          timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+          crop: cropName,
+          pathogen: data.diagnosis.pathogen,
+          severity: data.diagnosis.severity,
+          biological: data.diagnosis.biological,
+          thumbnailDataUrl: imageBase64?.slice(0, 48000),
+        };
+        setScanHistory((prev) => {
+          const next = [newScan, ...prev].slice(0, 6);
+          try {
+            localStorage.setItem(MOBILE_STORAGE_KEYS.scans, JSON.stringify(next));
+          } catch {}
+          return next;
         });
         pushTelemetry({
           persona: 'farmer',
@@ -545,10 +861,17 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
       amount: Math.round(amountNum),
       date: new Date().toISOString().slice(0, 10),
     };
-    setKhataEntries((prev) => [entry, ...prev]);
+    setKhataEntries((prev) => {
+      const next = [entry, ...prev];
+      try {
+        localStorage.setItem(`${MOBILE_STORAGE_KEYS.khata}_${sharedPlot.hubId}`, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
     setKhataLabel('');
     setKhataAmount('');
     try {
+      if (effectiveOffline) throw new Error('offline');
       const res = await fetch('/api/khata', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -566,6 +889,20 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
         receiptId: entry.id,
         summary: `${type === 'income' ? '+' : '-'}₹${entry.amount.toLocaleString('en-IN')} · ${entry.label}`,
       });
+    } catch {
+      await enqueueOfflineMutation('/api/khata', { ...entry, hubId: sharedPlot.hubId }).catch(() => null);
+      const q = await getOfflineQueue();
+      setOfflineQueueCount(q.length);
+      window.dispatchEvent(new Event('rice:offline-queued'));
+      pushTelemetry({
+        persona: 'farmer',
+        endpoint: 'IndexedDB Offline Outbox',
+        action: 'Queued Khata Entry',
+        ok: true,
+        latencyMs: Math.round(performance.now() - t0),
+        receiptId: `OFF-${entry.id.slice(-5)}`,
+        summary: `Saved offline (${type}): ₹${entry.amount.toLocaleString('en-IN')} · auto-syncs on 4G`,
+      });
     } finally {
       setBusyAction(null);
     }
@@ -574,19 +911,21 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
   const handleReserveCold = async () => {
     setBusyAction('cold');
     const t0 = performance.now();
+    const crates = Math.max(20, Math.round(storedQuintals * 4.5));
+    const payload = {
+      action: 'book_cold_or_chc',
+      bookingType: 'cold',
+      hubName: sharedPlot.hubName,
+      crop: sharedPlot.crop,
+      crates,
+      holdDays,
+    };
     try {
-      const crates = Math.max(20, Math.round(storedQuintals * 4.5));
+      if (effectiveOffline) throw new Error('offline');
       const res = await fetch('/api/operations/execute', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'book_cold_or_chc',
-          bookingType: 'cold',
-          hubName: sharedPlot.hubName,
-          crop: sharedPlot.crop,
-          crates,
-          holdDays,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       const ms = Math.round(performance.now() - t0);
@@ -607,6 +946,26 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
           summary: `${data.crates} crates × ${holdDays}d · 70% WHR ₹${Number(data.whrAdvanceEligibleInr).toLocaleString('en-IN')}`,
         });
       }
+    } catch {
+      const queued = await enqueueOfflineMutation('/api/operations/execute', payload).catch(() => null);
+      const q = await getOfflineQueue();
+      setOfflineQueueCount(q.length);
+      window.dispatchEvent(new Event('rice:offline-queued'));
+      setColdBookingReceipt({
+        receiptId: queued ? queued.id.toUpperCase() : 'OFFLINE-WHR-HOLD',
+        chamberName: `${sharedPlot.hubName} Solar Pre-Cooler (Queued)`,
+        advanceInr: Math.round(storedQuintals * sharedPlot.modalPricePerQ * 0.7),
+        crates,
+      });
+      pushTelemetry({
+        persona: 'farmer',
+        endpoint: 'IndexedDB Offline Outbox',
+        action: 'Queued Cold Lock (e-NWR)',
+        ok: true,
+        latencyMs: Math.round(performance.now() - t0),
+        receiptId: queued?.id ?? 'IDB-COLD',
+        summary: `${crates} crates saved locally · syncs to Supabase on reconnect`,
+      });
     } finally {
       setBusyAction(null);
     }
@@ -1147,6 +1506,84 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
           </div>
         </div>
 
+        {/* Real-World Field App Bar: Standalone Toggle, PWA Install, Offline Outbox & Sync */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-white/95 px-3.5 py-2.5 text-xs shadow-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+              <button
+                type="button"
+                onClick={() => setAppLayoutMode('showcase')}
+                className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                  appLayoutMode === 'showcase' ? 'bg-[#0A3B1E] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                3-App Showcase
+              </button>
+              <button
+                type="button"
+                onClick={() => setAppLayoutMode('field')}
+                className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                  appLayoutMode === 'field' ? 'bg-[#0A3B1E] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Full Field App Mode
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void handleLocateGps()}
+              disabled={gpsStatus.loading}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-[#0A3B1E] hover:bg-emerald-100"
+            >
+              {gpsStatus.loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <LocateFixed className="h-3 w-3" />}
+              <span>
+                {gpsStatus.locked && gpsStatus.lat
+                  ? `GPS Locked (${gpsStatus.distanceKm ?? 0} km · ±${gpsStatus.accuracyM}m)`
+                  : 'Lock Live Field GPS'}
+              </span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSimulatedOffline((prev) => !prev)}
+              className={`inline-flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 font-mono text-[11px] font-semibold transition ${
+                effectiveOffline
+                  ? 'border-amber-300 bg-amber-100 text-amber-950'
+                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              {effectiveOffline ? <WifiOff className="h-3 w-3 text-amber-700" /> : <Wifi className="h-3 w-3 text-emerald-700" />}
+              <span>{effectiveOffline ? 'Offline Village 2G' : 'Online 4G/5G'}</span>
+            </button>
+
+            {offlineQueueCount > 0 && (
+              <button
+                type="button"
+                disabled={busyAction === 'sync-offline'}
+                onClick={() => void handleSyncOfflineNow()}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-amber-500 px-2.5 py-1.5 font-mono text-[11px] font-bold text-slate-950 hover:bg-amber-400"
+              >
+                <RefreshCw className={`h-3 w-3 ${busyAction === 'sync-offline' ? 'animate-spin' : ''}`} />
+                <span>Sync Outbox ({offlineQueueCount})</span>
+              </button>
+            )}
+
+            {installPromptEvent && (
+              <button
+                type="button"
+                onClick={() => void handleInstallPwa()}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#0A3B1E] px-3 py-1.5 text-[11px] font-bold text-white shadow-xs hover:bg-[#082d17]"
+              >
+                <Download className="h-3 w-3" />
+                <span>Install RICE App</span>
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* 1-Click Guided E2E Walkthrough Strip */}
         <div className="mt-5 rounded-2xl border border-amber-200/80 bg-white p-3 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1180,53 +1617,75 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
           </div>
         </div>
 
-        {/* Main Stage: Latest Flagship iPhone Frame + Live Counterparty Telemetry */}
-        <div className="mt-6 grid items-start gap-8 lg:grid-cols-12">
-          {/* LEFT: Latest Flagship iPhone Pro Titanium Chassis */}
-          <div className="flex justify-center overflow-hidden px-1 lg:col-span-5">
-            <div className="relative mx-auto w-full max-w-[344px] select-none sm:max-w-[376px] sm:px-1.5">
-              {/* Left Side Titanium Hardware Buttons (Action + Vol Up/Down) */}
+        {/* Main Stage: Latest Flagship iPhone Frame (or Full Field App Shell) + Live Counterparty Telemetry */}
+        <div className={appLayoutMode === 'field' ? 'mt-6 flex justify-center' : 'mt-6 grid items-start gap-8 lg:grid-cols-12'}>
+          {/* LEFT: Adaptive Mobile App Chassis */}
+          <div className={appLayoutMode === 'field' ? 'flex w-full justify-center' : 'flex justify-center overflow-hidden px-1 lg:col-span-5'}>
+            <div
+              className={
+                appLayoutMode === 'field'
+                  ? 'relative mx-auto w-full max-w-md select-none'
+                  : 'relative mx-auto w-full max-w-[344px] select-none sm:max-w-[376px] sm:px-1.5'
+              }
+            >
+              {/* Left Side Titanium Hardware Buttons (Action + Vol Up/Down) — hidden in Full Field Mode */}
               <div
                 aria-hidden="true"
-                className="hidden sm:block absolute -left-[3px] top-28 h-7 w-[4px] rounded-l-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs"
+                className={appLayoutMode === 'field' ? 'hidden' : 'hidden sm:block absolute -left-[3px] top-28 h-7 w-[4px] rounded-l-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs'}
               />
               <div
                 aria-hidden="true"
-                className="hidden sm:block absolute -left-[3px] top-40 h-12 w-[4px] rounded-l-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs"
+                className={appLayoutMode === 'field' ? 'hidden' : 'hidden sm:block absolute -left-[3px] top-40 h-12 w-[4px] rounded-l-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs'}
               />
               <div
                 aria-hidden="true"
-                className="hidden sm:block absolute -left-[3px] top-56 h-12 w-[4px] rounded-l-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs"
+                className={appLayoutMode === 'field' ? 'hidden' : 'hidden sm:block absolute -left-[3px] top-56 h-12 w-[4px] rounded-l-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs'}
               />
               {/* Right Side Power + Camera Control Hardware Buttons */}
               <div
                 aria-hidden="true"
-                className="hidden sm:block absolute -right-[3px] top-44 h-16 w-[4px] rounded-r-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs"
+                className={appLayoutMode === 'field' ? 'hidden' : 'hidden sm:block absolute -right-[3px] top-44 h-16 w-[4px] rounded-r-sm bg-gradient-to-b from-zinc-300 via-zinc-500 to-zinc-700 shadow-xs'}
               />
               <div
                 aria-hidden="true"
-                className="hidden sm:block absolute -right-[2px] bottom-44 h-12 w-[3px] rounded-r-sm bg-gradient-to-b from-amber-200/80 via-zinc-400 to-zinc-600"
+                className={appLayoutMode === 'field' ? 'hidden' : 'hidden sm:block absolute -right-[2px] bottom-44 h-12 w-[3px] rounded-r-sm bg-gradient-to-b from-amber-200/80 via-zinc-400 to-zinc-600'}
               />
 
-              {/* Outer Brushed Titanium Bezel Ring */}
+              {/* Outer Brushed Titanium Bezel Ring (edge-to-edge card on mobile & Field App Mode) */}
               <div
-                className="w-full rounded-[44px] p-[3px] shadow-[0_28px_70px_-15px_rgba(15,23,42,0.48)] sm:w-[372px] sm:rounded-[54px]"
-                style={{
-                  background:
-                    'linear-gradient(145deg, #d6d3cd 0%, #6b7280 22%, #e7e5e4 48%, #52525b 78%, #d6d3cd 100%)',
-                }}
+                className={
+                  appLayoutMode === 'field'
+                    ? 'w-full overflow-hidden rounded-3xl border border-slate-300 bg-white shadow-2xl'
+                    : 'w-full rounded-[32px] p-[2px] shadow-[0_28px_70px_-15px_rgba(15,23,42,0.48)] sm:w-[372px] sm:rounded-[54px] sm:p-[3px]'
+                }
+                style={
+                  appLayoutMode === 'field'
+                    ? undefined
+                    : {
+                        background:
+                          'linear-gradient(145deg, #d6d3cd 0%, #6b7280 22%, #e7e5e4 48%, #52525b 78%, #d6d3cd 100%)',
+                      }
+                }
               >
                 {/* Ultra-Thin Ceramic Black Display Border */}
-                <div className="relative overflow-hidden rounded-[51px] bg-[#06080b] p-[9px] ring-1 ring-black/60">
+                <div
+                  className={
+                    appLayoutMode === 'field'
+                      ? 'relative overflow-hidden'
+                      : 'relative overflow-hidden rounded-[30px] bg-[#06080b] p-[5px] ring-1 ring-black/60 sm:rounded-[51px] sm:p-[9px]'
+                  }
+                >
                   {/* Top Speaker Slit Hairline */}
                   <div
                     aria-hidden="true"
-                    className="mx-auto mb-0.5 h-[2px] w-12 rounded-full bg-zinc-800/90"
+                    className={appLayoutMode === 'field' ? 'hidden' : 'mx-auto mb-0.5 hidden h-[2px] w-12 rounded-full bg-zinc-800/90 sm:block'}
                   />
 
                   {/* OLED Display Surface */}
                   <div
-                    className={`relative flex h-[690px] flex-col overflow-hidden rounded-[42px] ${
+                    className={`relative flex ${
+                      appLayoutMode === 'field' ? 'min-h-[720px] rounded-3xl' : 'h-[690px] rounded-[26px] sm:rounded-[42px]'
+                    } flex-col overflow-hidden ${
                       persona === 'farmer'
                         ? 'bg-[#F6F8F5] text-slate-900'
                         : persona === 'fpo'
@@ -1234,19 +1693,24 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                           : 'bg-[#090F1C] text-slate-100'
                     }`}
                   >
-                    {/* iOS Status Bar + Dynamic Island */}
+                    {/* Live IST Status Bar + Dynamic Island */}
                     <div
-                      className={`relative flex items-center justify-between px-6 pt-3 pb-2 text-[11px] font-semibold ${
+                      className={`relative flex items-center justify-between px-5 pt-3 pb-2 text-[11px] font-semibold ${
                         persona === 'farmer' ? 'text-slate-950' : 'text-white'
                       }`}
                     >
-                      <span className="font-mono tracking-tight">9:41</span>
+                      <span className="font-mono tracking-tight">{istClock} IST</span>
 
                       {/* Dynamic Island Pill */}
-                      <div className="absolute left-1/2 top-2.5 flex h-[26px] w-[106px] -translate-x-1/2 items-center justify-between rounded-full bg-black px-2.5 shadow-md ring-1 ring-white/10">
-                        <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" title="Live OS Sync" />
-                        <span className="font-mono text-[8px] font-bold tracking-wider text-zinc-400">
-                          {persona.toUpperCase()}
+                      <div className="absolute left-1/2 top-2.5 flex h-[26px] w-[116px] -translate-x-1/2 items-center justify-between rounded-full bg-black px-2.5 shadow-md ring-1 ring-white/10">
+                        <span
+                          className={`h-2 w-2 rounded-full ${
+                            effectiveOffline ? 'bg-amber-400' : 'bg-emerald-400 animate-pulse'
+                          }`}
+                          title={effectiveOffline ? 'Offline Queue Mode' : 'Live OS Sync'}
+                        />
+                        <span className="font-mono text-[8px] font-bold tracking-wider text-zinc-300">
+                          {offlineQueueCount > 0 ? `QUEUE:${offlineQueueCount}` : persona.toUpperCase()}
                         </span>
                         <span className="relative h-2.5 w-2.5 rounded-full bg-[#0f172a] ring-1 ring-zinc-700">
                           <span className="absolute right-0.5 top-0.5 h-1 w-1 rounded-full bg-sky-400/70" />
@@ -1255,16 +1719,16 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
 
                       <div className="flex items-center gap-1.5">
                         <Signal className="h-3 w-3" />
-                        <Wifi className="h-3 w-3" />
+                        {effectiveOffline ? <WifiOff className="h-3 w-3 text-amber-500" /> : <Wifi className="h-3 w-3" />}
                         <BatteryFull className="h-4 w-4" />
                       </div>
                     </div>
 
-                    {/* App Identity Header inside iPhone */}
+                    {/* App Identity Header inside Phone */}
                     <div
-                      className={`flex items-center justify-between border-b px-4 py-2 ${
+                      className={`flex items-center justify-between border-b px-3.5 py-2 ${
                         persona === 'farmer'
-                          ? 'border-emerald-950/10 bg-white/90 backdrop-blur-md'
+                          ? 'border-emerald-950/10 bg-white/95 backdrop-blur-md'
                           : 'border-white/10 bg-white/5 backdrop-blur-md'
                       }`}
                     >
@@ -1272,7 +1736,7 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                         <div className="flex items-center gap-1.5">
                           <span className="truncate text-xs font-bold">
                             {persona === 'farmer'
-                              ? sharedPlot.hubName
+                              ? sharedPlot.hubName.split('(')[0].trim()
                               : persona === 'fpo'
                                 ? `FPO: ${sharedPlot.hubName.split(',')[0]}`
                                 : `B2B Desk: ${sharedPlot.crop}`}
@@ -1290,33 +1754,197 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                           </span>
                         </div>
                         <div
-                          className={`truncate font-mono text-[10px] ${
+                          className={`truncate font-mono text-[9.5px] ${
                             persona === 'farmer' ? 'text-slate-500' : 'text-slate-400'
                           }`}
                         >
-                          {sharedPlot.crop} · {sharedPlot.acres} ac · ₹{sharedPlot.modalPricePerQ.toLocaleString('en-IN')}/q
+                          {sharedPlot.crop} · {sharedPlot.acres} ac · ₹{(liveMandiSpot?.modalPerQ || sharedPlot.modalPricePerQ).toLocaleString('en-IN')}/q
                         </div>
                       </div>
 
-                      <select
-                        aria-label="Mobile App Language"
-                        value={lang}
-                        onChange={(e) => {
-                          if (isAppLang(e.target.value)) setLang(e.target.value);
-                        }}
-                        className={`shrink-0 cursor-pointer rounded-full border px-1.5 py-0.5 font-mono text-[9px] font-bold focus:outline-none ${
-                          persona === 'farmer'
-                            ? 'border-slate-200 bg-slate-50 text-slate-800'
-                            : 'border-white/15 bg-slate-900 text-white'
-                        }`}
-                      >
-                        {SUPPORTED_LANGS.map((code) => (
-                          <option key={code} value={code}>
-                            {LANG_META[code].shortCode} · {LANG_META[code].nativeLabel}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => void handleLocateGps()}
+                          title="Lock GPS & Nearest Cluster"
+                          className={`cursor-pointer rounded-lg p-1.5 transition ${
+                            gpsStatus.locked
+                              ? 'bg-emerald-600 text-white'
+                              : persona === 'farmer'
+                                ? 'bg-slate-100 text-slate-700 hover:bg-emerald-100'
+                                : 'bg-white/10 text-slate-200 hover:bg-white/20'
+                          }`}
+                        >
+                          <LocateFixed className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveDrawer((d) => (d === 'notifications' ? 'none' : 'notifications'))}
+                          title="Field Alerts"
+                          className={`relative cursor-pointer rounded-lg p-1.5 transition ${
+                            persona === 'farmer' ? 'bg-slate-100 text-slate-700 hover:bg-amber-100' : 'bg-white/10 text-slate-200 hover:bg-white/20'
+                          }`}
+                        >
+                          <Bell className="h-3.5 w-3.5" />
+                          <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-rose-500" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveDrawer((d) => (d === 'passport' ? 'none' : 'passport'))}
+                          title="Digital Farm Passport & QR"
+                          className={`cursor-pointer rounded-lg p-1.5 transition ${
+                            persona === 'farmer' ? 'bg-emerald-100 text-[#0A3B1E] hover:bg-emerald-200' : 'bg-amber-400/20 text-amber-300 hover:bg-amber-400/30'
+                          }`}
+                        >
+                          <QrCode className="h-3.5 w-3.5" />
+                        </button>
+                        <select
+                          aria-label="Mobile App Language"
+                          value={lang}
+                          onChange={(e) => {
+                            if (isAppLang(e.target.value)) setLang(e.target.value);
+                          }}
+                          className={`cursor-pointer rounded-lg border px-1 py-0.5 font-mono text-[9px] font-bold focus:outline-none ${
+                            persona === 'farmer'
+                              ? 'border-slate-200 bg-slate-50 text-slate-800'
+                              : 'border-white/15 bg-slate-900 text-white'
+                          }`}
+                        >
+                          {SUPPORTED_LANGS.map((code) => (
+                            <option key={code} value={code}>
+                              {LANG_META[code].shortCode}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
+
+                    {/* In-Phone Sheet Overlays: Notifications OR Digital Farm Passport */}
+                    {activeDrawer === 'notifications' && (
+                      <div className="absolute inset-x-3 top-24 z-30 rounded-2xl border border-slate-200 bg-white p-3.5 text-slate-900 shadow-2xl">
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                          <span className="text-xs font-bold text-slate-950">Live Farm &amp; Mandi Alerts</span>
+                          <button type="button" onClick={() => setActiveDrawer('none')} className="cursor-pointer rounded p-1 hover:bg-slate-100">
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        <div className="mt-2.5 space-y-2 text-[10.5px]">
+                          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-2">
+                            <div className="font-bold text-emerald-950">
+                              {(liveMandiSpot?.modalPerQ || sharedPlot.modalPricePerQ) >= farmerProfile.priceTargetInrQ
+                                ? `Price Target Reached: ₹${(liveMandiSpot?.modalPerQ || sharedPlot.modalPricePerQ).toLocaleString('en-IN')}/q`
+                                : `Mandi Watch: ${liveMandiSpot?.signal || 'Hold Cold-Store'}`}
+                            </div>
+                            <div className="text-emerald-800">
+                              Target ₹{farmerProfile.priceTargetInrQ.toLocaleString('en-IN')}/q · {liveMandiSpot?.market || sharedPlot.mandiName}
+                            </div>
+                          </div>
+                          <div className="rounded-xl border border-sky-200 bg-sky-50 p-2">
+                            <div className="font-bold text-sky-950">AWARE Microclimate Spray Advisory</div>
+                            <div className="text-sky-800">ET₀ {sharedPlot.et0MmDay} mm/d · Safe calm spray after 17:00 IST.</div>
+                          </div>
+                          <div className="rounded-xl border border-amber-200 bg-amber-50 p-2">
+                            <div className="font-bold text-amber-950">Offline Outbox Sync Status</div>
+                            <div className="text-amber-800">
+                              {offlineQueueCount > 0
+                                ? `${offlineQueueCount} field transaction(s) queued in IndexedDB for 4G sync.`
+                                : 'All Khata logs, cold reservations & scans synced cleanly.'}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {activeDrawer === 'passport' && (
+                      <div className="absolute inset-x-3 top-20 z-30 max-h-[540px] overflow-y-auto rounded-2xl border border-emerald-300 bg-white p-3.5 text-slate-900 shadow-2xl">
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-[#0A3B1E]">
+                            <UserCheck className="h-4 w-4" />
+                            <span>Farmer Digital Passport &amp; KYC</span>
+                          </div>
+                          <button type="button" onClick={() => setActiveDrawer('none')} className="cursor-pointer rounded p-1 hover:bg-slate-100">
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        <div className="mt-3 flex items-center gap-3 rounded-xl bg-emerald-50/70 p-2.5">
+                          <svg viewBox="0 0 11 11" className="h-16 w-16 shrink-0 rounded-lg border border-emerald-200 bg-white p-1" aria-label="Farmer QR Passport">
+                            {passportQrGrid.map((row, r) =>
+                              row.map((cell, c) =>
+                                cell ? <rect key={`${r}-${c}`} x={c} y={r} width={1} height={1} fill="#0A3B1E" /> : null
+                              )
+                            )}
+                          </svg>
+                          <div className="min-w-0 text-[10px]">
+                            <div className="font-bold text-slate-950">{farmerProfile.farmerName}</div>
+                            <div className="font-mono text-emerald-800">{farmerProfile.surveyNo} · {sharedPlot.acres} ac</div>
+                            <div className="text-slate-600">100% Patta Land Title Kept</div>
+                            <div className="mt-1 inline-block rounded bg-emerald-700 px-1.5 py-0.5 font-mono text-[8.5px] font-bold text-white">
+                              e-NWR + NPCI DBT VERIFIED
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="mt-2.5 grid grid-cols-2 gap-1.5 text-[10px]">
+                          <label className="block">
+                            <span className="text-slate-500">Farmer Name</span>
+                            <input
+                              type="text"
+                              value={farmerProfile.farmerName}
+                              onChange={(e) => setFarmerProfile((p) => ({ ...p, farmerName: e.target.value }))}
+                              className="mt-0.5 w-full rounded-lg border border-slate-200 px-2 py-1 font-medium"
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="text-slate-500">Survey No.</span>
+                            <input
+                              type="text"
+                              value={farmerProfile.surveyNo}
+                              onChange={(e) => setFarmerProfile((p) => ({ ...p, surveyNo: e.target.value }))}
+                              className="mt-0.5 w-full rounded-lg border border-slate-200 px-2 py-1 font-mono"
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="text-slate-500">WhatsApp Mobile</span>
+                            <input
+                              type="text"
+                              value={farmerProfile.phone}
+                              onChange={(e) => setFarmerProfile((p) => ({ ...p, phone: e.target.value }))}
+                              className="mt-0.5 w-full rounded-lg border border-slate-200 px-2 py-1 font-mono"
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="text-slate-500">Price Alert (₹/q)</span>
+                            <input
+                              type="number"
+                              value={farmerProfile.priceTargetInrQ}
+                              onChange={(e) => setFarmerProfile((p) => ({ ...p, priceTargetInrQ: Number(e.target.value) || 2000 }))}
+                              className="mt-0.5 w-full rounded-lg border border-slate-200 px-2 py-1 font-mono"
+                            />
+                          </label>
+                        </div>
+
+                        <div className="mt-3 grid grid-cols-2 gap-1.5 text-[10px]">
+                          <button
+                            type="button"
+                            onClick={handleExportKhataCsv}
+                            className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 py-1.5 font-semibold text-slate-800 hover:bg-slate-100"
+                          >
+                            <Download className="h-3 w-3" /> Export Khata CSV
+                          </button>
+                          <a
+                            href={buildWhatsAppShareUrl(
+                              `🌾 RICE Digital Farm Passport\nFarmer: ${farmerProfile.farmerName} (${farmerProfile.surveyNo})\nCluster: ${sharedPlot.hubName} · ${sharedPlot.acres} ac ${sharedPlot.crop}\nLive Mandi: ₹${(liveMandiSpot?.modalPerQ || sharedPlot.modalPricePerQ).toLocaleString('en-IN')}/q\nNet Khata: ₹${khataSummary.net.toLocaleString('en-IN')}`
+                            )}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-600 py-1.5 font-semibold text-white hover:bg-emerald-700"
+                          >
+                            <Share2 className="h-3 w-3" /> Share Passport
+                          </a>
+                        </div>
+                      </div>
+                    )}
 
                     {/* In-Phone Quick Persona Switch Pill Row */}
                     <div
@@ -1357,12 +1985,16 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                       {/* ================= 1. NORMAL FARMER APP ================= */}
                       {persona === 'farmer' && farmerTab === 'home' && (
                         <>
-                          {/* 4-Cashflow Wallet Card */}
+                          {/* 4-Cashflow Wallet Card (tap QR -> Passport) */}
                           <div className="rounded-2xl bg-gradient-to-br from-[#0A3B1E] via-[#0F5132] to-[#13693f] p-3.5 text-white shadow-md">
                             <div className="flex items-center justify-between font-mono text-[9px] text-emerald-200">
-                              <span>{isTe ? '4-క్యాష్‌ఫ్లో ఎకరా పాస్‌పోర్ట్' : '4-CASHFLOW FARM PASSPORT'}</span>
+                              <span>{isTe ? '4-క్యాష్‌ఫ్లో ఎకరా పాస్‌పోర్ట్' : `${farmerProfile.farmerName.toUpperCase()} · ${farmerProfile.surveyNo}`}</span>
                               <span className="rounded-full bg-white/15 px-2 py-0.5 text-amber-200">
-                                {khataCloudSynced ? 'Supabase Live' : 'Offline PWA'}
+                                {effectiveOffline
+                                  ? `Offline Queue (${offlineQueueCount})`
+                                  : khataCloudSynced
+                                    ? 'Supabase Live'
+                                    : 'PWA Ready'}
                               </span>
                             </div>
                             <div className="mt-1.5 flex items-baseline justify-between">
@@ -1374,18 +2006,71 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                                   ₹{(khataSummary.net + totalClearedPayoutInr).toLocaleString('en-IN')}
                                 </div>
                               </div>
-                              <QrCode className="h-8 w-8 rounded-lg bg-white/10 p-1 text-amber-300" />
+                              <button
+                                type="button"
+                                onClick={() => setActiveDrawer('passport')}
+                                title="Open Scannable Digital Farm Passport"
+                                className="cursor-pointer rounded-lg bg-white/15 p-1.5 text-amber-300 transition hover:bg-white/25"
+                              >
+                                <QrCode className="h-6 w-6" />
+                              </button>
                             </div>
                             <div className="mt-3 grid grid-cols-2 gap-1.5 text-[10px]">
                               <div className="rounded-xl bg-black/25 px-2.5 py-1.5">
-                                <div className="text-emerald-200">Crop + Mandi</div>
-                                <div className="font-mono font-bold">₹{sharedPlot.modalPricePerQ.toLocaleString('en-IN')}/q</div>
+                                <div className="text-emerald-200">
+                                  {liveMandiSpot?.live ? 'AGMARKNET Live' : 'Hub Benchmark'}
+                                </div>
+                                <div className="font-mono font-bold">
+                                  ₹{(liveMandiSpot?.modalPerQ || sharedPlot.modalPricePerQ).toLocaleString('en-IN')}/q
+                                </div>
                               </div>
                               <div className="rounded-xl bg-black/25 px-2.5 py-1.5">
-                                <div className="text-amber-200">Solar + Cold Gain</div>
-                                <div className="font-mono font-bold">+₹24,400/ac</div>
+                                <div className="text-amber-200">Alert Target</div>
+                                <div className="font-mono font-bold">
+                                  ≥ ₹{farmerProfile.priceTargetInrQ.toLocaleString('en-IN')}/q
+                                </div>
                               </div>
                             </div>
+                          </div>
+
+                          {/* Live AGMARKNET + WhatsApp Morning Brief Dispatch */}
+                          <div className="rounded-2xl border border-amber-200 bg-amber-50/75 p-2.5 text-[10.5px]">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="truncate font-bold text-amber-950">
+                                  {liveMandiSpot ? liveMandiSpot.market : sharedPlot.mandiName} · {liveMandiSpot?.signal || 'Hold Cold-Store'}
+                                </div>
+                                <div className="text-[9.5px] text-amber-800">
+                                  {liveMandiSpot
+                                    ? `${liveMandiSpot.quotesCount} APMC quotes tracked live`
+                                    : 'Daily 06:00 AM WhatsApp voice/text brief'}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                disabled={busyAction === 'wa-brief'}
+                                onClick={() => void handleDispatchWhatsappBrief()}
+                                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-emerald-600 px-2.5 py-1.5 text-[10px] font-bold text-white hover:bg-emerald-700"
+                              >
+                                <MessageCircle className="h-3 w-3" />
+                                <span>{busyAction === 'wa-brief' ? 'Sending...' : 'WA Brief'}</span>
+                              </button>
+                            </div>
+                            {whatsappDispatchStatus && (
+                              <div className="mt-2 rounded-xl border border-emerald-200 bg-white p-2 text-[9.5px] text-slate-800 whitespace-pre-line">
+                                {whatsappDispatchStatus}
+                                <div className="mt-1.5 flex justify-end">
+                                  <a
+                                    href={buildWhatsAppShareUrl(whatsappDispatchStatus)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 font-bold text-emerald-700 underline"
+                                  >
+                                    <Send className="h-2.5 w-2.5" /> Open in WhatsApp
+                                  </a>
+                                </div>
+                              </div>
+                            )}
                           </div>
 
                           {/* Weather & Spray Strip */}
@@ -1398,6 +2083,44 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                               <div className="text-[10px] text-sky-800">
                                 {sharedPlot.rain5dMm > 20 ? 'Rain window ahead — delay urea & guard fungal spots' : 'Calm spray window today 17:00 IST'}
                               </div>
+                            </div>
+                          </div>
+
+                          {/* Daily Field Task Checklist (Persisted) */}
+                          <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
+                            <div className="flex items-center justify-between text-[11px] font-bold text-slate-900">
+                              <span className="inline-flex items-center gap-1">
+                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" /> Daily Field Checklist
+                              </span>
+                              <span className="font-mono text-[10px] text-emerald-700">
+                                {checklist.filter((c) => c.done).length}/{checklist.length} Done
+                              </span>
+                            </div>
+                            <div className="mt-2 space-y-1.5">
+                              {checklist.map((task) => (
+                                <button
+                                  key={task.id}
+                                  type="button"
+                                  onClick={() => toggleChecklistItem(task.id)}
+                                  className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left text-[10px] transition ${
+                                    task.done
+                                      ? 'border-emerald-200 bg-emerald-50/60 text-slate-500 line-through'
+                                      : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-emerald-300'
+                                  }`}
+                                >
+                                  <span className="flex items-center gap-1.5 min-w-0">
+                                    <span
+                                      className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border ${
+                                        task.done ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 bg-white'
+                                      }`}
+                                    >
+                                      {task.done && <Check className="h-2.5 w-2.5" />}
+                                    </span>
+                                    <span className="truncate">{task.title}</span>
+                                  </span>
+                                  <span className="shrink-0 font-mono text-[8.5px] text-slate-400">{task.windowLabel}</span>
+                                </button>
+                              ))}
                             </div>
                           </div>
 
@@ -1531,20 +2254,35 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                                 </button>
                               ))}
                             </div>
+                            <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handlePhotoUpload} className="hidden" />
                             <input ref={fileInputRef} type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
-                            <button
-                              type="button"
-                              onClick={() => fileInputRef.current?.click()}
-                              disabled={scanning}
-                              className="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-emerald-500 bg-emerald-50/70 py-2 text-[11px] font-semibold text-[#0A3B1E] hover:bg-emerald-100"
-                            >
-                              {scanning ? (
-                                <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Diagnosing Leaf...</>
-                              ) : (
-                                <><Camera className="h-3.5 w-3.5" /> Snap / Upload Real Leaf Photo</>
-                              )}
-                            </button>
+                            <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => cameraInputRef.current?.click()}
+                                disabled={scanning}
+                                className="flex cursor-pointer items-center justify-center gap-1 rounded-xl bg-[#0A3B1E] py-2 text-[10.5px] font-semibold text-white hover:bg-[#082d17]"
+                              >
+                                {scanning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
+                                <span>Rear Camera</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                disabled={scanning}
+                                className="flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-emerald-500 bg-emerald-50/70 py-2 text-[10.5px] font-semibold text-[#0A3B1E] hover:bg-emerald-100"
+                              >
+                                <ScanLine className="h-3.5 w-3.5" />
+                                <span>Gallery Photo</span>
+                              </button>
+                            </div>
                           </div>
+
+                          {lastScanPreview && (
+                            <div className="overflow-hidden rounded-2xl border border-emerald-200 bg-white p-1.5">
+                              <img src={lastScanPreview} alt="Captured leaf sample" className="h-24 w-full rounded-xl object-cover" />
+                            </div>
+                          )}
 
                           {scanOutput && (
                             <div className="space-y-2 rounded-2xl border border-emerald-300 bg-white p-3 text-[11px] shadow-2xs">
@@ -1569,6 +2307,30 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                               {scanOutput.plotDoseSummary && (
                                 <div className="font-mono text-[10px] text-slate-600">{scanOutput.plotDoseSummary}</div>
                               )}
+                              <a
+                                href={buildWhatsAppShareUrl(
+                                  `🌿 RICE Leaf Rx (${sharedPlot.crop}): ${scanOutput.pathogen} (${scanOutput.severity})\nBio-First: ${scanOutput.biological}\nOrganic: ${scanOutput.organic}`
+                                )}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex w-full items-center justify-center gap-1 rounded-xl bg-emerald-600 py-1.5 text-[10px] font-bold text-white hover:bg-emerald-700"
+                              >
+                                <Share2 className="h-3 w-3" /> Share Spray Prescription
+                              </a>
+                            </div>
+                          )}
+
+                          {scanHistory.length > 0 && (
+                            <div className="rounded-2xl border border-slate-200 bg-white p-2.5 text-[10px]">
+                              <div className="font-bold text-slate-800">Saved Field Scan Log ({scanHistory.length})</div>
+                              <div className="mt-1.5 space-y-1">
+                                {scanHistory.slice(0, 3).map((item) => (
+                                  <div key={item.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-2 py-1">
+                                    <span className="truncate font-medium text-slate-800">{item.crop} · {item.pathogen}</span>
+                                    <span className="shrink-0 font-mono text-[9px] text-slate-400">{item.timestamp}</span>
+                                  </div>
+                                ))}
+                              </div>
                             </div>
                           )}
                         </div>
@@ -1608,6 +2370,26 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
                                   <div className="text-[9px] text-slate-500">{isTe ? 'నికర లాభం' : 'NET'}</div>
                                   <div className="font-mono text-xs font-bold text-slate-950">₹{khataSummary.net.toLocaleString('en-IN')}</div>
                                 </div>
+                              </div>
+
+                              <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+                                <button
+                                  type="button"
+                                  onClick={handleExportKhataCsv}
+                                  className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white py-1.5 font-semibold text-slate-800 hover:bg-slate-50"
+                                >
+                                  <Download className="h-3 w-3 text-[#0A3B1E]" /> Bank KCC CSV
+                                </button>
+                                <a
+                                  href={buildWhatsAppShareUrl(
+                                    `📒 RICE Farm Khata · ${farmerProfile.farmerName} (${sharedPlot.hubName})\nIncome: ₹${khataSummary.income.toLocaleString('en-IN')}\nExpense: ₹${khataSummary.expense.toLocaleString('en-IN')}\nNet Surplus: ₹${khataSummary.net.toLocaleString('en-IN')}`
+                                  )}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-600 py-1.5 font-semibold text-white hover:bg-emerald-700"
+                                >
+                                  <Share2 className="h-3 w-3" /> Share Khata
+                                </a>
                               </div>
 
                               <div className="rounded-2xl border border-slate-200 bg-white p-3 space-y-2 shadow-2xs">
@@ -2712,7 +3494,7 @@ export function MobileSuperAppDemo({ variant = 'page' }: { variant?: 'section' |
           </div>
 
           {/* RIGHT: Live Counterparty Sync + API Execution Log */}
-          <div className="space-y-4 lg:col-span-7">
+          <div className={appLayoutMode === 'field' ? 'hidden' : 'space-y-4 lg:col-span-7'}>
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-900">

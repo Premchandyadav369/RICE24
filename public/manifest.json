@@ -1,11 +1,39 @@
 {
   "name": "RICE — Agriculture Super App",
-  "short_name": "RICE",
-  "description": "Palantir of Agriculture India: GIS, Palantir Ontology, Schemes & PMFBY Insurance, Farm Khata, B2B RFQs, and AI Crop Intelligence.",
-  "start_url": "/",
+  "short_name": "RICE Field",
+  "description": "Palantir of Agriculture India: Offline-first Field SuperApp with Live AGMARKNET Mandi, Leaf AI Doctor, Khata Ledger, 70% WHR Credit & B2B RFQs.",
+  "start_url": "/app?standalone=1",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "theme_color": "#0A3B1E",
-  "background_color": "#FFFFFF",
+  "background_color": "#FAF8F2",
+  "shortcuts": [
+    {
+      "name": "Leaf AI Doctor",
+      "short_name": "Leaf Scan",
+      "url": "/app?tab=scan",
+      "icons": [{ "src": "/icon-192.png?v=3", "sizes": "192x192" }]
+    },
+    {
+      "name": "Khata & Tank-Mix",
+      "short_name": "Khata",
+      "url": "/app?tab=khata",
+      "icons": [{ "src": "/icon-192.png?v=3", "sizes": "192x192" }]
+    },
+    {
+      "name": "70% WHR & Solar Cold",
+      "short_name": "WHR Cold",
+      "url": "/app?tab=finance",
+      "icons": [{ "src": "/icon-192.png?v=3", "sizes": "192x192" }]
+    },
+    {
+      "name": "Live Sim Lab",
+      "short_name": "Sim Lab",
+      "url": "/app?tab=sim",
+      "icons": [{ "src": "/icon-192.png?v=3", "sizes": "192x192" }]
+    }
+  ],
   "icons": [
     {
       "src": "/icon-192.png?v=3",

@@ -235,3 +235,30 @@ test('Multi-Physics & Regional Bio-Economic Simulators (6 tools) + Pan-India Ana
   const appPageSrc = fs.readFileSync(path.join(ROOT, 'src/app/app/page.tsx'), 'utf8');
   assert.match(appPageSrc, /MultiPhysicsSimulators/);
 });
+
+test('Real-world Mobile SuperApp PWA: GPS, IndexedDB offline outbox, CSV export, QR Passport & Checklist', () => {
+  const kitPath = path.join(ROOT, 'src/lib/mobile-field-kit.ts');
+  assert.equal(fs.existsSync(kitPath), true, 'Missing src/lib/mobile-field-kit.ts');
+  const kitSrc = fs.readFileSync(kitPath, 'utf8');
+  assert.match(kitSrc, /findNearestHub/);
+  assert.match(kitSrc, /buildKhataCsv/);
+  assert.match(kitSrc, /generatePassportQrMatrix/);
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/manifest.json'), 'utf8'));
+  assert.equal(manifest.start_url, '/app?standalone=1');
+  assert.ok(Array.isArray(manifest.shortcuts) && manifest.shortcuts.length >= 4, 'PWA shortcuts missing');
+
+  const mobileSrc = fs.readFileSync(path.join(ROOT, 'src/components/sections/mobile-superapp-demo.tsx'), 'utf8');
+  for (const token of [
+    'Full Field App Mode',
+    'handleLocateGps',
+    'enqueueOfflineMutation',
+    'flushOfflineQueue',
+    'handleExportKhataCsv',
+    'capture="environment"',
+    'Daily Field Checklist',
+    'Farmer Digital Passport',
+  ]) {
+    assert.ok(mobileSrc.includes(token), `Missing real-world mobile token: ${token}`);
+  }
+});
